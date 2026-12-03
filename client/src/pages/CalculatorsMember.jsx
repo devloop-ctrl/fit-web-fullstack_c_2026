@@ -6,9 +6,11 @@
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { addItem, deleteItem, addToast } from '../features/FitnessSlice';
+import { getRecords, addRecord, deleteRecord } from '../features/RecordSlice';
+import { addToast } from '../features/ToastSlice';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -22,7 +24,7 @@ const CalculatorsMember = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
-  const records = useSelector((state) => state.fitness.records);
+  const { records, isLoading, isError, message } = useSelector((state) => state.record);
 
   // --- Page state (what the user types) ---
   const [form, setForm] = useState({
@@ -34,6 +36,12 @@ const CalculatorsMember = () => {
     activity: 10000,
     fatLoss: false
   });
+
+  // --- Effects ---
+  // READ: load this member's saved records when the page opens
+  useEffect(() => {
+    dispatch(getRecords(user._id));
+  }, [dispatch, user._id]);
 
   // --- Calculations (updated automatically when the form changes) ---
   const height = Number(form.height);
@@ -63,21 +71,9 @@ const CalculatorsMember = () => {
       return;
     }
 
-    const record = {
-      userId: user.id,
-      userEmail: user.email,
-      name: user.name || user.username,
-      height,
-      weight,
-      calories,
-      steps
-    };
-
-    try {
-      await dispatch(addItem({ type: 'records', data: record })).unwrap();
+    const result = await dispatch(addRecord({ userId: user._id, height, weight, calories, steps }));
+    if (addRecord.fulfilled.match(result)) {
       dispatch(addToast('Record saved'));
-    } catch (message) {
-      dispatch(addToast(`Error: ${message}`));
     }
   };
 
@@ -85,11 +81,9 @@ const CalculatorsMember = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this record?')) return;
 
-    try {
-      await dispatch(deleteItem({ type: 'records', id })).unwrap();
+    const result = await dispatch(deleteRecord(id));
+    if (deleteRecord.fulfilled.match(result)) {
       dispatch(addToast('Record deleted'));
-    } catch (message) {
-      dispatch(addToast(`Error: ${message}`));
     }
   };
 
@@ -167,10 +161,13 @@ const CalculatorsMember = () => {
         </div>
       </div>
 
+      {/* ---------------- Error from the server ---------------- */}
+      {isError && <ErrorBox message={message} />}
+
       {/* ---------------- Save button ---------------- */}
       <div className="flat-box p-4 flex items-center justify-between">
         <p className="text-xs text-slate-500">Save these results to your account ({user.email}).</p>
-        <button onClick={handleSave} className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer">
+        <button onClick={handleSave} disabled={isLoading} className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer">
           Save Record
         </button>
       </div>
@@ -181,37 +178,42 @@ const CalculatorsMember = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 text-slate-500">
-            <tr>
-              <th className="px-4 py-2">Height / Weight</th>
-              <th className="px-4 py-2">BMI</th>
-              <th className="px-4 py-2">Calories</th>
-              <th className="px-4 py-2">Steps</th>
-              <th className="px-4 py-2">Date</th>
-              <th className="px-4 py-2"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {records.length === 0 && (
+            <thead className="border-b border-slate-200 text-slate-500">
               <tr>
-                <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No saved records yet.</td>
+                <th className="px-4 py-2">Height / Weight</th>
+                <th className="px-4 py-2">BMI</th>
+                <th className="px-4 py-2">Calories</th>
+                <th className="px-4 py-2">Steps</th>
+                <th className="px-4 py-2">Date</th>
+                <th className="px-4 py-2"></th>
               </tr>
-            )}
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading && records.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
+                </tr>
+              )}
+              {!isLoading && records.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No saved records yet.</td>
+                </tr>
+              )}
 
-            {records.map((record) => (
-              <tr key={record.id}>
-                <td className="px-4 py-2">{record.height} cm / {record.weight} kg</td>
-                <td className="px-4 py-2 font-bold">{record.bmi}</td>
-                <td className="px-4 py-2">{record.calories} kcal</td>
-                <td className="px-4 py-2">{record.steps}</td>
-                <td className="px-4 py-2 text-slate-400">{record.date}</td>
-                <td className="px-4 py-2 text-right">
-                  <button onClick={() => handleDelete(record.id)} className="text-red-500 hover:text-red-700 cursor-pointer">Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              {records.map((record) => (
+                <tr key={record._id}>
+                  <td className="px-4 py-2">{record.height} cm / {record.weight} kg</td>
+                  <td className="px-4 py-2 font-bold">{record.bmi}</td>
+                  <td className="px-4 py-2">{record.calories} kcal</td>
+                  <td className="px-4 py-2">{record.steps}</td>
+                  <td className="px-4 py-2 text-slate-400">{record.date}</td>
+                  <td className="px-4 py-2 text-right">
+                    <button onClick={() => handleDelete(record._id)} className="text-red-500 hover:text-red-700 cursor-pointer">Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
