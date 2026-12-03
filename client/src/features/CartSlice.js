@@ -7,6 +7,7 @@
 // ------------------------------------------------------------
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
+import { logout } from './UserSlice';
 
 // ------------------------------------------------------------
 // 2. Async thunk (talk to the server)
@@ -26,16 +27,19 @@ export const checkout = createAsyncThunk('cart/checkout', async (bill, { rejectW
 // 3. Slice (state + reducers)
 // ------------------------------------------------------------
 
-// Save the cart in the browser so it stays after refresh
+// Save the cart in the browser so it stays after a refresh
+const STORAGE_KEY = 'fp_cart';
 const saveCart = (items) => {
-  localStorage.setItem('fp_cart_data', JSON.stringify(items));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 };
+
+const emptyCart = { items: [], isDrawerOpen: false, isLoading: false };
 
 const CartSlice = createSlice({
   name: 'cart',
   initialState: {
-    items: JSON.parse(localStorage.getItem('fp_cart_data') || '[]'),
-    isDrawerOpen: false
+    ...emptyCart,
+    items: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
   },
 
   reducers: {
@@ -47,37 +51,52 @@ const CartSlice = createSlice({
     // Add a shirt, or +1 if it is already in the cart
     addToCart: (state, action) => {
       const shirt = action.payload;
-      const existing = state.items.find((item) => item.id === shirt.id);
+      const existing = state.items.find((item) => item._id === shirt._id);
 
       if (existing) {
         existing.qty += 1;
       } else {
-        state.items.push({ id: shirt.id, title: shirt.title, price: shirt.price, qty: 1 });
+        state.items.push({ _id: shirt._id, title: shirt.title, price: shirt.price, qty: 1 });
       }
       saveCart(state.items);
     },
 
     // Change quantity by +1 or -1 (remove the item when it reaches 0)
     updateCartQty: (state, action) => {
-      const item = state.items.find((x) => x.id === action.payload.id);
+      const item = state.items.find((x) => x._id === action.payload._id);
       if (!item) return;
 
       item.qty += action.payload.delta;
 
       if (item.qty <= 0) {
-        state.items = state.items.filter((x) => x.id !== item.id);
+        state.items = state.items.filter((x) => x._id !== item._id);
       }
       saveCart(state.items);
     }
   },
 
-  // After payment: empty the cart and close the drawer
   extraReducers: (builder) => {
-    builder.addCase(checkout.fulfilled, (state) => {
-      state.items = [];
-      state.isDrawerOpen = false;
-      saveCart([]);
-    });
+    builder
+      // On logout: empty the cart so the next person starts fresh
+      .addCase(logout, () => {
+        saveCart([]);
+        return emptyCart;
+      })
+
+      // Paying
+      .addCase(checkout.pending, (state) => {
+        state.isLoading = true;
+      })
+      // After payment: empty the cart and close the drawer
+      .addCase(checkout.fulfilled, (state) => {
+        state.items = [];
+        state.isDrawerOpen = false;
+        state.isLoading = false;
+        saveCart([]);
+      })
+      .addCase(checkout.rejected, (state) => {
+        state.isLoading = false;
+      });
   }
 });
 
