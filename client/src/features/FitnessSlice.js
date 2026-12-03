@@ -12,6 +12,9 @@ import axios from 'axios';
 import { logout } from './UserSlice';
 import { checkout } from './CartSlice';
 
+// Toasts moved to ToastSlice. Re-exported here until every page imports it directly.
+export { addToast } from './ToastSlice';
+
 // ------------------------------------------------------------
 // 2. Helper
 // ------------------------------------------------------------
@@ -88,8 +91,7 @@ const initialState = {
   workouts: [],
   tshirts: [],
   records: [],
-  workoutCategory: 'all',
-  toasts: []
+  workoutCategory: 'all'
 };
 
 const FitnessSlice = createSlice({
@@ -100,12 +102,6 @@ const FitnessSlice = createSlice({
   reducers: {
     setWorkoutCategory: (state, action) => {
       state.workoutCategory = action.payload;
-    },
-    addToast: (state, action) => {
-      state.toasts.push({ id: Date.now() + Math.random(), message: action.payload });
-    },
-    removeToast: (state, action) => {
-      state.toasts = state.toasts.filter((toast) => toast.id !== action.payload);
     }
   },
 
@@ -122,9 +118,6 @@ const FitnessSlice = createSlice({
         state.records = action.payload.records;
         state.users = action.payload.users;
         state.bills = action.payload.bills;
-      })
-      .addCase(fetchData.rejected, (state, action) => {
-        state.toasts.push({ id: Date.now(), message: `Could not load data: ${action.payload}` });
       })
 
       // CREATE done: add the new item at the top of the list
@@ -156,5 +149,5 @@ const FitnessSlice = createSlice({
 // ------------------------------------------------------------
 // 5. Exports
 // ------------------------------------------------------------
-export const { setWorkoutCategory, addToast, removeToast } = FitnessSlice.actions;
+export const { setWorkoutCategory } = FitnessSlice.actions;
 export default FitnessSlice.reducer;
