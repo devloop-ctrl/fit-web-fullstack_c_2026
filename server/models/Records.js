@@ -1,10 +1,9 @@
 import mongoose from 'mongoose';
 
+// Records: one saved set of body measurements.
+// userId points to the member who owns the record (a link to the Users collection).
 const RecordSchema = new mongoose.Schema({
-  id: { type: String, required: true, unique: true },
-  userId: { type: String, required: true, index: true },
-  userEmail: { type: String, default: '' },
-  name: { type: String, required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true, index: true },
   height: { type: Number, required: true },
   weight: { type: Number, required: true },
   bmi: { type: Number, required: true },
@@ -15,6 +14,5 @@ const RecordSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const Record = mongoose.model('Record', RecordSchema);
-export default Record;
-
+const RecordModel = mongoose.model('Records', RecordSchema, 'Records');
+export default RecordModel;
