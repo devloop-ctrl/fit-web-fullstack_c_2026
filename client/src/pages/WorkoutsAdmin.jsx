@@ -6,9 +6,11 @@
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { addItem, updateItem, deleteItem, addToast } from '../features/FitnessSlice';
+import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetWorkoutStatus } from '../features/WorkoutSlice';
+import { addToast } from '../features/ToastSlice';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -22,12 +24,18 @@ const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 const WorkoutsAdmin = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
-  const workouts = useSelector((state) => state.fitness.workouts);
+  const { workouts, isLoading, isError, message } = useSelector((state) => state.workout);
 
   // --- Page state ---
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null); // null = creating a new workout
   const [form, setForm] = useState(emptyForm);
+
+  // --- Effects ---
+  // READ: load the workouts when the page opens
+  useEffect(() => {
+    dispatch(getWorkouts());
+  }, [dispatch]);
 
   // --- Functions ---
 
@@ -38,6 +46,7 @@ const WorkoutsAdmin = () => {
 
   // "+ Add Workout": open an empty form
   const handleAdd = () => {
+    dispatch(resetWorkoutStatus());
     setEditId(null);
     setForm(emptyForm);
     setShowForm(true);
@@ -45,7 +54,8 @@ const WorkoutsAdmin = () => {
 
   // "Edit": open the form with the workout's data
   const handleEdit = (workout) => {
-    setEditId(workout.id);
+    dispatch(resetWorkoutStatus());
+    setEditId(workout._id);
     setForm({ ...emptyForm, ...workout });
     setShowForm(true);
   };
@@ -53,17 +63,12 @@ const WorkoutsAdmin = () => {
   // "Save": CREATE or UPDATE
   const handleSave = async (e) => {
     e.preventDefault();
+    const action = editId ? updateWorkout : addWorkout;
+    const result = await dispatch(editId ? updateWorkout({ ...form, _id: editId }) : addWorkout(form));
 
-    try {
-      if (editId) {
-        await dispatch(updateItem({ type: 'workouts', id: editId, data: form })).unwrap();
-      } else {
-        await dispatch(addItem({ type: 'workouts', data: form })).unwrap();
-      }
+    if (action.fulfilled.match(result)) {
       setShowForm(false);
       dispatch(addToast('Workout saved'));
-    } catch (message) {
-      dispatch(addToast(`Error: ${message}`));
     }
   };
 
@@ -71,17 +76,17 @@ const WorkoutsAdmin = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this workout?')) return;
 
-    try {
-      await dispatch(deleteItem({ type: 'workouts', id })).unwrap();
+    const result = await dispatch(deleteWorkout(id));
+    if (deleteWorkout.fulfilled.match(result)) {
       dispatch(addToast('Workout deleted'));
-    } catch (message) {
-      dispatch(addToast(`Error: ${message}`));
     }
   };
 
   // --- Render ---
   return (
     <section className="space-y-4">
+      {isError && !showForm && <ErrorBox message={message} />}
+
       {/* ---------------- READ: workouts table ---------------- */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -93,36 +98,41 @@ const WorkoutsAdmin = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 text-slate-500">
-            <tr>
-              <th className="px-4 py-2">Title</th>
-              <th className="px-4 py-2">Category</th>
-              <th className="px-4 py-2">Difficulty</th>
-              <th className="px-4 py-2">Duration</th>
-              <th className="px-4 py-2 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {workouts.length === 0 && (
+            <thead className="border-b border-slate-200 text-slate-500">
               <tr>
-                <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No workouts found.</td>
+                <th className="px-4 py-2">Title</th>
+                <th className="px-4 py-2">Category</th>
+                <th className="px-4 py-2">Difficulty</th>
+                <th className="px-4 py-2">Duration</th>
+                <th className="px-4 py-2 text-right">Actions</th>
               </tr>
-            )}
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading && workouts.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading workouts...</td>
+                </tr>
+              )}
+              {!isLoading && workouts.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No workouts found.</td>
+                </tr>
+              )}
 
-            {workouts.map((workout) => (
-              <tr key={workout.id}>
-                <td className="px-4 py-2 font-medium">{workout.title}</td>
-                <td className="px-4 py-2">{workout.category}</td>
-                <td className="px-4 py-2">{workout.difficulty}</td>
-                <td className="px-4 py-2">{workout.duration}</td>
-                <td className="px-4 py-2 text-right space-x-2">
-                  <button onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
-                  <button onClick={() => handleDelete(workout.id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              {workouts.map((workout) => (
+                <tr key={workout._id}>
+                  <td className="px-4 py-2 font-medium">{workout.title}</td>
+                  <td className="px-4 py-2">{workout.category}</td>
+                  <td className="px-4 py-2">{workout.difficulty}</td>
+                  <td className="px-4 py-2">{workout.duration}</td>
+                  <td className="px-4 py-2 text-right space-x-2">
+                    <button onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
+                    <button onClick={() => handleDelete(workout._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -131,6 +141,7 @@ const WorkoutsAdmin = () => {
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg max-w-md w-full p-4 space-y-3 shadow-xl">
             <h3 className="font-bold text-sm">{editId ? 'Edit Workout' : 'Add Workout'}</h3>
+            {isError && <ErrorBox message={message} />}
 
             <input name="title" value={form.title} onChange={handleChange} placeholder="Title" required className={inputClass} />
 
@@ -151,7 +162,7 @@ const WorkoutsAdmin = () => {
 
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs cursor-pointer">Cancel</button>
-              <button type="submit" className="px-4 py-1.5 bg-slate-900 text-white text-xs cursor-pointer">Save</button>
+              <button type="submit" disabled={isLoading} className="px-4 py-1.5 bg-slate-900 text-white text-xs cursor-pointer">Save</button>
             </div>
           </form>
         </div>

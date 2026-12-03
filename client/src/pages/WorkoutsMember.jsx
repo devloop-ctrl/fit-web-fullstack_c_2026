@@ -6,8 +6,11 @@
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
+import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { setWorkoutCategory, addToast } from '../features/FitnessSlice';
+import { getWorkouts, setWorkoutCategory } from '../features/WorkoutSlice';
+import { addToast } from '../features/ToastSlice';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -20,12 +23,17 @@ const CATEGORIES = ['all', 'Upper Body', 'Lower Body', 'Cardio'];
 const WorkoutsMember = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
-  const { workouts, workoutCategory } = useSelector((state) => state.fitness);
+  const { workouts, category, isLoading, isError, message } = useSelector((state) => state.workout);
+
+  // --- Effects ---
+  // READ: load the workouts when the page opens
+  useEffect(() => {
+    dispatch(getWorkouts());
+  }, [dispatch]);
 
   // --- Calculated values ---
   // Show all workouts, or only the ones in the selected category
-  const visibleWorkouts =
-    workoutCategory === 'all' ? workouts : workouts.filter((w) => w.category === workoutCategory);
+  const visibleWorkouts = category === 'all' ? workouts : workouts.filter((w) => w.category === category);
 
   // --- Functions ---
 
@@ -45,31 +53,33 @@ const WorkoutsMember = () => {
         </div>
 
         <div className="flex gap-1 flex-wrap">
-          {CATEGORIES.map((category) => (
+          {CATEGORIES.map((c) => (
             <button
-              key={category}
-              onClick={() => dispatch(setWorkoutCategory(category))}
+              key={c}
+              onClick={() => dispatch(setWorkoutCategory(c))}
               className={`px-3 py-1 text-xs font-medium flat-btn cursor-pointer ${
-                workoutCategory === category
+                category === c
                   ? 'bg-slate-900 text-white'
                   : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {category === 'all' ? 'All' : category}
+              {c === 'all' ? 'All' : c}
             </button>
           ))}
         </div>
       </div>
 
-      {/* ---------------- Empty message ---------------- */}
-      {visibleWorkouts.length === 0 && (
+      {/* ---------------- Error / loading / empty messages ---------------- */}
+      {isError && <ErrorBox message={message} />}
+      {isLoading && workouts.length === 0 && <p className="text-center text-xs text-slate-400 py-10">Loading workouts...</p>}
+      {!isLoading && visibleWorkouts.length === 0 && (
         <p className="text-center text-xs text-slate-400 py-10">No workouts in this category.</p>
       )}
 
       {/* ---------------- Workout cards ---------------- */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {visibleWorkouts.map((w) => (
-          <div key={w.id} className="flat-box p-4 flex flex-col justify-between space-y-3">
+          <div key={w._id} className="flat-box p-4 flex flex-col justify-between space-y-3">
             <div>
               <div className="flex justify-between items-center text-xs mb-1">
                 <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">{w.category}</span>
