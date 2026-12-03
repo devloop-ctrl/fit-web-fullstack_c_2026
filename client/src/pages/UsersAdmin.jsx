@@ -1,14 +1,16 @@
 // ============================================================
 // Route: /admin/users
-// Admin page: Create and Read users (no edit, update, or delete)
+// Admin page: Create and Read users (no edit, update, or delete yet)
 // ============================================================
 
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { addItem, addToast } from '../features/FitnessSlice';
+import { getUsers, addUser, resetStatus } from '../features/UserSlice';
+import { addToast } from '../features/ToastSlice';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -22,11 +24,17 @@ const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 const UsersAdmin = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
-  const users = useSelector((state) => state.fitness.users);
+  const { users, isLoading, isError, message } = useSelector((state) => state.user);
 
   // --- Page state ---
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
+
+  // --- Effects ---
+  // READ: load the users when the page opens
+  useEffect(() => {
+    dispatch(getUsers());
+  }, [dispatch]);
 
   // --- Functions ---
 
@@ -37,6 +45,7 @@ const UsersAdmin = () => {
 
   // "+ Add User": open an empty form
   const handleAdd = () => {
+    dispatch(resetStatus());
     setForm(emptyForm);
     setShowForm(true);
   };
@@ -44,19 +53,18 @@ const UsersAdmin = () => {
   // "Save": CREATE
   const handleSave = async (e) => {
     e.preventDefault();
-
-    try {
-      await dispatch(addItem({ type: 'users', data: form })).unwrap();
+    const result = await dispatch(addUser(form));
+    if (addUser.fulfilled.match(result)) {
       setShowForm(false);
       dispatch(addToast('User saved'));
-    } catch (message) {
-      dispatch(addToast(`Error: ${message}`));
     }
   };
 
   // --- Render ---
   return (
     <section className="space-y-4">
+      {isError && !showForm && <ErrorBox message={message} />}
+
       {/* ---------------- READ: users table ---------------- */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -78,15 +86,20 @@ const UsersAdmin = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {users.length === 0 && (
+              {isLoading && users.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading users...</td>
+                </tr>
+              )}
+              {!isLoading && users.length === 0 && (
                 <tr>
                   <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No users found.</td>
                 </tr>
               )}
 
               {users.map((user) => (
-                <tr key={user.id}>
-                  <td className="px-4 py-2 font-mono text-slate-400">{user.id}</td>
+                <tr key={user._id}>
+                  <td className="px-4 py-2 font-mono text-slate-400">{user._id}</td>
                   <td className="px-4 py-2 font-medium">{user.username}</td>
                   <td className="px-4 py-2">{user.email}</td>
                   <td className="px-4 py-2">{user.phone}</td>
@@ -103,6 +116,7 @@ const UsersAdmin = () => {
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg max-w-md w-full p-4 space-y-3 shadow-xl">
             <h3 className="font-bold text-sm">Add User</h3>
+            {isError && <ErrorBox message={message} />}
 
             <input name="username" value={form.username} onChange={handleChange} placeholder="Username" required className={inputClass} />
             <input name="name" value={form.name} onChange={handleChange} placeholder="Full name" required className={inputClass} />
@@ -115,11 +129,11 @@ const UsersAdmin = () => {
               <option value="Admin">Admin</option>
             </select>
 
-            <input name="password" type="password" value={form.password} onChange={handleChange} placeholder="Password" required className={inputClass} />
+            <input name="password" type="password" value={form.password} onChange={handleChange} placeholder="Password (min 6 characters)" required className={inputClass} />
 
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs cursor-pointer">Cancel</button>
-              <button type="submit" className="px-4 py-1.5 bg-slate-900 text-white text-xs cursor-pointer">Save</button>
+              <button type="submit" disabled={isLoading} className="px-4 py-1.5 bg-slate-900 text-white text-xs cursor-pointer">Save</button>
             </div>
           </form>
         </div>

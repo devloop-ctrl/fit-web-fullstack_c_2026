@@ -1,49 +1,59 @@
 // ============================================================
 // Route: /login
-// Login page. Steps: type details -> send to server -> go to the right dashboard
+// Login page. Steps: type details -> check them (Yup) -> send to server -> go to the right dashboard
 // ============================================================
 
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { login } from '../features/UserSlice';
-import { addToast } from '../features/FitnessSlice';
+import { Formik, Form, Field, ErrorMessage } from 'formik';
+import { login, resetStatus } from '../features/UserSlice';
+import { addToast } from '../features/ToastSlice';
+import { LoginValidation } from '../validations/LoginValidation';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
-// 2. Login component
+// 2. Constants
+// ------------------------------------------------------------
+const EMPTY_FORM = { username: '', password: '' };
+const labelClass = 'block text-xs font-medium text-slate-700 mb-1';
+const inputClass = 'w-full px-3 py-2 text-xs flat-input';
+const errorClass = 'text-[11px] text-red-600 mt-1';
+
+// ------------------------------------------------------------
+// 3. Login component
 // ------------------------------------------------------------
 const Login = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const isLoading = useSelector((state) => state.user.isLoading);
+  const { isLoading, isError, message } = useSelector((state) => state.user);
 
-  // --- Form state ---
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  // --- Effects ---
+  // Clear old messages when the page opens
+  useEffect(() => {
+    dispatch(resetStatus());
+  }, [dispatch]);
 
   // --- Functions ---
 
-  // Runs when the form is submitted
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+  // Runs after Formik has checked the fields with LoginValidation
+  const handleLogin = async (values) => {
+    dispatch(resetStatus());
 
-    try {
-      // Step 1: send the details to the server (checked against the database)
-      const user = await dispatch(login({ username: username.trim(), password })).unwrap();
+    // Step 1: send the details to the server (checked against the database)
+    const result = await dispatch(login({ username: values.username.trim(), password: values.password }));
 
+    if (login.fulfilled.match(result)) {
       // Step 2: welcome the user
+      const user = result.payload;
       dispatch(addToast(`Welcome back, ${user.name || user.username}!`));
 
       // Step 3: go to the correct dashboard
       navigate(user.role === 'Admin' ? '/admin' : '/calculators', { replace: true });
-    } catch (message) {
-      setError(message || 'Invalid credentials');
     }
   };
 
@@ -56,57 +66,45 @@ const Login = () => {
         <p className="text-[11px] text-slate-500">Enter username or email and password to log in</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="p-5 space-y-3">
-        {/* ---------------- Error message ---------------- */}
-        {error && (
-          <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-            <i className="fa-solid fa-circle-exclamation text-red-500 mr-2"></i>{error}
+      <Formik initialValues={EMPTY_FORM} validationSchema={LoginValidation} onSubmit={handleLogin}>
+        <Form noValidate className="p-5 space-y-3">
+          {/* ---------------- Error from the server ---------------- */}
+          {isError && <ErrorBox message={message} />}
+
+          {/* ---------------- Username ---------------- */}
+          <div>
+            <label htmlFor="username" className={labelClass}>Username or Email</label>
+            <Field id="username" name="username" type="text" className={inputClass} />
+            <ErrorMessage name="username" component="p" className={errorClass} />
           </div>
-        )}
 
-        {/* ---------------- Username ---------------- */}
-        <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">Username or Email</label>
-          <input
-            type="text"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="w-full px-3 py-2 text-xs flat-input"
-          />
-        </div>
+          {/* ---------------- Password ---------------- */}
+          <div>
+            <label htmlFor="password" className={labelClass}>Password</label>
+            <Field id="password" name="password" type="password" className={inputClass} />
+            <ErrorMessage name="password" component="p" className={errorClass} />
+          </div>
 
-        {/* ---------------- Password ---------------- */}
-        <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3 py-2 text-xs flat-input"
-          />
-        </div>
+          <Link to="/reset-password" className="block text-[11px] text-slate-500 hover:text-slate-900">
+            Forgot password?
+          </Link>
 
-        <Link to="/reset-password" className="block text-[11px] text-slate-500 hover:text-slate-900">
-          Forgot password?
-        </Link>
+          {/* ---------------- Submit ---------------- */}
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
+          >
+            {isLoading ? 'Authenticating...' : 'Log In'}
+          </button>
 
-        {/* ---------------- Submit ---------------- */}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
-        >
-          {isLoading ? 'Authenticating...' : 'Log In'}
-        </button>
-
-        {/* ---------------- Link to register ---------------- */}
-        <div className="text-center pt-2 text-xs text-slate-600 border-t border-slate-100">
-          Don&apos;t have an account?
-          <Link to="/register" className="text-slate-900 font-semibold underline ml-1">Register</Link>
-        </div>
-      </form>
+          {/* ---------------- Link to register ---------------- */}
+          <div className="text-center pt-2 text-xs text-slate-600 border-t border-slate-100">
+            Don&apos;t have an account?
+            <Link to="/register" className="text-slate-900 font-semibold underline ml-1">Register</Link>
+          </div>
+        </Form>
+      </Formik>
     </div>
   );
 };

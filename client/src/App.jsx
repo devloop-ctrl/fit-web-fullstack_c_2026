@@ -1,17 +1,16 @@
 // ============================================================
 // App.jsx: decides which pages each type of visitor can open
 //   Guest  -> public pages
-//   Member -> member pages (*-member.jsx)
-//   Admin  -> admin pages  (*-admin.jsx)
+//   Member -> member pages (*Member.jsx)
+//   Admin  -> admin pages  (*Admin.jsx)
+// Each page loads its own data from the server when it opens.
 // ============================================================
 
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { fetchData } from './features/FitnessSlice';
 
 // Shared layout parts
 import Header from './components/Header';
@@ -85,15 +84,8 @@ const adminRoutes = (
 // ------------------------------------------------------------
 const App = () => {
   // --- Data from Redux ---
-  const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const isAdmin = user?.role === 'Admin';
-
-  // --- Effects ---
-  // Load the database data every time a user signs in
-  useEffect(() => {
-    if (user) dispatch(fetchData(user));
-  }, [dispatch, user]);
 
   // --- Pick the routes for the current visitor ---
   const routes = !user ? guestRoutes : isAdmin ? adminRoutes : memberRoutes;
