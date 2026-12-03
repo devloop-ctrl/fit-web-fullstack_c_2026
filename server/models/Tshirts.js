@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
+// Tshirts: training shirts sold in the store
 const TshirtSchema = new mongoose.Schema({
-  id: { type: String, required: true, unique: true },
   title: { type: String, required: true },
   price: { type: Number, required: true, default: 0 },
   stock: { type: Number, required: true, default: 0 },
@@ -12,6 +12,5 @@ const TshirtSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const Tshirt = mongoose.model('Tshirt', TshirtSchema);
-export default Tshirt;
-
+const TshirtModel = mongoose.model('Tshirts', TshirtSchema, 'Tshirts');
+export default TshirtModel;

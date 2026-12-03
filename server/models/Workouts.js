@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
+// Workouts: exercise routines shown to members
 const WorkoutSchema = new mongoose.Schema({
-  id: { type: String, required: true, unique: true },
   title: { type: String, required: true },
   category: { type: String, required: true, enum: ['Upper Body', 'Lower Body', 'Cardio'] },
   difficulty: { type: String, required: true, enum: ['Easy', 'Medium', 'Hard'] },
@@ -11,6 +11,5 @@ const WorkoutSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const Workout = mongoose.model('Workout', WorkoutSchema);
-export default Workout;
-
+const WorkoutModel = mongoose.model('Workouts', WorkoutSchema, 'Workouts');
+export default WorkoutModel;

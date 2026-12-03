@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
+// Users: everyone who can sign in (members, trainers and admins)
 const UserSchema = new mongoose.Schema({
-  id: { type: String, required: true, unique: true },
   username: { type: String, required: true, unique: true },
   name: { type: String, default: '' },
   email: { type: String, required: true, unique: true },
@@ -12,6 +12,5 @@ const UserSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const User = mongoose.model('User', UserSchema);
-export default User;
-
+const UserModel = mongoose.model('Users', UserSchema, 'Users');
+export default UserModel;
