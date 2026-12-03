@@ -6,16 +6,25 @@
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { changePassword } from '../features/UserSlice';
-import { addToast } from '../features/FitnessSlice';
+import { Formik, Form, Field, ErrorMessage } from 'formik';
+import { changePassword, resetStatus } from '../features/UserSlice';
+import { getBills } from '../features/BillSlice';
+import { addToast } from '../features/ToastSlice';
+import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
 // ------------------------------------------------------------
 const EMPTY_PASSWORD_FORM = { currentPassword: '', newPassword: '', confirmPassword: '' };
+const labelClass = 'block text-xs font-medium text-slate-700 mb-1';
 const inputClass = 'w-full px-3 py-2 text-xs flat-input';
+const errorClass = 'text-[11px] text-red-600 mt-1';
+
+// Short invoice number from the last 6 characters of the MongoDB _id
+const invoiceNumber = (bill) => `INV-${bill._id.slice(-6).toUpperCase()}`;
 
 // ------------------------------------------------------------
 // 3. ProfileMember component
@@ -23,52 +32,44 @@ const inputClass = 'w-full px-3 py-2 text-xs flat-input';
 const ProfileMember = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
-  const user = useSelector((state) => state.user.user);
-  const isLoading = useSelector((state) => state.user.isLoading);
-  const bills = useSelector((state) => state.fitness.bills);
+  const { user, isLoading, isError, message } = useSelector((state) => state.user);
+  const {
+    bills,
+    isLoading: billsLoading,
+    isError: billsError,
+    message: billsMessage
+  } = useSelector((state) => state.bill);
 
-  // --- Password form state ---
-  const [form, setForm] = useState(EMPTY_PASSWORD_FORM);
-  const [error, setError] = useState('');
+  // --- Effects ---
+  // When the page opens: clear old messages and load this member's bills
+  useEffect(() => {
+    dispatch(resetStatus());
+    dispatch(getBills(user._id));
+  }, [dispatch, user._id]);
 
   // --- Functions ---
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
 
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+  // Runs after Formik has checked the fields with ChangePasswordValidation
+  const handlePasswordSubmit = async (values, { resetForm }) => {
+    dispatch(resetStatus());
 
-    if (form.newPassword.length < 4) {
-      setError('New password must be at least 4 characters long.');
-      return;
-    }
+    const result = await dispatch(
+      changePassword({
+        userId: user._id,
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword
+      })
+    );
 
-    if (form.newPassword !== form.confirmPassword) {
-      setError('New passwords do not match.');
-      return;
-    }
-
-    try {
-      const message = await dispatch(
-        changePassword({
-          userId: user.id,
-          currentPassword: form.currentPassword,
-          newPassword: form.newPassword
-        })
-      ).unwrap();
-
-      setForm(EMPTY_PASSWORD_FORM);
-      dispatch(addToast(message));
-    } catch (message) {
-      setError(message || 'Could not update password');
+    if (changePassword.fulfilled.match(result)) {
+      resetForm();
+      dispatch(addToast(result.payload));
     }
   };
 
   // --- User detail rows (read-only) ---
   const details = [
-    ['User ID', user.id],
+    ['User ID', user._id],
     ['Username', user.username],
     ['Full Name', user.name || '-'],
     ['Email', user.email],
@@ -85,7 +86,7 @@ const ProfileMember = () => {
         <p className="text-xs text-slate-500">View your account details, update your password, and check your bills.</p>
       </div>
 
-      {/* ---------------- Details (read-only) + Re-Password ---------------- */}
+      {/* ---------------- Details (read-only) + Change password ---------------- */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* ---------------- Account details ---------------- */}
         <div className="flat-box overflow-hidden">
@@ -98,73 +99,55 @@ const ProfileMember = () => {
             {details.map(([label, value]) => (
               <div key={label} className="py-2.5 flex justify-between items-center gap-4">
                 <span className="text-slate-500">{label}</span>
-                <span className="font-semibold text-slate-900 text-right">{value}</span>
+                <span className="font-semibold text-slate-900 text-right break-all">{value}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* ---------------- Re-Password ---------------- */}
+        {/* ---------------- Change password ---------------- */}
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <span className="font-bold text-xs text-slate-800">Change Password</span>
           </div>
 
-          <form onSubmit={handlePasswordSubmit} className="p-4 space-y-3">
-            {error && (
-              <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                <i className="fa-solid fa-circle-exclamation text-red-500 mr-2"></i>{error}
+          <Formik initialValues={EMPTY_PASSWORD_FORM} validationSchema={ChangePasswordValidation} onSubmit={handlePasswordSubmit}>
+            <Form noValidate className="p-4 space-y-3">
+              {isError && <ErrorBox message={message} />}
+
+              <div>
+                <label htmlFor="currentPassword" className={labelClass}>Current Password</label>
+                <Field id="currentPassword" name="currentPassword" type="password" className={inputClass} />
+                <ErrorMessage name="currentPassword" component="p" className={errorClass} />
               </div>
-            )}
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Current Password</label>
-              <input
-                name="currentPassword"
-                type="password"
-                required
-                value={form.currentPassword}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
+              <div>
+                <label htmlFor="newPassword" className={labelClass}>New Password</label>
+                <Field id="newPassword" name="newPassword" type="password" className={inputClass} />
+                <ErrorMessage name="newPassword" component="p" className={errorClass} />
+              </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">New Password</label>
-              <input
-                name="newPassword"
-                type="password"
-                required
-                value={form.newPassword}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
+              <div>
+                <label htmlFor="confirmPassword" className={labelClass}>Confirm New Password</label>
+                <Field id="confirmPassword" name="confirmPassword" type="password" className={inputClass} />
+                <ErrorMessage name="confirmPassword" component="p" className={errorClass} />
+              </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Confirm New Password</label>
-              <input
-                name="confirmPassword"
-                type="password"
-                required
-                value={form.confirmPassword}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
-            >
-              {isLoading ? 'Updating...' : 'Update Password'}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
+              >
+                {isLoading ? 'Updating...' : 'Update Password'}
+              </button>
+            </Form>
+          </Formik>
         </div>
       </div>
 
       {/* ---------------- My Bills ---------------- */}
+      {billsError && <ErrorBox message={billsMessage} />}
+
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">My Bills ({bills.length})</span>
@@ -182,15 +165,20 @@ const ProfileMember = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {bills.length === 0 && (
+              {billsLoading && bills.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading bills...</td>
+                </tr>
+              )}
+              {!billsLoading && bills.length === 0 && (
                 <tr>
                   <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No bills found.</td>
                 </tr>
               )}
 
               {bills.map((bill) => (
-                <tr key={bill.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-mono font-bold text-slate-900">{bill.id}</td>
+                <tr key={bill._id} className="hover:bg-slate-50">
+                  <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
                   <td className="px-4 py-2 text-slate-600">{bill.items}</td>
                   <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
                   <td className="px-4 py-2 text-slate-500">{bill.date}</td>
