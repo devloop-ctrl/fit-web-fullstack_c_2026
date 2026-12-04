@@ -12,6 +12,9 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 - **Workout Routines:** routines by muscle group (Upper Body, Lower Body, Cardio).
 - **Admin Dashboard:** manage invoices, users, workouts, t-shirts and measurement records.
 - **Authentication:** login (username or email), registration, password reset message, password change.
+- **Edit Profile:** every user (members and admins) can change their username, name, email, phone and
+  profile picture. A new username or email needs the current password. The picture is shrunk to
+  200×200 in the browser and stored in MongoDB.
 
 ## Tech Stack
 
@@ -25,11 +28,12 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 
 ```
 client/                 React app (Vite)
-  src/components/       Header, Footer, CartDrawer, ToastContainer, ErrorBox
-  src/pages/            One file per screen (*Member.jsx, *Admin.jsx, Login, Register, ...)
+  src/components/       Header, Footer, CartDrawer, ToastContainer, ErrorBox, Avatar
+  src/pages/            One file per screen (*Member.jsx, *Admin.jsx, Login, Register, Profile, ...)
   src/features/         Redux slices: User, Workout, Tshirt, Record, Bill, Cart, Toast
   src/validations/      Yup schemas used by the Formik forms
   src/utils/format.js   Helpers for dates, invoice numbers and bill item lists
+  src/utils/image.js    Shrinks a chosen profile picture before it is uploaded
 server/                 Express API
   index.js              All API routes (/api/...) and error handling
   models/               Mongoose models with their field rules: Users, Workouts, Tshirts, Records, Bills
