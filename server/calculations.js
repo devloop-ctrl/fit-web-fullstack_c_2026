@@ -41,9 +41,34 @@ export const calcRecordResults = (record) => ({
 // ------------------------------------------------------------
 export const TAX_RATE = 0.05;
 
-// Bill totals from its items [{ price, qty }]
-export const calcBillTotals = (items) => {
+// Bill totals from its items [{ price, qty }] and the delivery fee (0 for pickup).
+// Tax is only on the shirts, not on the delivery.
+export const calcBillTotals = (items, deliveryFee = 0) => {
   const subtotal = round(items.reduce((sum, item) => sum + item.price * item.qty, 0), 2);
   const tax = round(subtotal * TAX_RATE, 2);
-  return { subtotal, tax, total: round(subtotal + tax, 2) };
+  return { subtotal, tax, deliveryFee, total: round(subtotal + tax + deliveryFee, 2) };
 };
+
+// ------------------------------------------------------------
+// Delivery (the Location-Based Service)
+// ------------------------------------------------------------
+export const DELIVERY_BASE_FEE = 1;      // $ for every delivery
+export const DELIVERY_FEE_PER_KM = 0.5;  // $ for each km from the shop
+export const MAX_DELIVERY_KM = 50;       // we do not deliver further than this
+
+const EARTH_RADIUS_KM = 6371;
+const toRadians = (degrees) => (degrees * Math.PI) / 180;
+
+// Straight-line distance in km between two { lat, lng } places on Earth
+// (the Haversine formula), rounded to 0.1 km
+export const calcDistanceKm = (from, to) => {
+  const dLat = toRadians(to.lat - from.lat);
+  const dLng = toRadians(to.lng - from.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(from.lat)) * Math.cos(toRadians(to.lat)) * Math.sin(dLng / 2) ** 2;
+  return round(2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a)), 1);
+};
+
+// Delivery fee = $1 + $0.50 per km, rounded to cents
+export const calcDeliveryFee = (distanceKm) => round(DELIVERY_BASE_FEE + DELIVERY_FEE_PER_KM * distanceKm, 2);
