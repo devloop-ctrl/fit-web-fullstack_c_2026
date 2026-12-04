@@ -7,7 +7,8 @@
 // ------------------------------------------------------------
 import { useSelector, useDispatch } from 'react-redux';
 import { FaTimes } from 'react-icons/fa';
-import { toggleCartDrawer, updateCartQty, checkout } from '../features/CartSlice';
+import { toggleCartDrawer, updateCartQty, checkout, maxQty } from '../features/CartSlice';
+import { getTshirts } from '../features/TshirtSlice';
 import { addToast } from '../features/ToastSlice';
 
 // ------------------------------------------------------------
@@ -19,27 +20,24 @@ const CartDrawer = () => {
   const { items, isDrawerOpen, isLoading } = useSelector((state) => state.cart);
   const user = useSelector((state) => state.user.user);
 
-  // --- Totals ---
+  // --- Totals (shown here as a preview; the server calculates the real bill) ---
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const tax = subtotal * 0.05;
   const total = subtotal + tax;
 
   // --- Functions ---
 
-  // Pay: create a bill in the database
+  // Pay: send only the shirt ids and quantities; the server does the rest
   const handleCheckout = async () => {
-    const bill = {
+    const order = {
       userId: user._id,
-      customerName: user.name || user.username,
-      email: user.email,
-      items: items.map((item) => `${item.title} (x${item.qty})`).join(', '),
-      total: Number(total.toFixed(2)),
-      status: 'Paid'
+      items: items.map((item) => ({ tshirtId: item._id, qty: item.qty }))
     };
 
-    const result = await dispatch(checkout(bill));
+    const result = await dispatch(checkout(order));
     if (checkout.fulfilled.match(result)) {
-      dispatch(addToast(`Bill created: $${Number(result.payload.total).toFixed(2)}`));
+      dispatch(addToast(`Bill created: $${result.payload.total.toFixed(2)}`));
+      dispatch(getTshirts()); // the stock has changed
     } else {
       dispatch(addToast(`Checkout error: ${result.payload}`));
     }
@@ -81,7 +79,13 @@ const CartDrawer = () => {
               <div className="flex items-center space-x-1.5">
                 <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer">-</button>
                 <span className="w-4 text-center font-mono">{item.qty}</span>
-                <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer">+</button>
+                <button
+                  onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))}
+                  disabled={item.qty >= maxQty(item.stock)}
+                  className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  +
+                </button>
               </div>
             </div>
           ))}
