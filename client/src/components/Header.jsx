@@ -12,11 +12,12 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical, FaWeight, FaUser,
-  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaRegUser, FaUserPlus
+  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus
 } from 'react-icons/fa';
 import { addToast } from '../features/ToastSlice';
 import { toggleCartDrawer } from '../features/CartSlice';
 import { logout } from '../features/UserSlice';
+import Avatar from './Avatar';
 
 // ------------------------------------------------------------
 // 2. Constants: navigation links [url, label, Icon]
@@ -102,11 +103,16 @@ const Header = () => {
             ))}
           </nav>
 
-          {/* ---------------- User name + sign out ---------------- */}
+          {/* ---------------- Avatar + name (links to the profile) + sign out ---------------- */}
           <div className="flex items-center space-x-2">
-            <span className="border border-amber-600/40 text-amber-300 text-xs px-2.5 py-1 rounded-md font-semibold">
-              {user.name || user.username}
-            </span>
+            <Link
+              to="/profile"
+              title="My profile"
+              className="border border-amber-600/40 hover:bg-slate-800 text-amber-300 text-xs pl-1 pr-2.5 py-1 rounded-md font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Avatar user={user} size={20} />
+              <span className="truncate max-w-[120px]">{user.name || user.username}</span>
+            </Link>
             <button onClick={handleLogout} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flat-btn cursor-pointer inline-flex items-center">
               <FaSignOutAlt />
               <span className="hidden sm:inline ml-1.5">Sign Out</span>
@@ -149,8 +155,8 @@ const Header = () => {
               <span className="hidden sm:inline">Cart</span>
               <span className="bg-slate-900 text-white text-xs px-1.5 rounded font-mono">{cartCount}</span>
             </button>
-            <Link to="/profile" className="bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-slate-800 text-xs font-semibold max-w-[120px] inline-flex items-center gap-1.5 transition-colors">
-              <FaRegUser className="shrink-0" />
+            <Link to="/profile" title="My profile" className="bg-slate-100 hover:bg-slate-200 pl-1 pr-2 py-1 rounded text-slate-800 text-xs font-semibold max-w-[140px] inline-flex items-center gap-1.5 transition-colors">
+              <Avatar user={user} size={20} />
               <span className="truncate">{user.name || user.username}</span>
             </Link>
             <button onClick={handleLogout} title="Sign Out" className="text-xs text-red-600 hover:text-red-800 p-1.5 rounded hover:bg-red-50 cursor-pointer">
