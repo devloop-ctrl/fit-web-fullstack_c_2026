@@ -13,10 +13,11 @@ import { logout } from './UserSlice';
 // 2. Async thunk (talk to the server)
 // ------------------------------------------------------------
 
-// CREATE a bill in the database when the member pays
-export const checkout = createAsyncThunk('cart/checkout', async (bill, { rejectWithValue }) => {
+// CREATE a bill. Only { userId, items: [{ tshirtId, qty }] } is sent:
+// the server looks up the prices, works out the totals and checks the stock.
+export const checkout = createAsyncThunk('cart/checkout', async (order, { rejectWithValue }) => {
   try {
-    const res = await axios.post('/api/bills', bill);
+    const res = await axios.post('/api/bills', order);
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || err.message);
@@ -24,8 +25,12 @@ export const checkout = createAsyncThunk('cart/checkout', async (bill, { rejectW
 });
 
 // ------------------------------------------------------------
-// 3. Slice (state + reducers)
+// 3. Helpers
 // ------------------------------------------------------------
+
+// The most of one shirt a member can buy: what is in stock, and never more than 10 (the server's limit)
+const MAX_PER_ITEM = 10;
+export const maxQty = (stock) => Math.min(stock ?? MAX_PER_ITEM, MAX_PER_ITEM);
 
 // Save the cart in the browser so it stays after a refresh
 const STORAGE_KEY = 'fp_cart';
@@ -35,6 +40,9 @@ const saveCart = (items) => {
 
 const emptyCart = { items: [], isDrawerOpen: false, isLoading: false };
 
+// ------------------------------------------------------------
+// 4. Slice (state + reducers)
+// ------------------------------------------------------------
 const CartSlice = createSlice({
   name: 'cart',
   initialState: {
@@ -48,25 +56,26 @@ const CartSlice = createSlice({
       state.isDrawerOpen = action.payload;
     },
 
-    // Add a shirt, or +1 if it is already in the cart
+    // Add a shirt, or +1 if it is already in the cart (never more than maxQty)
     addToCart: (state, action) => {
       const shirt = action.payload;
       const existing = state.items.find((item) => item._id === shirt._id);
 
       if (existing) {
-        existing.qty += 1;
+        existing.stock = shirt.stock;
+        existing.qty = Math.min(existing.qty + 1, maxQty(shirt.stock));
       } else {
-        state.items.push({ _id: shirt._id, title: shirt.title, price: shirt.price, qty: 1 });
+        state.items.push({ _id: shirt._id, title: shirt.title, price: shirt.price, stock: shirt.stock, qty: 1 });
       }
       saveCart(state.items);
     },
 
-    // Change quantity by +1 or -1 (remove the item when it reaches 0)
+    // Change quantity by +1 or -1 (never more than maxQty; removed when it reaches 0)
     updateCartQty: (state, action) => {
       const item = state.items.find((x) => x._id === action.payload._id);
       if (!item) return;
 
-      item.qty += action.payload.delta;
+      item.qty = Math.min(item.qty + action.payload.delta, maxQty(item.stock));
 
       if (item.qty <= 0) {
         state.items = state.items.filter((x) => x._id !== item._id);
@@ -101,7 +110,7 @@ const CartSlice = createSlice({
 });
 
 // ------------------------------------------------------------
-// 4. Exports
+// 5. Exports
 // ------------------------------------------------------------
 export const { toggleCartDrawer, addToCart, updateCartQty } = CartSlice.actions;
 export default CartSlice.reducer;
