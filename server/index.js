@@ -48,7 +48,8 @@ mongoose
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+// Requests are JSON. The limit is raised from 100 KB so a profile picture fits.
+app.use(express.json({ limit: '200kb' }));
 
 // ------------------------------------------------------------
 // 3. Helpers
@@ -69,7 +70,8 @@ const publicUser = (user) => ({
   name: user.name,
   email: user.email,
   phone: user.phone,
-  role: user.role
+  role: user.role,
+  picture: user.picture
 });
 
 // The member details shown next to each record
@@ -85,6 +87,14 @@ const RECORD_FIELDS = ['date', 'height', 'weight', 'age', 'gender', 'goal', 'act
 
 // The user fields an admin may edit (the password is changed from the profile page)
 const USER_EDIT_FIELDS = ['name', 'email', 'phone', 'role'];
+
+// The fields people may change on their own profile (no role, so nobody can promote themselves)
+const PROFILE_FIELDS = ['username', 'name', 'email', 'phone', 'picture'];
+
+// True when a new value was sent and it differs from the saved one
+// (trimmed and ignoring capital letters, because login ignores them too)
+const isChanged = (newValue, oldValue) =>
+  newValue !== undefined && String(newValue).trim().toLowerCase() !== String(oldValue).toLowerCase();
 
 // How many admins exist (there must always be at least one)
 const countAdmins = () => UserModel.countDocuments({ role: 'Admin' });
@@ -283,6 +293,51 @@ app.delete('/api/users/:id', async (req, res) => {
     const { deletedCount } = await RecordModel.deleteMany({ userId: user._id });
     await user.deleteOne();
     res.json({ message: `User deleted (and ${deletedCount} records)` });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// ---------------- Profile (each person edits their own details) ----------------
+
+// UPDATE my profile: username, name, email, phone and picture.
+// Business rule: a new username or email needs the current password.
+// (The password itself is changed with /api/auth/change-password.)
+app.put('/api/profile/:id', async (req, res) => {
+  try {
+    const user = await UserModel.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const changes = pickFields(req.body, PROFILE_FIELDS);
+    const loginChanged = isChanged(changes.username, user.username) || isChanged(changes.email, user.email);
+
+    if (loginChanged) {
+      const currentPassword = String(req.body.currentPassword || '');
+      if (!currentPassword) {
+        return res.status(400).json({ message: 'Enter your current password to change your username or email' });
+      }
+
+      const passwordIsCorrect = await bcrypt.compare(currentPassword, user.password);
+      if (!passwordIsCorrect) {
+        return res.status(401).json({ message: 'Current password is incorrect' });
+      }
+
+      // The new username and email must not belong to someone else (ignoring capital letters)
+      const username = String(changes.username ?? user.username).trim();
+      const email = String(changes.email ?? user.email).trim();
+      const taken = await UserModel.findOne({
+        _id: { $ne: user._id },
+        $or: [{ username: exactText(username) }, { email: exactText(email) }]
+      });
+      if (taken) {
+        return res.status(400).json({ message: 'Username or email is already taken' });
+      }
+    }
+
+    // save() checks the model's rules (username length, email format, picture size)
+    user.set(changes);
+    await user.save();
+    res.json(publicUser(user));
   } catch (err) {
     sendError(res, err);
   }
