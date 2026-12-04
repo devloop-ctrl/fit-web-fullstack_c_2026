@@ -747,9 +747,16 @@ const publicUser = (user) => ({
 // The member details shown next to each record
 const RECORD_USER_FIELDS = 'username name email';
 
+// Copy only the listed fields that the request actually sent,
+// so an update keeps the old value of any field that was left out
+const pickFields = (body, fields) =>
+  Object.fromEntries(fields.filter((field) => body[field] !== undefined).map((field) => [field, body[field]]));
+
 // The record fields a member or admin may send (bmi, calories and steps are always calculated here)
-const recordInputs = ({ date, height, weight, age, gender, goal, activity, fatLossFocus }) =>
-  ({ date, height, weight, age, gender, goal, activity, fatLossFocus });
+const RECORD_FIELDS = ['date', 'height', 'weight', 'age', 'gender', 'goal', 'activity', 'fatLossFocus'];
+
+// The user fields an admin may edit (the password is changed from the profile page)
+const USER_EDIT_FIELDS = ['name', 'email', 'phone', 'role'];
 
 // How many admins exist (there must always be at least one)
 const countAdmins = () => UserModel.countDocuments({ role: 'Admin' });
@@ -916,16 +923,17 @@ app.post('/api/users', async (req, res) => {
 // UPDATE (admin): name, email, phone and role. The password is changed from the profile page.
 app.put('/api/users/:id', async (req, res) => {
   try {
-    const { name, email, phone, role } = req.body;
+    const changes = pickFields(req.body, USER_EDIT_FIELDS);
     const user = await UserModel.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     // Business rule: there must always be at least one Admin
-    if (user.role === 'Admin' && role !== 'Admin' && (await countAdmins()) === 1) {
+    const losesAdmin = user.role === 'Admin' && changes.role !== undefined && changes.role !== 'Admin';
+    if (losesAdmin && (await countAdmins()) === 1) {
       return res.status(400).json({ message: 'You cannot remove the role of the last Admin' });
     }
 
-    user.set({ name, email, phone, role });
+    user.set(changes);
     await user.save();
     res.json(publicUser(user));
   } catch (err) {
@@ -1161,7 +1169,7 @@ app.get('/api/records', async (req, res) => {
 app.post('/api/records', async (req, res) => {
   try {
     // Step 1: check the inputs against the model's rules
-    const record = new RecordModel({ userId: req.body.userId, ...recordInputs(req.body) });
+    const record = new RecordModel({ userId: req.body.userId, ...pickFields(req.body, RECORD_FIELDS) });
     await record.validate();
     if (!(await UserModel.exists({ _id: record.userId }))) {
       return res.status(404).json({ message: 'User not found' });
@@ -1185,7 +1193,7 @@ app.put('/api/records/:id', async (req, res) => {
     const record = await RecordModel.findById(req.params.id);
     if (!record) return res.status(404).json({ message: 'Record not found' });
 
-    record.set(recordInputs(req.body));
+    record.set(pickFields(req.body, RECORD_FIELDS));
     await record.validate();
     record.set(calcRecordResults(record));
     await record.save();
