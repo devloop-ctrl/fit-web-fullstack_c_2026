@@ -3,6 +3,7 @@
 //   Guest  -> public pages
 //   Member -> member pages (*Member.jsx)
 //   Admin  -> admin pages  (*Admin.jsx)
+//   Both   -> the shared Profile page
 // Each page loads its own data from the server when it opens.
 // ============================================================
 
@@ -28,8 +29,10 @@ import ResetPassword from './pages/ResetPassword';
 import CalculatorsMember from './pages/CalculatorsMember';
 import StoreMember from './pages/StoreMember';
 import WorkoutsMember from './pages/WorkoutsMember';
-import ProfileMember from './pages/ProfileMember';
 import AccessDeniedMember from './pages/AccessDeniedMember';
+
+// Shared page (members and admins)
+import Profile from './pages/Profile';
 
 // Admin pages
 import DashboardAdmin from './pages/DashboardAdmin';
@@ -60,7 +63,7 @@ const memberRoutes = (
     <Route path="/calculators" element={<CalculatorsMember />} />
     <Route path="/store" element={<StoreMember />} />
     <Route path="/workouts" element={<WorkoutsMember />} />
-    <Route path="/profile" element={<ProfileMember />} />
+    <Route path="/profile" element={<Profile />} />
     <Route path="/admin/*" element={<AccessDeniedMember />} />
     <Route path="*" element={<Navigate to="/calculators" replace />} />
   </>
@@ -75,6 +78,7 @@ const adminRoutes = (
     <Route path="/admin/workouts" element={<WorkoutsAdmin />} />
     <Route path="/admin/tshirts" element={<TshirtsAdmin />} />
     <Route path="/admin/records" element={<RecordsAdmin />} />
+    <Route path="/profile" element={<Profile />} />
     <Route path="*" element={<Navigate to="/admin" replace />} />
   </>
 );
