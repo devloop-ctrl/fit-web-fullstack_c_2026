@@ -84,6 +84,26 @@ export const addUser = createAsyncThunk('user/addUser', async (userData, { rejec
   }
 });
 
+// UPDATE a user (admin): name, email, phone and role
+export const updateUser = createAsyncThunk('user/updateUser', async ({ _id, ...userData }, { rejectWithValue }) => {
+  try {
+    const res = await axios.put(`/api/users/${_id}`, userData);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(getMessage(err));
+  }
+});
+
+// DELETE a user (admin). The server also deletes their records.
+export const deleteUser = createAsyncThunk('user/deleteUser', async (id, { rejectWithValue }) => {
+  try {
+    const res = await axios.delete(`/api/users/${id}`);
+    return { id, message: res.data.message };
+  } catch (err) {
+    return rejectWithValue(getMessage(err));
+  }
+});
+
 // ------------------------------------------------------------
 // 4. Slice (state + reducers)
 // ------------------------------------------------------------
@@ -182,7 +202,29 @@ const UserSlice = createSlice({
         finishLoading(state);
         state.users.unshift(action.payload);
       })
-      .addCase(addUser.rejected, setError);
+      .addCase(addUser.rejected, setError)
+
+      // UPDATE user (admin): replace them in the list
+      // (if admins edit themselves, the header shows the new details too)
+      .addCase(updateUser.pending, startLoading)
+      .addCase(updateUser.fulfilled, (state, action) => {
+        finishLoading(state);
+        const index = state.users.findIndex((u) => u._id === action.payload._id);
+        if (index !== -1) state.users[index] = { ...state.users[index], ...action.payload };
+        if (state.user?._id === action.payload._id) {
+          state.user = action.payload;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(action.payload));
+        }
+      })
+      .addCase(updateUser.rejected, setError)
+
+      // DELETE user (admin): remove them from the list
+      .addCase(deleteUser.pending, startLoading)
+      .addCase(deleteUser.fulfilled, (state, action) => {
+        finishLoading(state);
+        state.users = state.users.filter((u) => u._id !== action.payload.id);
+      })
+      .addCase(deleteUser.rejected, setError);
   }
 });
 
