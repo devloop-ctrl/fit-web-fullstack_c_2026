@@ -20,3 +20,8 @@ export const invoiceNumber = (bill) => `INV-${bill._id.slice(-6).toUpperCase()}`
 
 // A bill's items as one line, e.g. "Black Tee ×2, White Tee ×1"
 export const formatItems = (items) => items.map((item) => `${item.title} ×${item.qty}`).join(', ');
+
+// How a bill reaches the member, e.g. "Pickup" or "4.2 km · $3.10"
+// (bills from before delivery existed have no deliveryMethod: they were pickups)
+export const showDelivery = (bill) =>
+  bill.deliveryMethod === 'delivery' ? `${bill.distanceKm} km · $${Number(bill.deliveryFee).toFixed(2)}` : 'Pickup';

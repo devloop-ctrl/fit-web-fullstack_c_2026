@@ -19,7 +19,7 @@ import { ChangePasswordValidation } from '../validations/ChangePasswordValidatio
 import Avatar from '../components/Avatar';
 import ErrorBox from '../components/ErrorBox';
 import { resizeImage } from '../utils/image';
-import { showDate, invoiceNumber, formatItems } from '../utils/format';
+import { showDate, invoiceNumber, formatItems, showDelivery } from '../utils/format';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -321,6 +321,7 @@ const Profile = () => {
                     <th className="px-4 py-2">Invoice #</th>
                     <th className="px-4 py-2">Items</th>
                     <th className="px-4 py-2">Amount</th>
+                    <th className="px-4 py-2">Delivery</th>
                     <th className="px-4 py-2">Date</th>
                     <th className="px-4 py-2">Status</th>
                   </tr>
@@ -328,12 +329,12 @@ const Profile = () => {
                 <tbody className="divide-y divide-slate-100">
                   {billsLoading && bills.length === 0 && (
                     <tr>
-                      <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading bills...</td>
+                      <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading bills...</td>
                     </tr>
                   )}
                   {!billsLoading && bills.length === 0 && (
                     <tr>
-                      <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No bills found.</td>
+                      <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No bills found.</td>
                     </tr>
                   )}
 
@@ -342,6 +343,7 @@ const Profile = () => {
                       <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
                       <td className="px-4 py-2 text-slate-600">{formatItems(bill.items)}</td>
                       <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
+                      <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{showDelivery(bill)}</td>
                       <td className="px-4 py-2 text-slate-500">{showDate(bill.date)}</td>
                       <td className="px-4 py-2">
                         <span
