@@ -1,5 +1,5 @@
 // ============================================================
-// RecordSlice: saved body measurement records (Create, Read, Delete)
+// RecordSlice: saved body measurement records (CRUD)
 // ============================================================
 
 // ------------------------------------------------------------
@@ -31,10 +31,20 @@ export const getRecords = createAsyncThunk('record/getRecords', async (userId, {
   }
 });
 
-// CREATE (the server calculates the BMI)
+// CREATE (the server calculates BMI, calories and steps)
 export const addRecord = createAsyncThunk('record/addRecord', async (record, { rejectWithValue }) => {
   try {
     const res = await axios.post('/api/records', record);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(getMessage(err));
+  }
+});
+
+// UPDATE (the server calculates the results again)
+export const updateRecord = createAsyncThunk('record/updateRecord', async ({ _id, ...record }, { rejectWithValue }) => {
+  try {
+    const res = await axios.put(`/api/records/${_id}`, record);
     return res.data;
   } catch (err) {
     return rejectWithValue(getMessage(err));
@@ -112,6 +122,15 @@ const RecordSlice = createSlice({
         state.records.unshift(action.payload);
       })
       .addCase(addRecord.rejected, setError)
+
+      // UPDATE: replace the old record with the new one
+      .addCase(updateRecord.pending, startLoading)
+      .addCase(updateRecord.fulfilled, (state, action) => {
+        finishLoading(state);
+        const index = state.records.findIndex((r) => r._id === action.payload._id);
+        if (index !== -1) state.records[index] = action.payload;
+      })
+      .addCase(updateRecord.rejected, setError)
 
       // DELETE: remove the record from the list
       .addCase(deleteRecord.pending, startLoading)
