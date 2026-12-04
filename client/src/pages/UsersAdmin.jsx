@@ -125,7 +125,7 @@ const UsersAdmin = () => {
               {users.map((user) => (
                 <tr key={user._id}>
                   <td className="px-4 py-2 font-medium">
-                    <span className="inline-flex items-center gap-2">
+                    <span className="flex items-center gap-2">
                       <Avatar user={user} size={24} />{user.username}
                     </span>
                   </td>
