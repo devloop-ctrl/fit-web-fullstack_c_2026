@@ -1,6 +1,6 @@
 // ============================================================
 // Route: /admin/bills
-// Admin page: read-only list of invoices created by member checkouts
+// Admin page: invoices created by member checkouts (Read, mark paid/pending, Delete)
 // ============================================================
 
 // ------------------------------------------------------------
@@ -8,19 +8,13 @@
 // ------------------------------------------------------------
 import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { FaLock } from 'react-icons/fa';
-import { getBills } from '../features/BillSlice';
+import { getBills, updateBill, deleteBill } from '../features/BillSlice';
+import { addToast } from '../features/ToastSlice';
 import ErrorBox from '../components/ErrorBox';
+import { showDate, invoiceNumber, formatItems } from '../utils/format';
 
 // ------------------------------------------------------------
-// 2. Helper
-// ------------------------------------------------------------
-
-// Short invoice number from the last 6 characters of the MongoDB _id
-const invoiceNumber = (bill) => `INV-${bill._id.slice(-6).toUpperCase()}`;
-
-// ------------------------------------------------------------
-// 3. BillsAdmin component
+// 2. BillsAdmin component
 // ------------------------------------------------------------
 const BillsAdmin = () => {
   // --- Data from Redux ---
@@ -33,6 +27,26 @@ const BillsAdmin = () => {
     dispatch(getBills());
   }, [dispatch]);
 
+  // --- Functions ---
+
+  // UPDATE: switch between Paid and Pending
+  const handleTogglePaid = async (bill) => {
+    const result = await dispatch(updateBill({ _id: bill._id, isPaid: !bill.isPaid }));
+    if (updateBill.fulfilled.match(result)) {
+      dispatch(addToast(`${invoiceNumber(bill)} marked ${result.payload.isPaid ? 'paid' : 'pending'}`));
+    }
+  };
+
+  // DELETE (removes the invoice only; stock is not put back)
+  const handleDelete = async (bill) => {
+    if (!window.confirm(`Delete invoice ${invoiceNumber(bill)}?`)) return;
+
+    const result = await dispatch(deleteBill(bill._id));
+    if (deleteBill.fulfilled.match(result)) {
+      dispatch(addToast('Invoice deleted'));
+    }
+  };
+
   // --- Render ---
   return (
     <section className="space-y-4">
@@ -40,14 +54,9 @@ const BillsAdmin = () => {
 
       <div className="flat-box overflow-hidden">
         {/* ---------------- Title ---------------- */}
-        <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-          <div>
-            <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({bills.length})</span>
-            <p className="text-[11px] text-slate-500">System-generated order invoices (read-only audit).</p>
-          </div>
-          <span className="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs font-mono rounded inline-flex items-center gap-1">
-            <FaLock className="text-[10px]" />Read-Only Audit
-          </span>
+        <div className="p-3 border-b border-slate-200 bg-slate-50">
+          <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({bills.length})</span>
+          <p className="text-[11px] text-slate-500">Invoices from member checkouts. Totals are calculated by the server and never change.</p>
         </div>
 
         {/* ---------------- Table ---------------- */}
@@ -61,17 +70,18 @@ const BillsAdmin = () => {
                 <th className="px-4 py-2">Amount</th>
                 <th className="px-4 py-2">Date</th>
                 <th className="px-4 py-2">Status</th>
+                <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading && bills.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
                 </tr>
               )}
               {!isLoading && bills.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
                 </tr>
               )}
 
@@ -82,17 +92,23 @@ const BillsAdmin = () => {
                     {bill.customerName}
                     <span className="block text-[10px] text-slate-400">{bill.email}</span>
                   </td>
-                  <td className="px-4 py-2 max-w-xs truncate text-slate-600">{bill.items}</td>
+                  <td className="px-4 py-2 max-w-xs text-slate-600">{formatItems(bill.items)}</td>
                   <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
-                  <td className="px-4 py-2 text-slate-500">{bill.date}</td>
+                  <td className="px-4 py-2 text-slate-500">{showDate(bill.date)}</td>
                   <td className="px-4 py-2">
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                        bill.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        bill.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                       }`}
                     >
-                      {bill.status}
+                      {bill.isPaid ? 'Paid' : 'Pending'}
                     </span>
+                  </td>
+                  <td className="px-4 py-2 text-right space-x-2 whitespace-nowrap">
+                    <button onClick={() => handleTogglePaid(bill)} className="text-slate-600 hover:text-black cursor-pointer">
+                      {bill.isPaid ? 'Mark pending' : 'Mark paid'}
+                    </button>
+                    <button onClick={() => handleDelete(bill)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>
               ))}

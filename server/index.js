@@ -294,7 +294,7 @@ app.delete('/api/users/:id', async (req, res) => {
 app.get('/api/bills', async (req, res) => {
   try {
     const filter = req.query.userId ? { userId: req.query.userId } : {};
-    res.json(await BillModel.find(filter).sort({ createdAt: -1 }));
+    res.json(await BillModel.find(filter).sort({ date: -1 }));
   } catch (err) {
     sendError(res, err);
   }

@@ -14,6 +14,7 @@ import { getBills } from '../features/BillSlice';
 import { addToast } from '../features/ToastSlice';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
 import ErrorBox from '../components/ErrorBox';
+import { showDate, invoiceNumber, formatItems } from '../utils/format';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -22,10 +23,6 @@ const EMPTY_PASSWORD_FORM = { currentPassword: '', newPassword: '', confirmPassw
 const labelClass = 'block text-xs font-medium text-slate-700 mb-1';
 const inputClass = 'w-full px-3 py-2 text-xs flat-input';
 const errorClass = 'text-[11px] text-red-600 mt-1';
-
-// Short invoice number from the last 6 characters of the MongoDB _id
-const invoiceNumber = (bill) => `INV-${bill._id.slice(-6).toUpperCase()}`;
-
 // ------------------------------------------------------------
 // 3. ProfileMember component
 // ------------------------------------------------------------
@@ -179,16 +176,16 @@ const ProfileMember = () => {
               {bills.map((bill) => (
                 <tr key={bill._id} className="hover:bg-slate-50">
                   <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
-                  <td className="px-4 py-2 text-slate-600">{bill.items}</td>
+                  <td className="px-4 py-2 text-slate-600">{formatItems(bill.items)}</td>
                   <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
-                  <td className="px-4 py-2 text-slate-500">{bill.date}</td>
+                  <td className="px-4 py-2 text-slate-500">{showDate(bill.date)}</td>
                   <td className="px-4 py-2">
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                        bill.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        bill.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                       }`}
                     >
-                      {bill.status}
+                      {bill.isPaid ? 'Paid' : 'Pending'}
                     </span>
                   </td>
                 </tr>
