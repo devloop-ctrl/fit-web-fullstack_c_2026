@@ -19,8 +19,9 @@ import BillModel from './models/Bills.js';
 import WorkoutModel from './models/Workouts.js';
 import TshirtModel from './models/Tshirts.js';
 import RecordModel from './models/Records.js';
+import ShopModel from './models/Shop.js';
 import { seedDatabase } from './seedData.js';
-import { calcRecordResults, calcBillTotals } from './calculations.js';
+import { calcRecordResults, calcBillTotals, calcDistanceKm, calcDeliveryFee, MAX_DELIVERY_KM } from './calculations.js';
 
 // ------------------------------------------------------------
 // 2. Setup
@@ -98,6 +99,28 @@ const isChanged = (newValue, oldValue) =>
 
 // How many admins exist (there must always be at least one)
 const countAdmins = () => UserModel.countDocuments({ role: 'Admin' });
+
+// The two ways to get an order
+const DELIVERY_METHODS = ['pickup', 'delivery'];
+
+// True when location is { lat, lng } with real numbers on the map
+const isValidLocation = (location) =>
+  typeof location?.lat === 'number' && typeof location?.lng === 'number' &&
+  Math.abs(location.lat) <= 90 && Math.abs(location.lng) <= 180;
+
+// Delivery from the shop to a member's location.
+// Returns { distanceKm, deliveryFee, shop } or { error } with a message for the member.
+const deliveryQuote = async (location) => {
+  const shop = await ShopModel.findOne();
+  if (!shop) return { error: 'Delivery is not available yet: the shop location has not been set' };
+  if (!isValidLocation(location)) return { error: 'Your location is missing or invalid' };
+
+  const distanceKm = calcDistanceKm(shop.location, location);
+  if (distanceKm > MAX_DELIVERY_KM) {
+    return { error: `We only deliver within ${MAX_DELIVERY_KM} km of the shop (you are ${distanceKm} km away)` };
+  }
+  return { distanceKm, deliveryFee: calcDeliveryFee(distanceKm), shop: shop.location };
+};
 
 // Send the right error response:
 //   a model rule was broken      -> 400 with that rule's message
@@ -343,6 +366,45 @@ app.put('/api/profile/:id', async (req, res) => {
   }
 });
 
+// ---------------- Shop location (where deliveries start) ----------------
+
+// READ the shop location
+app.get('/api/shop', async (req, res) => {
+  try {
+    const shop = await ShopModel.findOne();
+    if (!shop) return res.status(404).json({ message: 'The shop location has not been set yet' });
+    res.json(shop);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// CREATE or UPDATE (admin): the shop moves to the admin's device location { lat, lng, accuracy }.
+// There is only one shop: the first save creates it, later saves change it.
+app.put('/api/shop', async (req, res) => {
+  try {
+    const { lat, lng, accuracy } = req.body;
+    const shop = (await ShopModel.findOne()) || new ShopModel();
+    shop.set({ location: { lat, lng }, accuracy: accuracy ?? 0 });
+    await shop.save(); // runs the Location rules
+    res.json(shop);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// Delivery quote: distance and fee from the shop to { lat, lng }.
+// The cart asks again each time the member's live location changes.
+app.post('/api/delivery-quote', async (req, res) => {
+  try {
+    const quote = await deliveryQuote(req.body);
+    if (quote.error) return res.status(400).json({ message: quote.error });
+    res.json(quote);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 // ---------------- Bills (checkout creates them; admin reads all, member reads own) ----------------
 
 // READ all, or only one member's bills with ?userId=...
@@ -355,11 +417,12 @@ app.get('/api/bills', async (req, res) => {
   }
 });
 
-// CREATE (checkout). The browser only sends { userId, items: [{ tshirtId, qty }] }.
-// Names, prices, totals and stock all come from the database.
+// CREATE (checkout). The browser only sends
+//   { userId, items: [{ tshirtId, qty }], deliveryMethod, location }
+// Names, prices, distance, fees, totals and stock all come from the server.
 app.post('/api/bills', async (req, res) => {
   try {
-    const { userId, items } = req.body;
+    const { userId, items, deliveryMethod = 'pickup', location } = req.body;
 
     // Step 1: the buyer (name and email come from the database, not from the browser)
     const user = await UserModel.findById(userId);
@@ -385,10 +448,26 @@ app.post('/api/bills', async (req, res) => {
       billItems.push({ tshirtId: shirt._id, title: shirt.title, price: shirt.price, qty });
     }
 
-    // Step 3: totals from the real prices
-    const totals = calcBillTotals(billItems);
+    // Step 3: pickup is free; delivery needs the member's location close enough to the shop
+    if (!DELIVERY_METHODS.includes(deliveryMethod)) {
+      return res.status(400).json({ message: 'Delivery method must be pickup or delivery' });
+    }
+    let delivery = { deliveryMethod, distanceKm: 0, deliveryFee: 0 };
+    if (deliveryMethod === 'delivery') {
+      const quote = await deliveryQuote(location);
+      if (quote.error) return res.status(400).json({ message: quote.error });
+      delivery = {
+        deliveryMethod,
+        location: { lat: location.lat, lng: location.lng },
+        distanceKm: quote.distanceKm,
+        deliveryFee: quote.deliveryFee
+      };
+    }
 
-    // Step 4: take the shirts out of stock (only while enough is left), then save the bill
+    // Step 4: totals from the real prices and the delivery fee
+    const totals = calcBillTotals(billItems, delivery.deliveryFee);
+
+    // Step 5: take the shirts out of stock (only while enough is left), then save the bill
     for (const item of billItems) {
       await TshirtModel.updateOne({ _id: item.tshirtId, stock: { $gte: item.qty } }, { $inc: { stock: -item.qty } });
     }
@@ -399,6 +478,7 @@ app.post('/api/bills', async (req, res) => {
       email: user.email,
       items: billItems,
       ...totals,
+      ...delivery,
       isPaid: true
     });
 
