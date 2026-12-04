@@ -82,7 +82,7 @@ Helpers:
 Routes:
 - `GET /api/shop` → the shop, or `404 "The shop location has not been set yet"`.
 - `PUT /api/shop` body `{ lat, lng, accuracy }` → creates or updates the one shop document
-  (`findOneAndUpdate({}, …, { upsert: true, returnDocument: 'after', runValidators: true })`); model rules → 400.
+  (`findOne()` or `new ShopModel()`, then `set` and `save`, so every model rule runs); model rules → 400.
 - `POST /api/delivery-quote` body `{ lat, lng }` → `deliveryQuote()`; `{ error }` → 400.
 - `POST /api/bills` also accepts `deliveryMethod` (default `pickup`) and `location`:
   - a method other than pickup / delivery → `400 "Delivery method must be pickup or delivery"`
@@ -97,14 +97,15 @@ Routes:
 - `utils/location.js`
   - `locationErrorMessage(err)` — browser error codes to plain English (see §4).
   - `getCurrentLocation()` — Promise with one reading `{ location: { lat, lng }, accuracy }`.
-  - `useLiveLocation(isOn)` — hook: `watchPosition` while `isOn`, `clearWatch` when off or on unmount;
-    returns `{ location, accuracy, error }`.
   - `mapUrl(location)` — keyless pin embed; coordinates rounded to 4 decimals (about 11 m) so the map
     only reloads when the person has really moved.
   - `directionsUrl(from, to)` — official Google Maps directions link.
+- `utils/useLiveLocation.js` — `useLiveLocation(isOn)` hook: `watchPosition` while `isOn`, `clearWatch`
+  when off or on unmount; returns `{ location, accuracy, error }`. (Its own file so `location.js` has no
+  React import and can be checked with Node.)
 - `components/MapEmbed.jsx` — `MapEmbed({ location, height = 180 })`: the `<iframe>` for `mapUrl`.
-- `features/ShopSlice.js` — `getShop`, `setShopLocation`; state `shop`, isLoading / isSuccess / isError /
-  message, `resetStatus`; clears on logout; added to `store.js` as `shop`.
+- `features/ShopSlice.js` — `getShop` (a 404 means "not set yet": `shop` stays `null`), `setShopLocation`;
+  state `shop`, isLoading / isSuccess / isError / message; clears on logout; added to `store.js` as `shop`.
 
 ### 3.2 Changed files
 
@@ -119,7 +120,7 @@ Routes:
   - Totals: Subtotal, Tax, **Delivery** (for delivery), Total. Pay is disabled for delivery until a quote arrived.
   - Checkout sends `deliveryMethod` (+ `location` for delivery).
 - `pages/DashboardAdmin.jsx` — **Shop Location** card: `MapEmbed` of the shop, "Set on <date> (±N m)"
-  or "Not set yet — delivery is off", button **Set shop location to where I am now**
+  or "Not set yet: delivery is off", button **Set shop location to where I am now**
   (`getCurrentLocation` → `setShopLocation` → toast). The out-of-date card descriptions are corrected
   (invoices can be marked paid and deleted; users and records can be edited and deleted).
 - `pages/BillsAdmin.jsx` — **Delivery** column (`showDelivery`); a **Map** button opens a row below with
