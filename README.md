@@ -29,10 +29,13 @@ client/                 React app (Vite)
   src/pages/            One file per screen (*Member.jsx, *Admin.jsx, Login, Register, ...)
   src/features/         Redux slices: User, Workout, Tshirt, Record, Bill, Cart, Toast
   src/validations/      Yup schemas used by the Formik forms
+  src/utils/format.js   Helpers for dates, invoice numbers and bill item lists
 server/                 Express API
-  index.js              All API routes (/api/...)
-  models/               Mongoose models: Users, Workouts, Tshirts, Records, Bills
+  index.js              All API routes (/api/...) and error handling
+  models/               Mongoose models with their field rules: Users, Workouts, Tshirts, Records, Bills
+  calculations.js       Business logic: BMI, calories, steps, bill totals
   seedData.js           Starter data, inserted once when a collection is empty
+  resetDb.js            Empties the collections and reseeds them (npm run seed:reset)
 ```
 
 ## Setup
@@ -55,6 +58,12 @@ MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/fitpulse?ret
 ```
 
 On first start the server fills an empty database with starter data.
+To start again from clean starter data at any time:
+
+```bash
+cd server
+npm run seed:reset
+```
 
 ### 2. Frontend
 
@@ -74,3 +83,5 @@ the server on port 3003.
 | `admin` | `admin123` | Admin |
 | `alexsmith` | `password123` | Member |
 | `sarajones` | `password123` | Trainer |
+| `omarali` | `password123` | Member |
+| `lailasaid` | `password123` | Member |
