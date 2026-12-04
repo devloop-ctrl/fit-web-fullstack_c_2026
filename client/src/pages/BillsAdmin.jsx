@@ -1,17 +1,21 @@
 // ============================================================
 // Route: /admin/bills
 // Admin page: invoices created by member checkouts (Read, mark paid/pending, Delete)
+// A delivery invoice can show its delivery place on a Google Map.
 // ============================================================
 
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useEffect } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getBills, updateBill, deleteBill } from '../features/BillSlice';
+import { getShop } from '../features/ShopSlice';
 import { addToast } from '../features/ToastSlice';
 import ErrorBox from '../components/ErrorBox';
-import { showDate, invoiceNumber, formatItems } from '../utils/format';
+import MapEmbed from '../components/MapEmbed';
+import { showDate, invoiceNumber, formatItems, showDelivery } from '../utils/format';
+import { directionsUrl } from '../utils/location';
 
 // ------------------------------------------------------------
 // 2. BillsAdmin component
@@ -20,14 +24,24 @@ const BillsAdmin = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { bills, isLoading, isError, message } = useSelector((state) => state.bill);
+  const shop = useSelector((state) => state.shop.shop);
+
+  // --- Page state ---
+  const [mapBillId, setMapBillId] = useState(null); // the invoice whose map is open
 
   // --- Effects ---
-  // READ: load every bill when the page opens
+  // READ: load every bill when the page opens, and the shop (for directions)
   useEffect(() => {
     dispatch(getBills());
+    dispatch(getShop());
   }, [dispatch]);
 
   // --- Functions ---
+
+  // "Map" / "Hide map": show one invoice's delivery place at a time
+  const handleToggleMap = (bill) => {
+    setMapBillId(mapBillId === bill._id ? null : bill._id);
+  };
 
   // UPDATE: switch between Paid and Pending
   const handleTogglePaid = async (bill) => {
@@ -68,6 +82,7 @@ const BillsAdmin = () => {
                 <th className="px-4 py-2">Customer</th>
                 <th className="px-4 py-2">Items</th>
                 <th className="px-4 py-2">Amount</th>
+                <th className="px-4 py-2">Delivery</th>
                 <th className="px-4 py-2">Date</th>
                 <th className="px-4 py-2">Status</th>
                 <th className="px-4 py-2 text-right">Actions</th>
@@ -76,41 +91,68 @@ const BillsAdmin = () => {
             <tbody className="divide-y divide-slate-100">
               {isLoading && bills.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
+                  <td colSpan="8" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
                 </tr>
               )}
               {!isLoading && bills.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
+                  <td colSpan="8" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
                 </tr>
               )}
 
               {bills.map((bill) => (
-                <tr key={bill._id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
-                  <td className="px-4 py-2">
-                    {bill.customerName}
-                    <span className="block text-[10px] text-slate-400">{bill.email}</span>
-                  </td>
-                  <td className="px-4 py-2 max-w-xs text-slate-600">{formatItems(bill.items)}</td>
-                  <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
-                  <td className="px-4 py-2 text-slate-500">{showDate(bill.date)}</td>
-                  <td className="px-4 py-2">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                        bill.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {bill.isPaid ? 'Paid' : 'Pending'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 text-right space-x-2 whitespace-nowrap">
-                    <button onClick={() => handleTogglePaid(bill)} className="text-slate-600 hover:text-black cursor-pointer">
-                      {bill.isPaid ? 'Mark pending' : 'Mark paid'}
-                    </button>
-                    <button onClick={() => handleDelete(bill)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
-                  </td>
-                </tr>
+                <Fragment key={bill._id}>
+                  <tr className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
+                    <td className="px-4 py-2">
+                      {bill.customerName}
+                      <span className="block text-[10px] text-slate-400">{bill.email}</span>
+                    </td>
+                    <td className="px-4 py-2 max-w-xs text-slate-600">{formatItems(bill.items)}</td>
+                    <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
+                    <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{showDelivery(bill)}</td>
+                    <td className="px-4 py-2 text-slate-500">{showDate(bill.date)}</td>
+                    <td className="px-4 py-2">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          bill.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {bill.isPaid ? 'Paid' : 'Pending'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-right space-x-2 whitespace-nowrap">
+                      {bill.location && (
+                        <button onClick={() => handleToggleMap(bill)} className="text-slate-600 hover:text-black cursor-pointer">
+                          {mapBillId === bill._id ? 'Hide map' : 'Map'}
+                        </button>
+                      )}
+                      <button onClick={() => handleTogglePaid(bill)} className="text-slate-600 hover:text-black cursor-pointer">
+                        {bill.isPaid ? 'Mark pending' : 'Mark paid'}
+                      </button>
+                      <button onClick={() => handleDelete(bill)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                    </td>
+                  </tr>
+
+                  {/* ---------------- The delivery place, under its invoice ---------------- */}
+                  {mapBillId === bill._id && (
+                    <tr>
+                      <td colSpan="8" className="px-4 py-3 bg-slate-50">
+                        <MapEmbed location={bill.location} height={220} title={`Delivery for ${invoiceNumber(bill)}`} />
+                        {shop && (
+                          <a
+                            href={directionsUrl(shop.location, bill.location)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-block mt-2 text-slate-600 underline hover:text-black"
+                          >
+                            Directions from the shop
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>
