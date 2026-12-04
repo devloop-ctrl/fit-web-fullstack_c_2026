@@ -10,14 +10,25 @@ import axios from 'axios';
 import { logout } from './UserSlice';
 
 // ------------------------------------------------------------
-// 2. Async thunk (talk to the server)
+// 2. Async thunks (talk to the server)
 // ------------------------------------------------------------
 
-// CREATE a bill. Only { userId, items: [{ tshirtId, qty }] } is sent:
-// the server looks up the prices, works out the totals and checks the stock.
+// CREATE a bill. Only { userId, items: [{ tshirtId, qty }], deliveryMethod, location } is sent:
+// the server looks up the prices, works out the distance, fee and totals, and checks the stock.
 export const checkout = createAsyncThunk('cart/checkout', async (order, { rejectWithValue }) => {
   try {
     const res = await axios.post('/api/bills', order);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
+// Delivery distance and fee from the shop to { lat, lng }.
+// The cart drawer keeps the answer itself, because it changes while the member moves.
+export const getDeliveryQuote = createAsyncThunk('cart/getDeliveryQuote', async (location, { rejectWithValue }) => {
+  try {
+    const res = await axios.post('/api/delivery-quote', location);
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || err.message);
