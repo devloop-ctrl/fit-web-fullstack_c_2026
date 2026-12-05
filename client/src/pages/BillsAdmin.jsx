@@ -38,7 +38,7 @@ const BillsAdmin = () => {
 
   // --- Functions ---
 
-  // "Map" / "Hide map": show one invoice's delivery place at a time
+  // "Show map" / "Hide map": show one invoice's delivery place at a time
   const handleToggleMap = (bill) => {
     setMapBillId(mapBillId === bill._id ? null : bill._id);
   };
@@ -103,14 +103,22 @@ const BillsAdmin = () => {
               {bills.map((bill) => (
                 <Fragment key={bill._id}>
                   <tr className="hover:bg-slate-50">
-                    <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
+                    <td className="px-4 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">{invoiceNumber(bill)}</td>
                     <td className="px-4 py-2">
                       {bill.customerName}
                       <span className="block text-[10px] text-slate-400">{bill.email}</span>
                     </td>
                     <td className="px-4 py-2 max-w-xs text-slate-600">{formatItems(bill.items)}</td>
                     <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
-                    <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{showDelivery(bill)}</td>
+                    <td className="px-4 py-2 text-slate-600 whitespace-nowrap">
+                      {showDelivery(bill)}
+                      {/* The map button sits under the distance, so opening a map never widens the table */}
+                      {bill.location && (
+                        <button onClick={() => handleToggleMap(bill)} className="block text-[11px] underline hover:text-black cursor-pointer">
+                          {mapBillId === bill._id ? 'Hide map' : 'Show map'}
+                        </button>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-slate-500">{showDate(bill.date)}</td>
                     <td className="px-4 py-2">
                       <span
@@ -121,13 +129,9 @@ const BillsAdmin = () => {
                         {bill.isPaid ? 'Paid' : 'Pending'}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-right space-x-2 whitespace-nowrap">
-                      {bill.location && (
-                        <button onClick={() => handleToggleMap(bill)} className="text-slate-600 hover:text-black cursor-pointer">
-                          {mapBillId === bill._id ? 'Hide map' : 'Map'}
-                        </button>
-                      )}
-                      <button onClick={() => handleTogglePaid(bill)} className="text-slate-600 hover:text-black cursor-pointer">
+                    {/* On narrow screens the two buttons may go onto two lines instead of widening the table */}
+                    <td className="px-4 py-2 text-right space-x-2">
+                      <button onClick={() => handleTogglePaid(bill)} className="text-slate-600 hover:text-black cursor-pointer whitespace-nowrap">
                         {bill.isPaid ? 'Mark pending' : 'Mark paid'}
                       </button>
                       <button onClick={() => handleDelete(bill)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
