@@ -123,7 +123,7 @@ Routes:
   or "Not set yet: delivery is off", button **Set shop location to where I am now**
   (`getCurrentLocation` → `setShopLocation` → toast). The out-of-date card descriptions are corrected
   (invoices can be marked paid and deleted; users and records can be edited and deleted).
-- `pages/BillsAdmin.jsx` — **Delivery** column (`showDelivery`); a **Map** button opens a row below with
+- `pages/BillsAdmin.jsx` — **Delivery** column (`showDelivery`); a **Show map** button under the distance opens a row below with
   the delivery pin and **Directions from the shop**.
 - `pages/Profile.jsx` — **Delivery** column in My Bills.
 - `utils/format.js` — `showDelivery(bill)` → "Pickup" or "4.2 km · $3.10".
