@@ -39,7 +39,7 @@ const INITIAL_WORKOUTS = [
 ];
 
 const INITIAL_TSHIRTS = [
-  { title: 'Black Performance Training Shirt', price: 24, stock: 30, color: 'Black', image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&auto=format&fit=crop&q=80', desc: 'Breathable lightweight poly-blend workout t-shirt.', isAvailable: true, releaseDate: daysAgo(120) },
+  { title: 'Black Performance Training Shirt', price: 24, stock: 30, color: 'Black', image: 'https://images.unsplash.com/photo-1618517351616-38fb9c5210c6?w=500&auto=format&fit=crop&q=80', desc: 'Breathable lightweight poly-blend workout t-shirt.', isAvailable: true, releaseDate: daysAgo(120) },
   { title: 'White Classic Cotton Gym Tee', price: 22, stock: 25, color: 'White', image: 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=500&auto=format&fit=crop&q=80', desc: 'Comfortable 100% pre-shrunk cotton athletic t-shirt.', isAvailable: true, releaseDate: daysAgo(90) },
   { title: 'Heather Grey Athletic T-Shirt', price: 25, stock: 18, color: 'Grey', image: 'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=500&auto=format&fit=crop&q=80', desc: 'Stretch athletic cut shirt with sweat-wicking fabric.', isAvailable: true, releaseDate: daysAgo(60) },
   { title: 'Navy Blue Quick-Dry Training Tee', price: 26, stock: 3, color: 'Navy', image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=500&auto=format&fit=crop&q=80', desc: 'Quick-drying active tee for high intensity training.', isAvailable: true, releaseDate: daysAgo(45) },
