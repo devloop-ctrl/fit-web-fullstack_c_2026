@@ -1,5 +1,5 @@
 // ============================================================
-// BillSlice: invoices from the database (Read, Update, Delete)
+// BillSlice: invoices from the database (Read, and Update the paid status)
 // New bills are created by the cart checkout (see CartSlice)
 // ============================================================
 
@@ -38,16 +38,6 @@ export const updateBill = createAsyncThunk('bill/updateBill', async ({ _id, isPa
   try {
     const res = await axios.put(`/api/bills/${_id}`, { isPaid });
     return res.data;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
-// DELETE
-export const deleteBill = createAsyncThunk('bill/deleteBill', async (id, { rejectWithValue }) => {
-  try {
-    await axios.delete(`/api/bills/${id}`);
-    return id;
   } catch (err) {
     return rejectWithValue(getMessage(err));
   }
@@ -115,14 +105,6 @@ const BillSlice = createSlice({
         if (index !== -1) state.bills[index] = action.payload;
       })
       .addCase(updateBill.rejected, setError)
-
-      // DELETE: remove the bill from the list
-      .addCase(deleteBill.pending, startLoading)
-      .addCase(deleteBill.fulfilled, (state, action) => {
-        finishLoading(state);
-        state.bills = state.bills.filter((b) => b._id !== action.payload);
-      })
-      .addCase(deleteBill.rejected, setError)
 
       // Checkout done: add the new bill at the top of the list
       .addCase(checkout.fulfilled, (state, action) => {

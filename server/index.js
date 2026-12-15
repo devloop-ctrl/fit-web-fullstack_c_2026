@@ -86,9 +86,6 @@ const pickFields = (body, fields) =>
 // The record fields a member or admin may send (bmi, calories and steps are always calculated here)
 const RECORD_FIELDS = ['date', 'height', 'weight', 'age', 'gender', 'goal', 'activity', 'fatLossFocus'];
 
-// The user fields an admin may edit (the password is changed from the profile page)
-const USER_EDIT_FIELDS = ['name', 'email', 'phone', 'role'];
-
 // The fields people may change on their own profile (no role, so nobody can promote themselves)
 const PROFILE_FIELDS = ['username', 'name', 'email', 'phone', 'picture'];
 
@@ -96,9 +93,6 @@ const PROFILE_FIELDS = ['username', 'name', 'email', 'phone', 'picture'];
 // (trimmed and ignoring capital letters, because login ignores them too)
 const isChanged = (newValue, oldValue) =>
   newValue !== undefined && String(newValue).trim().toLowerCase() !== String(oldValue).toLowerCase();
-
-// How many admins exist (there must always be at least one)
-const countAdmins = () => UserModel.countDocuments({ role: 'Admin' });
 
 // The two ways to get an order
 const DELIVERY_METHODS = ['pickup', 'delivery'];
@@ -244,7 +238,8 @@ app.post('/api/auth/change-password', async (req, res) => {
   }
 });
 
-// ---------------- Users (CRUD) ----------------
+// ---------------- Users (Create, Read) ----------------
+// Admins add users and see them all; they cannot edit or delete users.
 
 // READ all (without passwords)
 app.get('/api/users', async (req, res) => {
@@ -276,46 +271,6 @@ app.post('/api/users', async (req, res) => {
     });
 
     res.status(201).json(publicUser(user));
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-// UPDATE (admin): name, email, phone and role. The password is changed from the profile page.
-app.put('/api/users/:id', async (req, res) => {
-  try {
-    const changes = pickFields(req.body, USER_EDIT_FIELDS);
-    const user = await UserModel.findById(req.params.id);
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    // Business rule: there must always be at least one Admin
-    const losesAdmin = user.role === 'Admin' && changes.role !== undefined && changes.role !== 'Admin';
-    if (losesAdmin && (await countAdmins()) === 1) {
-      return res.status(400).json({ message: 'You cannot remove the role of the last Admin' });
-    }
-
-    user.set(changes);
-    await user.save();
-    res.json(publicUser(user));
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-// DELETE (admin): also deletes the user's records. Their bills stay for the invoice history.
-app.delete('/api/users/:id', async (req, res) => {
-  try {
-    const user = await UserModel.findById(req.params.id);
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    // Business rule: there must always be at least one Admin
-    if (user.role === 'Admin' && (await countAdmins()) === 1) {
-      return res.status(400).json({ message: 'You cannot delete the last Admin' });
-    }
-
-    const { deletedCount } = await RecordModel.deleteMany({ userId: user._id });
-    await user.deleteOne();
-    res.json({ message: `User deleted (and ${deletedCount} records)` });
   } catch (err) {
     sendError(res, err);
   }
@@ -503,17 +458,6 @@ app.put('/api/bills/:id', async (req, res) => {
   }
 });
 
-// DELETE (admin): removes the invoice only (stock is not put back)
-app.delete('/api/bills/:id', async (req, res) => {
-  try {
-    const bill = await BillModel.findByIdAndDelete(req.params.id);
-    if (!bill) return res.status(404).json({ message: 'Bill not found' });
-    res.json({ message: 'Bill deleted' });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
 // ---------------- Workouts (CRUD) ----------------
 
 // READ all
@@ -614,7 +558,8 @@ app.delete('/api/tshirts/:id', async (req, res) => {
   }
 });
 
-// ---------------- Records (CRUD) ----------------
+// ---------------- Records (Create, Read, Delete) ----------------
+// Admins and members add records; only a member deletes their own (Calculators page).
 
 // READ: all records, or only one member's records with ?userId=...
 // populate() replaces userId with the member's username, name and email
@@ -650,25 +595,7 @@ app.post('/api/records', async (req, res) => {
   }
 });
 
-// UPDATE: same steps as CREATE (the owner of a record never changes)
-app.put('/api/records/:id', async (req, res) => {
-  try {
-    const record = await RecordModel.findById(req.params.id);
-    if (!record) return res.status(404).json({ message: 'Record not found' });
-
-    record.set(pickFields(req.body, RECORD_FIELDS));
-    await record.validate();
-    record.set(calcRecordResults(record));
-    await record.save();
-
-    await record.populate('userId', RECORD_USER_FIELDS);
-    res.json(record);
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-// DELETE
+// DELETE (a member deletes one of their own records)
 app.delete('/api/records/:id', async (req, res) => {
   try {
     const record = await RecordModel.findByIdAndDelete(req.params.id);

@@ -1,6 +1,7 @@
 // ============================================================
 // Route: /admin/records
-// Admin page: CRUD for the measurement records of all members
+// Admin page: add measurement records and see every member's records (Create, Read).
+// Admins cannot edit or delete records.
 // ============================================================
 
 // ------------------------------------------------------------
@@ -8,11 +9,11 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getRecords, addRecord, updateRecord, deleteRecord, resetRecordStatus } from '../../features/RecordSlice';
+import { getRecords, addRecord, resetRecordStatus } from '../../features/RecordSlice';
 import { getUsers } from '../../features/UserSlice';
 import { addToast } from '../../features/ToastSlice';
 import ErrorBox from '../../components/ErrorBox';
-import { showDate, toInputDate, today } from '../../utils/format';
+import { showDate, today } from '../../utils/format';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -45,7 +46,6 @@ const AdminRecords = () => {
 
   // --- Page state ---
   const [showForm, setShowForm] = useState(false);
-  const [editId, setEditId] = useState(null); // null = creating a new record
   const [form, setForm] = useState(emptyForm);
 
   // --- Effects ---
@@ -66,49 +66,19 @@ const AdminRecords = () => {
   // "+ Add Record": open an empty form (date = today)
   const handleAdd = () => {
     dispatch(resetRecordStatus());
-    setEditId(null);
     setForm({ ...emptyForm, date: today() });
     setShowForm(true);
   };
 
-  // "Edit": open the form with the record's inputs
-  const handleEdit = (record) => {
-    dispatch(resetRecordStatus());
-    setEditId(record._id);
-    setForm({
-      userId: record.userId?._id || '',
-      date: toInputDate(record.date),
-      height: record.height,
-      weight: record.weight,
-      age: record.age,
-      gender: record.gender,
-      goal: record.goal,
-      activity: record.activity,
-      fatLossFocus: record.fatLossFocus
-    });
-    setShowForm(true);
-  };
-
-  // "Save": CREATE or UPDATE (the server checks the inputs and calculates the results)
+  // "Save": CREATE (the server checks the inputs and calculates the results)
   const handleSave = async (e) => {
     e.preventDefault();
     const data = { ...form, height: Number(form.height), weight: Number(form.weight), age: Number(form.age) };
-    const action = editId ? updateRecord : addRecord;
-    const result = await dispatch(editId ? updateRecord({ ...data, _id: editId }) : addRecord(data));
+    const result = await dispatch(addRecord(data));
 
-    if (action.fulfilled.match(result)) {
+    if (addRecord.fulfilled.match(result)) {
       setShowForm(false);
-      dispatch(addToast('Record saved'));
-    }
-  };
-
-  // "Delete": DELETE
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this record?')) return;
-
-    const result = await dispatch(deleteRecord(id));
-    if (deleteRecord.fulfilled.match(result)) {
-      dispatch(addToast('Record deleted'));
+      dispatch(addToast('Record added'));
     }
   };
 
@@ -136,18 +106,17 @@ const AdminRecords = () => {
                 <th className="px-4 py-2">BMI</th>
                 <th className="px-4 py-2">Calories</th>
                 <th className="px-4 py-2">Steps</th>
-                <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading && records.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
                 </tr>
               )}
               {!isLoading && records.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">No records found.</td>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No records found.</td>
                 </tr>
               )}
 
@@ -163,10 +132,6 @@ const AdminRecords = () => {
                   <td className="px-4 py-2 font-bold">{record.bmi}</td>
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
-                  <td className="px-4 py-2 text-right space-x-2">
-                    <button onClick={() => handleEdit(record)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
-                    <button onClick={() => handleDelete(record._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -174,15 +139,15 @@ const AdminRecords = () => {
         </div>
       </div>
 
-      {/* ---------------- CREATE / UPDATE form ---------------- */}
+      {/* ---------------- CREATE form ---------------- */}
       {showForm && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg max-w-md w-full p-4 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
-            <h3 className="font-bold text-sm">{editId ? 'Edit Record' : 'Add Record'}</h3>
+            <h3 className="font-bold text-sm">Add Record</h3>
             {isError && <ErrorBox message={message} />}
 
-            {/* Pick the member from a list (a record's member cannot change after it is created) */}
-            <select name="userId" value={form.userId} onChange={handleChange} required disabled={Boolean(editId)} className={inputClass}>
+            {/* Pick the member from a list */}
+            <select name="userId" value={form.userId} onChange={handleChange} required className={inputClass}>
               <option value="">Select a member...</option>
               {members.map((u) => (
                 <option key={u._id} value={u._id}>{u.name || u.username} ({u.email})</option>
