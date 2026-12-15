@@ -9,18 +9,18 @@
 // ------------------------------------------------------------
 import { Fragment, useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getBills, updateBill, deleteBill } from '../features/BillSlice';
-import { getShop } from '../features/ShopSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
-import MapEmbed from '../components/MapEmbed';
-import { showDate, invoiceNumber, formatItems, showDelivery } from '../utils/format';
-import { directionsUrl } from '../utils/location';
+import { getBills, updateBill, deleteBill } from '../../features/BillSlice';
+import { getShop } from '../../features/ShopSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
+import MapEmbed from '../../components/MapEmbed';
+import { showDate, invoiceNumber, formatItems, showDelivery } from '../../utils/format';
+import { directionsUrl } from '../../utils/location';
 
 // ------------------------------------------------------------
-// 2. BillsAdmin component
+// 2. AdminBills component
 // ------------------------------------------------------------
-const BillsAdmin = () => {
+const AdminBills = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { bills, isLoading, isError, message } = useSelector((state) => state.bill);
@@ -166,4 +166,4 @@ const BillsAdmin = () => {
   );
 };
 
-export default BillsAdmin;
+export default AdminBills;

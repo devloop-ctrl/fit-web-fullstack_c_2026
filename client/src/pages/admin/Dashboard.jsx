@@ -11,17 +11,17 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical, FaMapMarkerAlt } from 'react-icons/fa';
-import { getBills } from '../features/BillSlice';
-import { getUsers } from '../features/UserSlice';
-import { getWorkouts } from '../features/WorkoutSlice';
-import { getTshirts } from '../features/TshirtSlice';
-import { getRecords } from '../features/RecordSlice';
-import { getShop, setShopLocation } from '../features/ShopSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
-import MapEmbed from '../components/MapEmbed';
-import { getCurrentLocation } from '../utils/location';
-import { showDate } from '../utils/format';
+import { getBills } from '../../features/BillSlice';
+import { getUsers } from '../../features/UserSlice';
+import { getWorkouts } from '../../features/WorkoutSlice';
+import { getTshirts } from '../../features/TshirtSlice';
+import { getRecords } from '../../features/RecordSlice';
+import { getShop, setShopLocation } from '../../features/ShopSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
+import MapEmbed from '../../components/MapEmbed';
+import { getCurrentLocation } from '../../utils/location';
+import { showDate } from '../../utils/format';
 
 // ------------------------------------------------------------
 // 2. Constants: sections [count key, url, title, description, Icon]
@@ -35,9 +35,9 @@ const SECTIONS = [
 ];
 
 // ------------------------------------------------------------
-// 3. DashboardAdmin component
+// 3. AdminDashboard component
 // ------------------------------------------------------------
-const DashboardAdmin = () => {
+const AdminDashboard = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
 
@@ -156,4 +156,4 @@ const DashboardAdmin = () => {
   );
 };
 
-export default DashboardAdmin;
+export default AdminDashboard;

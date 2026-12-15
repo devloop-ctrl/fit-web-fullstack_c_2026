@@ -8,10 +8,10 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getTshirts, addTshirt, updateTshirt, deleteTshirt, resetTshirtStatus } from '../features/TshirtSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
-import { showDate, toInputDate, today } from '../utils/format';
+import { getTshirts, addTshirt, updateTshirt, deleteTshirt, resetTshirtStatus } from '../../features/TshirtSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
+import { showDate, toInputDate, today } from '../../utils/format';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -21,9 +21,9 @@ const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 const labelClass = 'block text-xs text-slate-600';
 
 // ------------------------------------------------------------
-// 3. TshirtsAdmin component
+// 3. AdminTshirts component
 // ------------------------------------------------------------
-const TshirtsAdmin = () => {
+const AdminTshirts = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { tshirts, isLoading, isError, message } = useSelector((state) => state.tshirt);
@@ -191,4 +191,4 @@ const TshirtsAdmin = () => {
   );
 };
 
-export default TshirtsAdmin;
+export default AdminTshirts;

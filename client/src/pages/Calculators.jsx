@@ -22,9 +22,9 @@ const GOAL_CALORIES = { lose: -400, maintain: 0, gain: 350 };
 const ACTIVITY_STEPS = { low: 7000, moderate: 10000, high: 13000 };
 
 // ------------------------------------------------------------
-// 3. CalculatorsMember component
+// 3. Calculators component
 // ------------------------------------------------------------
-const CalculatorsMember = () => {
+const Calculators = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
@@ -232,4 +232,4 @@ const CalculatorsMember = () => {
   );
 };
 
-export default CalculatorsMember;
+export default Calculators;

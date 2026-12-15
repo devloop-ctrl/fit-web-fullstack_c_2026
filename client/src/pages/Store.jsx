@@ -20,9 +20,9 @@ const NEW_FOR_DAYS = 30;
 const ONE_DAY = 24 * 60 * 60 * 1000;
 
 // ------------------------------------------------------------
-// 3. StoreMember component
+// 3. Store component
 // ------------------------------------------------------------
-const StoreMember = () => {
+const Store = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { tshirts, isLoading, isError, message } = useSelector((state) => state.tshirt);
@@ -108,4 +108,4 @@ const StoreMember = () => {
   );
 };
 
-export default StoreMember;
+export default Store;
