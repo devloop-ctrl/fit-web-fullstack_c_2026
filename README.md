@@ -35,7 +35,10 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 ```
 client/                 React app (Vite)
   src/components/       Header, Footer, CartDrawer, ToastContainer, ErrorBox, Avatar, MapEmbed
-  src/pages/            One file per screen (*Member.jsx, *Admin.jsx, Login, Register, Profile, ...)
+  src/App.jsx           The 14 routes: one page = one route
+  src/pages/            Public and member pages: Home, Login, Register, ResetPassword,
+                        Calculators, Store, Workouts, Profile
+  src/pages/admin/      Admin pages: Dashboard, Bills, Users, Tshirts, Workouts, Records
   src/features/         Redux slices: User, Workout, Tshirt, Record, Bill, Cart, Shop, Toast
   src/validations/      Yup schemas used by the Formik forms
   src/utils/format.js   Helpers for dates, invoice numbers, bill item lists and delivery

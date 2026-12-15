@@ -8,10 +8,10 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getUsers, addUser, updateUser, deleteUser, resetStatus } from '../features/UserSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
-import Avatar from '../components/Avatar';
+import { getUsers, addUser, updateUser, deleteUser, resetStatus } from '../../features/UserSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
+import Avatar from '../../components/Avatar';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -20,9 +20,9 @@ const emptyForm = { username: '', name: '', email: '', phone: '', role: 'Member'
 const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 
 // ------------------------------------------------------------
-// 3. UsersAdmin component
+// 3. AdminUsers component
 // ------------------------------------------------------------
-const UsersAdmin = () => {
+const AdminUsers = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { user: me, users, isLoading, isError, message } = useSelector((state) => state.user);
@@ -184,4 +184,4 @@ const UsersAdmin = () => {
   );
 };
 
-export default UsersAdmin;
+export default AdminUsers;

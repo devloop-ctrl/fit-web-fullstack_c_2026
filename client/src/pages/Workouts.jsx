@@ -18,9 +18,9 @@ import ErrorBox from '../components/ErrorBox';
 const CATEGORIES = ['all', 'Upper Body', 'Lower Body', 'Cardio'];
 
 // ------------------------------------------------------------
-// 3. WorkoutsMember component
+// 3. Workouts component
 // ------------------------------------------------------------
-const WorkoutsMember = () => {
+const Workouts = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { workouts, category, isLoading, isError, message } = useSelector((state) => state.workout);
@@ -109,4 +109,4 @@ const WorkoutsMember = () => {
   );
 };
 
-export default WorkoutsMember;
+export default Workouts;

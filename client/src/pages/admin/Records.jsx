@@ -8,11 +8,11 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getRecords, addRecord, updateRecord, deleteRecord, resetRecordStatus } from '../features/RecordSlice';
-import { getUsers } from '../features/UserSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
-import { showDate, toInputDate, today } from '../utils/format';
+import { getRecords, addRecord, updateRecord, deleteRecord, resetRecordStatus } from '../../features/RecordSlice';
+import { getUsers } from '../../features/UserSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
+import { showDate, toInputDate, today } from '../../utils/format';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -32,9 +32,9 @@ const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 const labelClass = 'block text-xs text-slate-600';
 
 // ------------------------------------------------------------
-// 3. RecordsAdmin component
+// 3. AdminRecords component
 // ------------------------------------------------------------
-const RecordsAdmin = () => {
+const AdminRecords = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { records, isLoading, isError, message } = useSelector((state) => state.record);
@@ -250,4 +250,4 @@ const RecordsAdmin = () => {
   );
 };
 
-export default RecordsAdmin;
+export default AdminRecords;

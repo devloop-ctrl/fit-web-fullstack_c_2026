@@ -8,9 +8,9 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetWorkoutStatus } from '../features/WorkoutSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
+import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetWorkoutStatus } from '../../features/WorkoutSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
@@ -19,9 +19,9 @@ const emptyForm = { title: '', category: 'Upper Body', difficulty: 'Medium', dur
 const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 
 // ------------------------------------------------------------
-// 3. WorkoutsAdmin component
+// 3. AdminWorkouts component
 // ------------------------------------------------------------
-const WorkoutsAdmin = () => {
+const AdminWorkouts = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { workouts, isLoading, isError, message } = useSelector((state) => state.workout);
@@ -184,4 +184,4 @@ const WorkoutsAdmin = () => {
   );
 };
 
-export default WorkoutsAdmin;
+export default AdminWorkouts;
