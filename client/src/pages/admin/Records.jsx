@@ -150,7 +150,7 @@ const AdminRecords = () => {
             <select name="userId" value={form.userId} onChange={handleChange} required className={inputClass}>
               <option value="">Select a member...</option>
               {members.map((u) => (
-                <option key={u._id} value={u._id}>{u.name || u.username} ({u.email})</option>
+                <option key={u._id} value={u._id}>{u.userId} · {u.name || u.username} ({u.email})</option>
               ))}
             </select>
 

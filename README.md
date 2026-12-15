@@ -103,10 +103,13 @@ public deploy must use https. The Google Maps embeds and links need no API key.
 
 ## Starter Accounts
 
-| Username | Password | Role |
-|---|---|---|
-| `admin` | `admin123` | Admin |
-| `alexsmith` | `password123` | Member |
-| `sarajones` | `password123` | Trainer |
-| `omarali` | `password123` | Member |
-| `lailasaid` | `password123` | Member |
+Every user has a **User ID** (U-101, U-102, ...), the users' primary key. The server gives each new
+user the next one, and no page can change it.
+
+| User ID | Username | Password | Role |
+|---|---|---|---|
+| U-105 | `admin` | `admin123` | Admin |
+| U-101 | `alexsmith` | `password123` | Member |
+| U-102 | `sarajones` | `password123` | Trainer |
+| U-103 | `omarali` | `password123` | Member |
+| U-104 | `lailasaid` | `password123` | Member |
