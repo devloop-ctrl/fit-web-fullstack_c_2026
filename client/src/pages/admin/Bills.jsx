@@ -1,6 +1,7 @@
 // ============================================================
 // Route: /admin/bills
-// Admin page: invoices created by member checkouts (Read, mark paid/pending, Delete)
+// Admin page: invoices created by member checkouts (Read, mark paid/pending).
+// Admins cannot delete invoices.
 // A delivery invoice can show its delivery place on a Google Map.
 // ============================================================
 
@@ -9,7 +10,7 @@
 // ------------------------------------------------------------
 import { Fragment, useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getBills, updateBill, deleteBill } from '../../features/BillSlice';
+import { getBills, updateBill } from '../../features/BillSlice';
 import { getShop } from '../../features/ShopSlice';
 import { addToast } from '../../features/ToastSlice';
 import ErrorBox from '../../components/ErrorBox';
@@ -48,16 +49,6 @@ const AdminBills = () => {
     const result = await dispatch(updateBill({ _id: bill._id, isPaid: !bill.isPaid }));
     if (updateBill.fulfilled.match(result)) {
       dispatch(addToast(`${invoiceNumber(bill)} marked ${result.payload.isPaid ? 'paid' : 'pending'}`));
-    }
-  };
-
-  // DELETE (removes the invoice only; stock is not put back)
-  const handleDelete = async (bill) => {
-    if (!window.confirm(`Delete invoice ${invoiceNumber(bill)}?`)) return;
-
-    const result = await dispatch(deleteBill(bill._id));
-    if (deleteBill.fulfilled.match(result)) {
-      dispatch(addToast('Invoice deleted'));
     }
   };
 
@@ -129,12 +120,10 @@ const AdminBills = () => {
                         {bill.isPaid ? 'Paid' : 'Pending'}
                       </span>
                     </td>
-                    {/* On narrow screens the two buttons may go onto two lines instead of widening the table */}
-                    <td className="px-4 py-2 text-right space-x-2">
+                    <td className="px-4 py-2 text-right">
                       <button onClick={() => handleTogglePaid(bill)} className="text-slate-600 hover:text-black cursor-pointer whitespace-nowrap">
                         {bill.isPaid ? 'Mark pending' : 'Mark paid'}
                       </button>
-                      <button onClick={() => handleDelete(bill)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                     </td>
                   </tr>
 

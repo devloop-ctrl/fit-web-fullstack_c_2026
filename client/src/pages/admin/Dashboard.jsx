@@ -27,11 +27,11 @@ import { showDate } from '../../utils/format';
 // 2. Constants: sections [count key, url, title, description, Icon]
 // ------------------------------------------------------------
 const SECTIONS = [
-  ['bills', '/admin/bills', 'Billing & Invoices', 'View invoices, mark them paid or pending, and delete them', FaFileInvoiceDollar],
-  ['users', '/admin/users', 'Users', 'Create, edit and delete member, trainer and admin accounts', FaUsers],
+  ['bills', '/admin/bills', 'Billing & Invoices', 'View invoices and mark them paid or pending', FaFileInvoiceDollar],
+  ['users', '/admin/users', 'Users', 'Add and view member, trainer and admin accounts', FaUsers],
   ['workouts', '/admin/workouts', 'Workouts', 'Manage workout routines and exercise plans', FaDumbbell],
   ['tshirts', '/admin/tshirts', 'T-Shirts Inventory', 'Manage store apparel, pricing, and stock', FaTshirt],
-  ['records', '/admin/records', 'Measurement Records', 'Create, edit and delete member body measurement logs', FaNotesMedical]
+  ['records', '/admin/records', 'Measurement Records', 'Add and view member body measurement logs', FaNotesMedical]
 ];
 
 // ------------------------------------------------------------

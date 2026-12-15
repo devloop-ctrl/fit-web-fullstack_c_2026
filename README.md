@@ -10,7 +10,9 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 - **T-Shirt Store:** training apparel catalog with a shopping cart.
 - **Cart & Invoicing:** checkout creates a bill stored in MongoDB.
 - **Workout Routines:** routines by muscle group (Upper Body, Lower Body, Cardio).
-- **Admin Dashboard:** manage invoices, users, workouts, t-shirts and measurement records.
+- **Admin Dashboard:** add, edit and delete workouts and t-shirts; add and view users and measurement
+  records; view invoices and mark them paid or pending. Admins cannot edit or delete users, records
+  or invoices.
 - **Authentication:** login (username or email), registration, password reset message, password change.
 - **Edit Profile:** every user (members and admins) can change their username, name, email, phone and
   profile picture. A new username or email needs the current password. The picture is shrunk to

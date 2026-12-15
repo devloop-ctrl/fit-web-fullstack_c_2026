@@ -84,31 +84,11 @@ export const addUser = createAsyncThunk('user/addUser', async (userData, { rejec
   }
 });
 
-// UPDATE a user (admin): name, email, phone and role
-export const updateUser = createAsyncThunk('user/updateUser', async ({ _id, ...userData }, { rejectWithValue }) => {
-  try {
-    const res = await axios.put(`/api/users/${_id}`, userData);
-    return res.data;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
 // UPDATE my own profile (any signed-in person): username, name, email, phone and picture
 export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id, ...changes }, { rejectWithValue }) => {
   try {
     const res = await axios.put(`/api/profile/${_id}`, changes);
     return res.data;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
-// DELETE a user (admin). The server also deletes their records.
-export const deleteUser = createAsyncThunk('user/deleteUser', async (id, { rejectWithValue }) => {
-  try {
-    const res = await axios.delete(`/api/users/${id}`);
-    return { id, message: res.data.message };
   } catch (err) {
     return rejectWithValue(getMessage(err));
   }
@@ -156,8 +136,8 @@ const saveMessage = (state, action) => {
   state.message = action.payload;
 };
 
-// A user was updated (by an admin, or on their own profile): replace them in the list,
-// and if it is the signed-in person, the header shows the new details straight away
+// My profile was updated: replace me in the list,
+// and save the new details so the header shows them straight away
 const saveUpdatedUser = (state, action) => {
   finishLoading(state);
   const index = state.users.findIndex((u) => u._id === action.payload._id);
@@ -226,23 +206,10 @@ const UserSlice = createSlice({
       })
       .addCase(addUser.rejected, setError)
 
-      // UPDATE user (admin)
-      .addCase(updateUser.pending, startLoading)
-      .addCase(updateUser.fulfilled, saveUpdatedUser)
-      .addCase(updateUser.rejected, setError)
-
       // UPDATE my profile (any signed-in person)
       .addCase(updateProfile.pending, startLoading)
       .addCase(updateProfile.fulfilled, saveUpdatedUser)
-      .addCase(updateProfile.rejected, setError)
-
-      // DELETE user (admin): remove them from the list
-      .addCase(deleteUser.pending, startLoading)
-      .addCase(deleteUser.fulfilled, (state, action) => {
-        finishLoading(state);
-        state.users = state.users.filter((u) => u._id !== action.payload.id);
-      })
-      .addCase(deleteUser.rejected, setError);
+      .addCase(updateProfile.rejected, setError);
   }
 });
 
