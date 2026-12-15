@@ -1,53 +1,76 @@
 # FitPulse - Full-Stack Health & Fitness Platform
 
-FitPulse is a modern, responsive full-stack health and fitness web application built with React, Redux Toolkit, Node.js, Express, and MongoDB.
+FitPulse is a full-stack health and fitness web application built with the MERN stack
+(MongoDB, Express, React, Node.js) and Redux Toolkit.
 
 ## Features
 
-- **Health Calculators:** Interactive BMI Calculator, Calorie Requirement Calculator, and Daily Step Target Estimator.
-- **Personal Measurement Log:** Save body measurements directly to MongoDB with historical tracking.
-- **T-Shirt Store:** Catalog of training apparel with live shopping cart.
-- **Cart & Invoicing System:** Slide-out shopping cart with automatic invoice and bill generation upon checkout.
-- **Workout Routines:** Targeted routines organized by muscle group (Upper Body, Lower Body, Cardio) with difficulty levels and exercise lists.
-- **Admin Management Dashboard:** Complete CRUD interface for Invoices, User Accounts, Workouts, T-Shirts, and Measurement Records.
-- **Authentication:** Secure user login, account registration, and password recovery.
+- **Health Calculators:** BMI, daily calorie and daily step target calculators.
+- **Personal Measurement Log:** save body measurements to MongoDB (the BMI is calculated on the server).
+- **T-Shirt Store:** training apparel catalog with a shopping cart.
+- **Cart & Invoicing:** checkout creates a bill stored in MongoDB.
+- **Workout Routines:** routines by muscle group (Upper Body, Lower Body, Cardio).
+- **Admin Dashboard:** manage invoices, users, workouts, t-shirts and measurement records.
+- **Authentication:** login (username or email), registration, password reset message, password change.
 
----
+## Tech Stack
 
-## Security & API Configuration
+| Part | Technology |
+|---|---|
+| Frontend | React 19, Redux Toolkit, React Router 7, Formik + Yup, Tailwind CSS 4, react-icons, Axios, Vite |
+| Backend | Node.js, Express 5, Mongoose 9, bcrypt, dotenv |
+| Database | MongoDB Atlas |
+
+## Project Structure
+
+```
+client/                 React app (Vite)
+  src/components/       Header, Footer, CartDrawer, ToastContainer, ErrorBox
+  src/pages/            One file per screen (*Member.jsx, *Admin.jsx, Login, Register, ...)
+  src/features/         Redux slices: User, Workout, Tshirt, Record, Bill, Cart, Toast
+  src/validations/      Yup schemas used by the Formik forms
+server/                 Express API
+  index.js              All API routes (/api/...)
+  models/               Mongoose models: Users, Workouts, Tshirts, Records, Bills
+  seedData.js           Starter data, inserted once when a collection is empty
+```
+
+## Setup
 
 > **IMPORTANT:** Never commit `.env` files or API secrets to version control.
 
-### Setup Environment Variables
+### 1. Backend
 
-1. Navigate to the `server/` directory:
-   ```bash
-   cd server
-   cp .env.example .env
-   ```
-2. Update `.env` with your secure MongoDB credentials and port:
-   ```env
-   PORT=3003
-   MONGODB_URI=your_mongodb_connection_string
-   ```
-
----
-
-## Installation & Running
-
-### 1. Backend Server
 ```bash
 cd server
+cp .env.example .env      # then put your MongoDB Atlas connection string in .env
 npm install
 npm run dev
 ```
 
-### 2. Frontend Client
+`server/.env`:
+```env
+PORT=3003
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/fitpulse?retryWrites=true&w=majority
+```
+
+On first start the server fills an empty database with starter data.
+
+### 2. Frontend
+
 ```bash
 cd client
 npm install
 npm run dev
 ```
 
-The application will run on `http://localhost:5173`.
+The app runs on `http://localhost:5173`. During development Vite forwards every `/api` request to
+the server on port 3003.
 
+## Starter Accounts
+
+| Username | Password | Role |
+|---|---|---|
+| `admin` | `admin123` | Admin |
+| `alexsmith` | `password123` | Member |
+| `sarajones` | `password123` | Trainer |

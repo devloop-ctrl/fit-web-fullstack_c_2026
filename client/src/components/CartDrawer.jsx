@@ -6,8 +6,9 @@
 // 1. Imports
 // ------------------------------------------------------------
 import { useSelector, useDispatch } from 'react-redux';
+import { FaTimes } from 'react-icons/fa';
 import { toggleCartDrawer, updateCartQty, checkout } from '../features/CartSlice';
-import { addToast } from '../features/FitnessSlice';
+import { addToast } from '../features/ToastSlice';
 
 // ------------------------------------------------------------
 // 2. CartDrawer component
@@ -15,7 +16,7 @@ import { addToast } from '../features/FitnessSlice';
 const CartDrawer = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
-  const { items, isDrawerOpen } = useSelector((state) => state.cart);
+  const { items, isDrawerOpen, isLoading } = useSelector((state) => state.cart);
   const user = useSelector((state) => state.user.user);
 
   // --- Totals ---
@@ -28,6 +29,7 @@ const CartDrawer = () => {
   // Pay: create a bill in the database
   const handleCheckout = async () => {
     const bill = {
+      userId: user._id,
       customerName: user.name || user.username,
       email: user.email,
       items: items.map((item) => `${item.title} (x${item.qty})`).join(', '),
@@ -35,11 +37,11 @@ const CartDrawer = () => {
       status: 'Paid'
     };
 
-    try {
-      const created = await dispatch(checkout(bill)).unwrap();
-      dispatch(addToast(`Bill ${created.id} created`));
-    } catch (message) {
-      dispatch(addToast(`Checkout error: ${message}`));
+    const result = await dispatch(checkout(bill));
+    if (checkout.fulfilled.match(result)) {
+      dispatch(addToast(`Bill created: $${Number(result.payload.total).toFixed(2)}`));
+    } else {
+      dispatch(addToast(`Checkout error: ${result.payload}`));
     }
   };
 
@@ -61,7 +63,7 @@ const CartDrawer = () => {
         <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-sm text-slate-900">Shopping Cart</span>
           <button onClick={() => dispatch(toggleCartDrawer(false))} className="text-slate-500 hover:text-black cursor-pointer">
-            <i className="fa-solid fa-xmark"></i>
+            <FaTimes />
           </button>
         </div>
 
@@ -70,16 +72,16 @@ const CartDrawer = () => {
           {items.length === 0 && <div className="text-center text-xs text-slate-400 py-10">Cart is empty.</div>}
 
           {items.map((item) => (
-            <div key={item.id} className="p-2 border border-slate-200 rounded flex justify-between items-center text-xs">
+            <div key={item._id} className="p-2 border border-slate-200 rounded flex justify-between items-center text-xs">
               <div className="flex-1 pr-2">
                 <div className="font-bold text-slate-900">{item.title}</div>
                 <div className="text-slate-500 font-mono">${(item.price * item.qty).toFixed(2)}</div>
               </div>
 
               <div className="flex items-center space-x-1.5">
-                <button onClick={() => dispatch(updateCartQty({ id: item.id, delta: -1 }))} className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer">-</button>
+                <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer">-</button>
                 <span className="w-4 text-center font-mono">{item.qty}</span>
-                <button onClick={() => dispatch(updateCartQty({ id: item.id, delta: 1 }))} className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer">+</button>
+                <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} className="w-5 h-5 border border-slate-200 hover:bg-slate-100 cursor-pointer">+</button>
               </div>
             </div>
           ))}
@@ -102,10 +104,10 @@ const CartDrawer = () => {
 
           <button
             onClick={handleCheckout}
-            disabled={items.length === 0}
+            disabled={items.length === 0 || isLoading}
             className="w-full py-2.5 text-white font-medium text-xs mt-2 cursor-pointer bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 disabled:cursor-not-allowed"
           >
-            Complete Order & Generate Bill
+            {isLoading ? 'Processing...' : 'Complete Order & Generate Bill'}
           </button>
         </div>
       </div>

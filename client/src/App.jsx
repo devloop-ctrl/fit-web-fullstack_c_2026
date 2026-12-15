@@ -1,17 +1,16 @@
 // ============================================================
 // App.jsx: decides which pages each type of visitor can open
 //   Guest  -> public pages
-//   Member -> member pages (*-member.jsx)
-//   Admin  -> admin pages  (*-admin.jsx)
+//   Member -> member pages (*Member.jsx)
+//   Admin  -> admin pages  (*Admin.jsx)
+// Each page loads its own data from the server when it opens.
 // ============================================================
 
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { fetchData } from './features/FitnessSlice';
 
 // Shared layout parts
 import Header from './components/Header';
@@ -20,25 +19,25 @@ import ToastContainer from './components/ToastContainer';
 import CartDrawer from './components/CartDrawer';
 
 // Public pages
-import Home from './pages/home';
-import Login from './pages/login';
-import Register from './pages/register';
-import ResetPassword from './pages/reset-password';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ResetPassword from './pages/ResetPassword';
 
 // Member pages
-import CalculatorsMember from './pages/calculators-member';
-import StoreMember from './pages/store-member';
-import WorkoutsMember from './pages/workouts-member';
-import ProfileMember from './pages/profile-member';
-import AccessDeniedMember from './pages/access-denied-member';
+import CalculatorsMember from './pages/CalculatorsMember';
+import StoreMember from './pages/StoreMember';
+import WorkoutsMember from './pages/WorkoutsMember';
+import ProfileMember from './pages/ProfileMember';
+import AccessDeniedMember from './pages/AccessDeniedMember';
 
 // Admin pages
-import DashboardAdmin from './pages/dashboard-admin';
-import BillsAdmin from './pages/bills-admin';
-import UsersAdmin from './pages/users-admin';
-import WorkoutsAdmin from './pages/workouts-admin';
-import TshirtsAdmin from './pages/tshirts-admin';
-import RecordsAdmin from './pages/records-admin';
+import DashboardAdmin from './pages/DashboardAdmin';
+import BillsAdmin from './pages/BillsAdmin';
+import UsersAdmin from './pages/UsersAdmin';
+import WorkoutsAdmin from './pages/WorkoutsAdmin';
+import TshirtsAdmin from './pages/TshirtsAdmin';
+import RecordsAdmin from './pages/RecordsAdmin';
 
 // ------------------------------------------------------------
 // 2. Routes for each type of visitor
@@ -85,15 +84,8 @@ const adminRoutes = (
 // ------------------------------------------------------------
 const App = () => {
   // --- Data from Redux ---
-  const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const isAdmin = user?.role === 'Admin';
-
-  // --- Effects ---
-  // Load the database data every time a user signs in
-  useEffect(() => {
-    if (user) dispatch(fetchData(user));
-  }, [dispatch, user]);
 
   // --- Pick the routes for the current visitor ---
   const routes = !user ? guestRoutes : isAdmin ? adminRoutes : memberRoutes;

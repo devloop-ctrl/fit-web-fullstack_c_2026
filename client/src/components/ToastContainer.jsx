@@ -7,7 +7,7 @@
 // ------------------------------------------------------------
 import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { removeToast } from '../features/FitnessSlice';
+import { removeToast } from '../features/ToastSlice';
 
 // ------------------------------------------------------------
 // 2. One toast message (it removes itself after 2.5 seconds)
@@ -34,7 +34,7 @@ const Toast = ({ toast }) => {
 // ------------------------------------------------------------
 const ToastContainer = () => {
   // --- Data from Redux ---
-  const toasts = useSelector((state) => state.fitness.toasts);
+  const toasts = useSelector((state) => state.toast.toasts);
 
   // --- Render ---
   return (

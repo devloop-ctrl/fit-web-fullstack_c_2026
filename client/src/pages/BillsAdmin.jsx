@@ -6,18 +6,38 @@
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
-import { useSelector } from 'react-redux';
+import { useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { FaLock } from 'react-icons/fa';
+import { getBills } from '../features/BillSlice';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
-// 2. BillsAdmin component
+// 2. Helper
+// ------------------------------------------------------------
+
+// Short invoice number from the last 6 characters of the MongoDB _id
+const invoiceNumber = (bill) => `INV-${bill._id.slice(-6).toUpperCase()}`;
+
+// ------------------------------------------------------------
+// 3. BillsAdmin component
 // ------------------------------------------------------------
 const BillsAdmin = () => {
   // --- Data from Redux ---
-  const bills = useSelector((state) => state.fitness.bills);
+  const dispatch = useDispatch();
+  const { bills, isLoading, isError, message } = useSelector((state) => state.bill);
+
+  // --- Effects ---
+  // READ: load every bill when the page opens
+  useEffect(() => {
+    dispatch(getBills());
+  }, [dispatch]);
 
   // --- Render ---
   return (
     <section className="space-y-4">
+      {isError && <ErrorBox message={message} />}
+
       <div className="flat-box overflow-hidden">
         {/* ---------------- Title ---------------- */}
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -25,8 +45,8 @@ const BillsAdmin = () => {
             <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({bills.length})</span>
             <p className="text-[11px] text-slate-500">System-generated order invoices (read-only audit).</p>
           </div>
-          <span className="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs font-mono rounded">
-            <i className="fa-solid fa-lock text-[10px] mr-1"></i>Read-Only Audit
+          <span className="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs font-mono rounded inline-flex items-center gap-1">
+            <FaLock className="text-[10px]" />Read-Only Audit
           </span>
         </div>
 
@@ -44,15 +64,20 @@ const BillsAdmin = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {bills.length === 0 && (
+              {isLoading && bills.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
+                </tr>
+              )}
+              {!isLoading && bills.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
                 </tr>
               )}
 
               {bills.map((bill) => (
-                <tr key={bill.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-mono font-bold text-slate-900">{bill.id}</td>
+                <tr key={bill._id} className="hover:bg-slate-50">
+                  <td className="px-4 py-2 font-mono font-bold text-slate-900">{invoiceNumber(bill)}</td>
                   <td className="px-4 py-2">
                     {bill.customerName}
                     <span className="block text-[10px] text-slate-400">{bill.email}</span>

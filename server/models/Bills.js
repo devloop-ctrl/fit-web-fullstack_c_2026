@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
 
+// Bills: an invoice created when a member checks out.
+// userId links the bill to its owner. customerName and email are a copy of the
+// buyer's details at the time of purchase (an invoice should not change later).
 const BillSchema = new mongoose.Schema({
-  id: { type: String, required: true, unique: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true, index: true },
   customerName: { type: String, required: true },
   email: { type: String, default: '' },
   items: { type: String, required: true },
@@ -12,6 +15,5 @@ const BillSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const Bill = mongoose.model('Bill', BillSchema);
-export default Bill;
-
+const BillModel = mongoose.model('Bills', BillSchema, 'Bills');
+export default BillModel;

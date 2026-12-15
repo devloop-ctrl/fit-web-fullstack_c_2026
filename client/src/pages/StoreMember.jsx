@@ -6,9 +6,12 @@
 // ------------------------------------------------------------
 // 1. Imports
 // ------------------------------------------------------------
+import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { getTshirts } from '../features/TshirtSlice';
 import { addToCart, toggleCartDrawer } from '../features/CartSlice';
-import { addToast } from '../features/FitnessSlice';
+import { addToast } from '../features/ToastSlice';
+import ErrorBox from '../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. StoreMember component
@@ -16,7 +19,13 @@ import { addToast } from '../features/FitnessSlice';
 const StoreMember = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
-  const tshirts = useSelector((state) => state.fitness.tshirts);
+  const { tshirts, isLoading, isError, message } = useSelector((state) => state.tshirt);
+
+  // --- Effects ---
+  // READ: load the t-shirts when the page opens
+  useEffect(() => {
+    dispatch(getTshirts());
+  }, [dispatch]);
 
   // --- Functions ---
 
@@ -40,13 +49,15 @@ const StoreMember = () => {
         </button>
       </div>
 
-      {/* ---------------- Empty message ---------------- */}
-      {tshirts.length === 0 && <p className="text-center text-xs text-slate-400 py-10">No t-shirts available.</p>}
+      {/* ---------------- Error / loading / empty messages ---------------- */}
+      {isError && <ErrorBox message={message} />}
+      {isLoading && tshirts.length === 0 && <p className="text-center text-xs text-slate-400 py-10">Loading t-shirts...</p>}
+      {!isLoading && tshirts.length === 0 && <p className="text-center text-xs text-slate-400 py-10">No t-shirts available.</p>}
 
       {/* ---------------- Shirts grid ---------------- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {tshirts.map((shirt) => (
-          <div key={shirt.id} className="flat-box overflow-hidden flex flex-col justify-between">
+          <div key={shirt._id} className="flat-box overflow-hidden flex flex-col justify-between">
             <div className="bg-slate-100 h-52 overflow-hidden border-b border-slate-200">
               <img src={shirt.image} alt={shirt.title} className="w-full h-full object-cover" />
             </div>
