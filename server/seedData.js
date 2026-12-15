@@ -21,12 +21,13 @@ const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 // ------------------------------------------------------------
 // 2. Starter data
 // ------------------------------------------------------------
+// Each starter user has a fixed user ID (new users get the next one: U-106, U-107, ...)
 const INITIAL_USERS = [
-  { username: 'alexsmith', name: 'Alex Smith', email: 'alex@fitpulse.io', phone: '+1 415 555 2671', role: 'Member', password: 'password123' },
-  { username: 'sarajones', name: 'Sara Jones', email: 'sara@fitpulse.io', phone: '+1 415 555 8923', role: 'Trainer', password: 'password123' },
-  { username: 'omarali', name: 'Omar Ali', email: 'omar@fitpulse.io', phone: '+968 9100 1234', role: 'Member', password: 'password123' },
-  { username: 'lailasaid', name: 'Laila Said', email: 'laila@fitpulse.io', phone: '+968 9200 5678', role: 'Member', password: 'password123' },
-  { username: 'admin', name: 'System Admin', email: 'admin@fitpulse.io', phone: '+1 415 555 0000', role: 'Admin', password: 'admin123' }
+  { userId: 'U-101', username: 'alexsmith', name: 'Alex Smith', email: 'alex@fitpulse.io', phone: '+1 415 555 2671', role: 'Member', password: 'password123' },
+  { userId: 'U-102', username: 'sarajones', name: 'Sara Jones', email: 'sara@fitpulse.io', phone: '+1 415 555 8923', role: 'Trainer', password: 'password123' },
+  { userId: 'U-103', username: 'omarali', name: 'Omar Ali', email: 'omar@fitpulse.io', phone: '+968 9100 1234', role: 'Member', password: 'password123' },
+  { userId: 'U-104', username: 'lailasaid', name: 'Laila Said', email: 'laila@fitpulse.io', phone: '+968 9200 5678', role: 'Member', password: 'password123' },
+  { userId: 'U-105', username: 'admin', name: 'System Admin', email: 'admin@fitpulse.io', phone: '+1 415 555 0000', role: 'Admin', password: 'admin123' }
 ];
 
 const INITIAL_WORKOUTS = [
@@ -83,6 +84,16 @@ const seedIfEmpty = async (Model, getItems, label) => {
 const hashPasswords = () =>
   Promise.all(INITIAL_USERS.map(async (user) => ({ ...user, password: await bcrypt.hash(user.password, 10) })));
 
+// Users saved before user IDs existed get one now, oldest first.
+// save() runs the hook in models/Users.js, which gives each one the next free ID.
+const giveMissingUserIds = async () => {
+  const users = await UserModel.find({ userId: { $exists: false } }).sort({ createdAt: 1, _id: 1 });
+  for (const user of users) {
+    await user.save();
+  }
+  if (users.length > 0) console.log(`Gave a user ID to ${users.length} existing users`);
+};
+
 const findUser = (users, username) => users.find((user) => user.username === username);
 
 // Records: real userId + the numbers from calculations.js
@@ -118,6 +129,7 @@ const buildBills = (users, tshirts) =>
 export async function seedDatabase() {
   try {
     await seedIfEmpty(UserModel, hashPasswords, 'users');
+    await giveMissingUserIds();
     await seedIfEmpty(WorkoutModel, () => INITIAL_WORKOUTS, 'workouts');
     await seedIfEmpty(TshirtModel, () => INITIAL_TSHIRTS, 't-shirts');
 

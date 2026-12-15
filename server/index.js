@@ -67,6 +67,7 @@ const exactText = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '
 // The user details we send to the browser (never the password)
 const publicUser = (user) => ({
   _id: user._id,
+  userId: user.userId,
   username: user.username,
   name: user.name,
   email: user.email,

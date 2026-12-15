@@ -81,6 +81,7 @@ const AdminUsers = () => {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 text-slate-500">
               <tr>
+                <th className="px-4 py-2">User ID</th>
                 <th className="px-4 py-2">Username</th>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Email</th>
@@ -91,17 +92,18 @@ const AdminUsers = () => {
             <tbody className="divide-y divide-slate-100">
               {isLoading && users.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading users...</td>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading users...</td>
                 </tr>
               )}
               {!isLoading && users.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No users found.</td>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No users found.</td>
                 </tr>
               )}
 
               {users.map((user) => (
                 <tr key={user._id}>
+                  <td className="px-4 py-2 font-mono font-bold text-slate-900">{user.userId}</td>
                   <td className="px-4 py-2 font-medium">
                     <span className="flex items-center gap-2">
                       <Avatar user={user} size={24} />{user.username}
@@ -123,6 +125,7 @@ const AdminUsers = () => {
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg max-w-md w-full p-4 space-y-3 shadow-xl">
             <h3 className="font-bold text-sm">Add User</h3>
+            <p className="text-[11px] text-slate-500">The server gives the new user the next User ID.</p>
             {isError && <ErrorBox message={message} />}
 
             <input name="username" value={form.username} onChange={handleChange} placeholder="Username" required className={inputClass} />
