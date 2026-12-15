@@ -18,9 +18,9 @@ import ErrorBox from '../components/ErrorBox';
 const CATEGORIES = ['all', 'Upper Body', 'Lower Body', 'Cardio'];
 
 // ------------------------------------------------------------
-// 3. WorkoutsMember component
+// 3. Workouts component
 // ------------------------------------------------------------
-const WorkoutsMember = () => {
+const Workouts = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { workouts, category, isLoading, isError, message } = useSelector((state) => state.workout);
@@ -83,7 +83,7 @@ const WorkoutsMember = () => {
             <div>
               <div className="flex justify-between items-center text-xs mb-1">
                 <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">{w.category}</span>
-                <span className="text-slate-400 font-mono">{w.duration}</span>
+                <span className="text-slate-400 font-mono">{w.durationMins} mins</span>
               </div>
               <h3 className="font-bold text-sm text-slate-900">{w.title}</h3>
               <div className="mt-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded border border-slate-100 font-mono">
@@ -92,7 +92,12 @@ const WorkoutsMember = () => {
             </div>
 
             <div className="flex justify-between items-center text-xs pt-2 border-t border-slate-100">
-              <span className="text-slate-500">Level: <strong className="text-slate-800">{w.difficulty}</strong></span>
+              <span className="text-slate-500">
+                Level: <strong className="text-slate-800">{w.difficulty}</strong>
+                {w.needsEquipment && (
+                  <span className="ml-2 px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px]">Equipment</span>
+                )}
+              </span>
               <button onClick={() => handleSelect(w)} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
                 Select
               </button>
@@ -104,4 +109,4 @@ const WorkoutsMember = () => {
   );
 };
 
-export default WorkoutsMember;
+export default Workouts;

@@ -84,6 +84,16 @@ export const addUser = createAsyncThunk('user/addUser', async (userData, { rejec
   }
 });
 
+// UPDATE my own profile (any signed-in person): username, name, email, phone and picture
+export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id, ...changes }, { rejectWithValue }) => {
+  try {
+    const res = await axios.put(`/api/profile/${_id}`, changes);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(getMessage(err));
+  }
+});
+
 // ------------------------------------------------------------
 // 4. Slice (state + reducers)
 // ------------------------------------------------------------
@@ -124,6 +134,18 @@ const saveUser = (state, action) => {
 const saveMessage = (state, action) => {
   finishLoading(state);
   state.message = action.payload;
+};
+
+// My profile was updated: replace me in the list,
+// and save the new details so the header shows them straight away
+const saveUpdatedUser = (state, action) => {
+  finishLoading(state);
+  const index = state.users.findIndex((u) => u._id === action.payload._id);
+  if (index !== -1) state.users[index] = { ...state.users[index], ...action.payload };
+  if (state.user?._id === action.payload._id) {
+    state.user = action.payload;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(action.payload));
+  }
 };
 
 const UserSlice = createSlice({
@@ -182,7 +204,12 @@ const UserSlice = createSlice({
         finishLoading(state);
         state.users.unshift(action.payload);
       })
-      .addCase(addUser.rejected, setError);
+      .addCase(addUser.rejected, setError)
+
+      // UPDATE my profile (any signed-in person)
+      .addCase(updateProfile.pending, startLoading)
+      .addCase(updateProfile.fulfilled, saveUpdatedUser)
+      .addCase(updateProfile.rejected, setError);
   }
 });
 

@@ -8,20 +8,20 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetWorkoutStatus } from '../features/WorkoutSlice';
-import { addToast } from '../features/ToastSlice';
-import ErrorBox from '../components/ErrorBox';
+import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetWorkoutStatus } from '../../features/WorkoutSlice';
+import { addToast } from '../../features/ToastSlice';
+import ErrorBox from '../../components/ErrorBox';
 
 // ------------------------------------------------------------
 // 2. Constants
 // ------------------------------------------------------------
-const emptyForm = { title: '', category: 'Upper Body', difficulty: 'Medium', duration: '40 mins', exercises: '' };
+const emptyForm = { title: '', category: 'Upper Body', difficulty: 'Medium', durationMins: 40, exercises: '', needsEquipment: false };
 const inputClass = 'w-full px-3 py-1.5 text-xs flat-input';
 
 // ------------------------------------------------------------
-// 3. WorkoutsAdmin component
+// 3. AdminWorkouts component
 // ------------------------------------------------------------
-const WorkoutsAdmin = () => {
+const AdminWorkouts = () => {
   // --- Data from Redux ---
   const dispatch = useDispatch();
   const { workouts, isLoading, isError, message } = useSelector((state) => state.workout);
@@ -39,9 +39,10 @@ const WorkoutsAdmin = () => {
 
   // --- Functions ---
 
-  // Update one field when the admin types
+  // Update one field when the admin types (checkboxes give true/false)
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setForm({ ...form, [e.target.name]: value });
   };
 
   // "+ Add Workout": open an empty form
@@ -60,11 +61,12 @@ const WorkoutsAdmin = () => {
     setShowForm(true);
   };
 
-  // "Save": CREATE or UPDATE
+  // "Save": CREATE or UPDATE (the server checks every rule again)
   const handleSave = async (e) => {
     e.preventDefault();
+    const data = { ...form, durationMins: Number(form.durationMins) };
     const action = editId ? updateWorkout : addWorkout;
-    const result = await dispatch(editId ? updateWorkout({ ...form, _id: editId }) : addWorkout(form));
+    const result = await dispatch(editId ? updateWorkout({ ...data, _id: editId }) : addWorkout(data));
 
     if (action.fulfilled.match(result)) {
       setShowForm(false);
@@ -104,18 +106,19 @@ const WorkoutsAdmin = () => {
                 <th className="px-4 py-2">Category</th>
                 <th className="px-4 py-2">Difficulty</th>
                 <th className="px-4 py-2">Duration</th>
+                <th className="px-4 py-2">Equipment</th>
                 <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading && workouts.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading workouts...</td>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading workouts...</td>
                 </tr>
               )}
               {!isLoading && workouts.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No workouts found.</td>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No workouts found.</td>
                 </tr>
               )}
 
@@ -124,7 +127,8 @@ const WorkoutsAdmin = () => {
                   <td className="px-4 py-2 font-medium">{workout.title}</td>
                   <td className="px-4 py-2">{workout.category}</td>
                   <td className="px-4 py-2">{workout.difficulty}</td>
-                  <td className="px-4 py-2">{workout.duration}</td>
+                  <td className="px-4 py-2">{workout.durationMins} mins</td>
+                  <td className="px-4 py-2">{workout.needsEquipment ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-2 text-right space-x-2">
                     <button onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
                     <button onClick={() => handleDelete(workout._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
@@ -157,8 +161,17 @@ const WorkoutsAdmin = () => {
               <option value="Hard">Hard</option>
             </select>
 
-            <input name="duration" value={form.duration} onChange={handleChange} placeholder="Duration" className={inputClass} />
+            <label className="block text-xs text-slate-600">
+              Duration (minutes)
+              <input name="durationMins" type="number" min="5" max="180" value={form.durationMins} onChange={handleChange} required className={`${inputClass} mt-1`} />
+            </label>
+
             <textarea name="exercises" value={form.exercises} onChange={handleChange} placeholder="Exercises" rows="3" required className={inputClass} />
+
+            <label className="flex items-center gap-2 text-xs text-slate-600">
+              <input name="needsEquipment" type="checkbox" checked={form.needsEquipment} onChange={handleChange} />
+              Needs equipment
+            </label>
 
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs cursor-pointer">Cancel</button>
@@ -171,4 +184,4 @@ const WorkoutsAdmin = () => {
   );
 };
 
-export default WorkoutsAdmin;
+export default AdminWorkouts;

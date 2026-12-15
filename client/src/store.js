@@ -12,11 +12,12 @@ import tshirt from './features/TshirtSlice';
 import record from './features/RecordSlice';
 import bill from './features/BillSlice';
 import cart from './features/CartSlice';
+import shop from './features/ShopSlice';
 import toast from './features/ToastSlice';
 
 // ------------------------------------------------------------
 // 2. Create the store
 // ------------------------------------------------------------
 export const store = configureStore({
-  reducer: { user, workout, tshirt, record, bill, cart, toast }
+  reducer: { user, workout, tshirt, record, bill, cart, shop, toast }
 });

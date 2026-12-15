@@ -1,5 +1,6 @@
 // ============================================================
 // RecordSlice: saved body measurement records (Create, Read, Delete)
+// Members delete their own records; admins can only add and read.
 // ============================================================
 
 // ------------------------------------------------------------
@@ -31,7 +32,7 @@ export const getRecords = createAsyncThunk('record/getRecords', async (userId, {
   }
 });
 
-// CREATE (the server calculates the BMI)
+// CREATE (the server calculates BMI, calories and steps)
 export const addRecord = createAsyncThunk('record/addRecord', async (record, { rejectWithValue }) => {
   try {
     const res = await axios.post('/api/records', record);
@@ -41,7 +42,7 @@ export const addRecord = createAsyncThunk('record/addRecord', async (record, { r
   }
 });
 
-// DELETE
+// DELETE (a member deletes one of their own records)
 export const deleteRecord = createAsyncThunk('record/deleteRecord', async (id, { rejectWithValue }) => {
   try {
     await axios.delete(`/api/records/${id}`);
