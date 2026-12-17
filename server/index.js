@@ -212,6 +212,9 @@ app.get('/api/shop', async (req, res) => {
 app.put('/api/shop', async (req, res) => {
   try {
     const { lat, lng, accuracy } = req.body;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      return res.status(400).json({ message: 'Valid numeric latitude and longitude are required' });
+    }
     const shop = (await ShopModel.findOne()) || new ShopModel();
     shop.set({ location: { lat, lng }, accuracy: accuracy ?? 0 });
     await shop.save();
@@ -223,6 +226,9 @@ app.put('/api/shop', async (req, res) => {
 
 app.get('/api/bills', async (req, res) => {
   try {
+    if (req.query.userId && !mongoose.Types.ObjectId.isValid(req.query.userId)) {
+      return res.status(400).json({ message: 'Invalid userId' });
+    }
     const match = req.query.userId
       ? { userId: new mongoose.Types.ObjectId(req.query.userId) }
       : {};
@@ -250,13 +256,52 @@ app.get('/api/bills', async (req, res) => {
 
 app.post('/api/bills', async (req, res) => {
   try {
-    const { userId, items, deliveryMethod = 'pickup', location, distanceKm = 0, deliveryFee = 0 } = req.body;
+    const { userId, items, deliveryMethod = 'pickup', location } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: 'Invalid userId' });
+    }
     const user = await UserModel.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Your cart is empty' });
+    }
+
+    if (deliveryMethod !== 'pickup' && deliveryMethod !== 'delivery') {
+      return res.status(400).json({ message: 'Delivery method must be pickup or delivery' });
+    }
+
+    let distanceKm = 0;
+    let fee = 0;
+    let deliveryLocation;
+
+    if (deliveryMethod === 'delivery') {
+      const shop = await ShopModel.findOne();
+      if (!shop || !shop.location) {
+        return res.status(400).json({ message: 'Delivery is not available: shop location is not set' });
+      }
+      if (
+        !location ||
+        typeof location.lat !== 'number' ||
+        typeof location.lng !== 'number' ||
+        Math.abs(location.lat) > 90 ||
+        Math.abs(location.lng) > 180
+      ) {
+        return res.status(400).json({ message: 'Valid delivery location coordinates are required' });
+      }
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(location.lat - shop.location.lat);
+      const dLng = toRad(location.lng - shop.location.lng);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(shop.location.lat)) * Math.cos(toRad(location.lat)) * Math.sin(dLng / 2) ** 2;
+      distanceKm = Number((2 * 6371 * Math.asin(Math.sqrt(a))).toFixed(1));
+      if (distanceKm > 50) {
+        return res.status(400).json({ message: `Delivery is only available within 50 km (${distanceKm} km away)` });
+      }
+      fee = Number((1 + 0.5 * distanceKm).toFixed(2));
+      deliveryLocation = { lat: location.lat, lng: location.lng };
     }
 
     const billItems = [];
@@ -276,7 +321,6 @@ app.post('/api/bills', async (req, res) => {
 
     const subtotal = Number(billItems.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
     const tax = Number((subtotal * 0.05).toFixed(2));
-    const fee = deliveryMethod === 'delivery' ? Number(Number(deliveryFee).toFixed(2)) : 0;
     const total = Number((subtotal + tax + fee).toFixed(2));
 
     for (const item of billItems) {
@@ -293,8 +337,8 @@ app.post('/api/bills', async (req, res) => {
       deliveryFee: fee,
       total,
       deliveryMethod,
-      location: deliveryMethod === 'delivery' ? location : undefined,
-      distanceKm: deliveryMethod === 'delivery' ? Number(distanceKm) || 0 : 0,
+      location: deliveryLocation,
+      distanceKm,
       isPaid: true
     });
 
@@ -316,6 +360,9 @@ app.get('/api/workouts', async (req, res) => {
 app.post('/api/workouts', async (req, res) => {
   try {
     const { title, category, difficulty, durationMins, exercises, needsEquipment } = req.body;
+    if (!title || !category || !difficulty || !durationMins || !exercises) {
+      return res.status(400).json({ message: 'Title, category, difficulty, duration, and exercises are required' });
+    }
     const workout = await WorkoutModel.create({ title, category, difficulty, durationMins, exercises, needsEquipment });
     res.status(201).json({ workout, message: 'Workout added' });
   } catch (err) {
@@ -326,6 +373,9 @@ app.post('/api/workouts', async (req, res) => {
 app.put('/api/workouts/:id', async (req, res) => {
   try {
     const { title, category, difficulty, durationMins, exercises, needsEquipment } = req.body;
+    if (!title || !category || !difficulty || !durationMins || !exercises) {
+      return res.status(400).json({ message: 'Title, category, difficulty, duration, and exercises are required' });
+    }
     const workout = await WorkoutModel.findByIdAndUpdate(
       req.params.id,
       { title, category, difficulty, durationMins, exercises, needsEquipment },
@@ -360,6 +410,9 @@ app.get('/api/tshirts', async (req, res) => {
 app.post('/api/tshirts', async (req, res) => {
   try {
     const { title, price, stock, color, image, desc, isAvailable, releaseDate } = req.body;
+    if (!title || price === undefined || stock === undefined || !image) {
+      return res.status(400).json({ message: 'Title, price, stock, and image URL are required' });
+    }
     const tshirt = await TshirtModel.create({ title, price, stock, color, image, desc, isAvailable, releaseDate });
     res.status(201).json({ tshirt, message: 'T-shirt added' });
   } catch (err) {
@@ -370,6 +423,9 @@ app.post('/api/tshirts', async (req, res) => {
 app.put('/api/tshirts/:id', async (req, res) => {
   try {
     const { title, price, stock, color, image, desc, isAvailable, releaseDate } = req.body;
+    if (!title || price === undefined || stock === undefined || !image) {
+      return res.status(400).json({ message: 'Title, price, stock, and image URL are required' });
+    }
     const tshirt = await TshirtModel.findByIdAndUpdate(
       req.params.id,
       { title, price, stock, color, image, desc, isAvailable, releaseDate },
@@ -394,6 +450,9 @@ app.delete('/api/tshirts/:id', async (req, res) => {
 
 app.get('/api/records', async (req, res) => {
   try {
+    if (req.query.userId && !mongoose.Types.ObjectId.isValid(req.query.userId)) {
+      return res.status(400).json({ message: 'Invalid userId' });
+    }
     const match = req.query.userId
       ? { userId: new mongoose.Types.ObjectId(req.query.userId) }
       : {};
@@ -421,20 +480,37 @@ app.get('/api/records', async (req, res) => {
 
 app.post('/api/records', async (req, res) => {
   try {
-    const { userId, date, height, weight, age, gender, goal, activity, fatLossFocus, bmi, calories, steps } = req.body;
+    const { userId, date, height, weight, age, gender, goal = 'maintain', activity = 'moderate', fatLossFocus = false } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: 'Invalid userId' });
+    }
     const user = await UserModel.findById(userId).select('-password -__v');
     if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const h = Number(height);
+    const w = Number(weight);
+    const a = Number(age);
+    if (!h || !w || !a || (gender !== 'male' && gender !== 'female')) {
+      return res.status(400).json({ message: 'Valid height, weight, age, and gender are required' });
+    }
+
+    const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
+    const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
+    const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
+    const calories = Math.round(bmr * 1.4) + goalAdjustment;
+    const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
+    const steps = baseSteps + (fatLossFocus ? 2000 : 0);
 
     const record = await RecordModel.create({
       userId,
       date: date || Date.now(),
-      height,
-      weight,
-      age,
+      height: h,
+      weight: w,
+      age: a,
       gender,
       goal,
       activity,
-      fatLossFocus,
+      fatLossFocus: Boolean(fatLossFocus),
       bmi,
       calories,
       steps
@@ -448,10 +524,24 @@ app.post('/api/records', async (req, res) => {
 
 app.put('/api/records/:id', async (req, res) => {
   try {
-    const { date, height, weight, age, gender, goal, activity, fatLossFocus, bmi, calories, steps } = req.body;
+    const { date, height, weight, age, gender, goal = 'maintain', activity = 'moderate', fatLossFocus = false } = req.body;
+    const h = Number(height);
+    const w = Number(weight);
+    const a = Number(age);
+    if (!h || !w || !a || (gender !== 'male' && gender !== 'female')) {
+      return res.status(400).json({ message: 'Valid height, weight, age, and gender are required' });
+    }
+
+    const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
+    const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
+    const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
+    const calories = Math.round(bmr * 1.4) + goalAdjustment;
+    const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
+    const steps = baseSteps + (fatLossFocus ? 2000 : 0);
+
     const record = await RecordModel.findByIdAndUpdate(
       req.params.id,
-      { date, height, weight, age, gender, goal, activity, fatLossFocus, bmi, calories, steps },
+      { date, height: h, weight: w, age: a, gender, goal, activity, fatLossFocus: Boolean(fatLossFocus), bmi, calories, steps },
       { returnDocument: 'after', runValidators: true }
     );
     if (!record) return res.status(404).json({ message: 'Record not found' });

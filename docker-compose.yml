@@ -4,9 +4,11 @@ services:
     ports:
       - "${PORT:-3002}:${PORT:-3002}"
     env_file:
-      - ./server/.env
+      - path: ./server/.env
+        required: false
     environment:
       - PORT=${PORT:-3002}
+      - MONGO_URI=${MONGO_URI:-}
     restart: unless-stopped
 
   client:

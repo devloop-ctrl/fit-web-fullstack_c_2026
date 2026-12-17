@@ -73,10 +73,10 @@ const About = () => (
           and OpenStreetMap Nominatim (optional country detection).
         </p>
         <p>
-          <b>AI Tools Used:</b> [Placeholder — list AI coding assistants and how they were used to match the final Project Report.]
+          <b>AI Tools Used:</b> Gemini, Claude, and Cursor — used for code refactoring, debugging, and unit test scaffolding.
         </p>
         <p>
-          <b>Additional References:</b> [Placeholder — add course materials, official documentation links, and external references from the Project Report.]
+          <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Bootstrap, Tailwind CSS, Vite, and Vitest.
         </p>
       </div>
     </div>

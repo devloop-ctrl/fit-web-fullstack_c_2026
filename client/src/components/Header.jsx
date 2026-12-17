@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical, FaWeight, FaUser,
-  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle
+  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle, FaSearch
 } from 'react-icons/fa';
 import { logout } from '../features/UserSlice';
 import Avatar from './Avatar';
@@ -13,10 +14,17 @@ const Header = () => {
   const user = useSelector((state) => state.user.user);
   const cartCount = useSelector((state) => state.store.cart.reduce((sum, item) => sum + item.qty, 0));
   const isLoggedIn = Boolean(user?.email);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleLogout = () => {
     dispatch(logout());
     navigate('/');
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    navigate(q ? `/store?q=${encodeURIComponent(q)}` : '/store');
   };
 
   if (isLoggedIn && user.role === 'Admin') {
@@ -103,6 +111,23 @@ const Header = () => {
           </nav>
 
           <div className="shrink-0 flex items-center space-x-2">
+            <form onSubmit={handleSearch} className="hidden sm:flex items-center">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search store..."
+                aria-label="Search store"
+                className="w-32 lg:w-40 px-2.5 py-1 text-xs flat-input"
+              />
+              <button
+                type="submit"
+                title="Search"
+                className="ml-1 px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"
+              >
+                <FaSearch />
+              </button>
+            </form>
             <Link to="/cart" className="px-3 py-1.5 flat-box hover:bg-slate-50 text-xs sm:text-sm font-medium flex items-center space-x-2">
               <FaShoppingCart className="text-xs" />
               <span className="hidden sm:inline">Cart</span>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
 
 const Store = () => {
   const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = (searchParams.get('q') || '').trim().toLowerCase();
   const { tshirts, cart, isLoading, isError, message } = useSelector((state) => state.store);
   const [addedMessage, setAddedMessage] = useState('');
 
@@ -12,7 +14,15 @@ const Store = () => {
     dispatch(getTshirts());
   }, [dispatch]);
 
-  const shirts = tshirts.filter((shirt) => shirt.isAvailable);
+  const shirts = tshirts.filter((shirt) => {
+    if (!shirt.isAvailable) return false;
+    if (!query) return true;
+    return (
+      shirt.title.toLowerCase().includes(query) ||
+      (shirt.color || '').toLowerCase().includes(query) ||
+      (shirt.desc || '').toLowerCase().includes(query)
+    );
+  });
   const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
 
   const handleAddToCart = (shirt) => {
@@ -31,6 +41,15 @@ const Store = () => {
           View Cart ({cart.reduce((sum, item) => sum + item.qty, 0)})
         </Link>
       </div>
+
+      {query && (
+        <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
+          <span>Showing results for: <b>{searchParams.get('q')}</b></span>
+          <button onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
+            Clear search
+          </button>
+        </div>
+      )}
 
       {isError && (
         <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
