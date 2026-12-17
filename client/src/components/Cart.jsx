@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { updateCartQty, removeFromCart, createBill, getTshirts } from '../features/StoreSlice';
 
+// Renders the shopping cart items, total, and checkout button
 const Cart = () => {
   // _________
   // STATE & REDUX (Cart items, user info, and order status)
@@ -15,11 +16,13 @@ const Cart = () => {
   // _________
   // TOTAL CALCULATION (Sum of item prices x quantities, no tax or delivery fee)
   // _________
+  // Total formula: edit calculation here
   const total = Number(cart.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
 
   // _________
   // HANDLERS (Submit checkout order and refresh t-shirt stock)
   // _________
+  // Sends the cart items to create a bill and refreshes store stock
   const handleCheckout = async () => {
     setOrderMessage('');
     const result = await dispatch(
@@ -88,6 +91,8 @@ const Cart = () => {
           </div>
 
           {/* [BUTTON: Complete Order] */}
+          {/* Change color: edit Tailwind class */}
+          {/* Disable button: edit disabled={} */}
           <button
             onClick={handleCheckout}
             disabled={isSaving}

@@ -1,3 +1,4 @@
+// Renders the user's circular profile image or first-letter fallback
 const Avatar = ({ user, size = 32 }) => {
   const style = { width: size, height: size };
 

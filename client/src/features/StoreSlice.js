@@ -2,6 +2,7 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { logout } from './UserSlice';
 
+// API endpoint: change URL here
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
 // _________
@@ -22,15 +23,18 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for T-shirts, Shop location, and Bills)
 // _________
+// API endpoint: fetch tshirts GET
 export const getTshirts = createAsyncThunk('store/getTshirts', async (_, { rejectWithValue }) => {
   try {
     const res = await axios.get(`${API}/api/tshirts`);
     return res.data;
   } catch (err) {
+    // Error message: edit fallback text
     return rejectWithValue(err.response?.data?.message || err.message);
   }
 });
 
+// API endpoint: add tshirt POST
 export const addTshirt = createAsyncThunk('store/addTshirt', async (data, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/tshirts`, data);
@@ -40,6 +44,7 @@ export const addTshirt = createAsyncThunk('store/addTshirt', async (data, { reje
   }
 });
 
+// API endpoint: update tshirt PUT
 export const updateTshirt = createAsyncThunk('store/updateTshirt', async ({ _id, ...data }, { rejectWithValue }) => {
   try {
     const res = await axios.put(`${API}/api/tshirts/${_id}`, data);
@@ -49,6 +54,7 @@ export const updateTshirt = createAsyncThunk('store/updateTshirt', async ({ _id,
   }
 });
 
+// API endpoint: delete tshirt DELETE
 export const deleteTshirt = createAsyncThunk('store/deleteTshirt', async (id, { rejectWithValue }) => {
   try {
     await axios.delete(`${API}/api/tshirts/${id}`);
@@ -58,6 +64,7 @@ export const deleteTshirt = createAsyncThunk('store/deleteTshirt', async (id, { 
   }
 });
 
+// API endpoint: fetch shop GET
 export const getShop = createAsyncThunk('store/getShop', async (_, { rejectWithValue }) => {
   try {
     const res = await axios.get(`${API}/api/shop`);
@@ -67,6 +74,7 @@ export const getShop = createAsyncThunk('store/getShop', async (_, { rejectWithV
   }
 });
 
+// API endpoint: save shop PUT
 export const setShopLocation = createAsyncThunk('store/setShopLocation', async (coords, { rejectWithValue }) => {
   try {
     const res = await axios.put(`${API}/api/shop`, coords);
@@ -76,6 +84,7 @@ export const setShopLocation = createAsyncThunk('store/setShopLocation', async (
   }
 });
 
+// API endpoint: fetch bills GET
 export const getBills = createAsyncThunk('store/getBills', async (userId, { rejectWithValue }) => {
   try {
     const url = userId ? `${API}/api/bills?userId=${userId}` : `${API}/api/bills`;
@@ -86,6 +95,7 @@ export const getBills = createAsyncThunk('store/getBills', async (userId, { reje
   }
 });
 
+// API endpoint: create bill POST
 export const createBill = createAsyncThunk('store/createBill', async (order, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/bills`, order);
@@ -101,7 +111,11 @@ export const createBill = createAsyncThunk('store/createBill', async (order, { r
 const StoreSlice = createSlice({
   name: 'store',
   initialState,
+  // _________
+  // REDUCERS
+  // _________
   reducers: {
+    // Add item: increments cart qty
     addToCart: (state, action) => {
       const shirt = action.payload;
       const limit = Math.min(10, shirt.stock || 0);
@@ -118,6 +132,7 @@ const StoreSlice = createSlice({
         });
       }
     },
+    // Increases or decreases a cart item's quantity, removing it at 0
     updateCartQty: (state, action) => {
       const { _id, delta } = action.payload;
       const item = state.cart.find((i) => i._id === _id);
@@ -129,12 +144,15 @@ const StoreSlice = createSlice({
         item.qty = nextQty;
       }
     },
+    // Removes a single item from the cart by ID
     removeFromCart: (state, action) => {
       state.cart = state.cart.filter((i) => i._id !== action.payload);
     },
+    // Clear cart: empties cart array
     clearCart: (state) => {
       state.cart = [];
     },
+    // Resets loading, error, and success flags for store requests
     resetStoreStatus: (state) => {
       state.isLoading = false;
       state.isSuccess = false;
@@ -143,6 +161,9 @@ const StoreSlice = createSlice({
       state.message = '';
     }
   },
+  // _________
+  // EXTRA REDUCERS
+  // _________
   extraReducers: (builder) => {
     builder
       .addCase(logout, () => initialState)

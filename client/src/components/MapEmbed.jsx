@@ -1,5 +1,6 @@
 import { mapUrl } from '../utils/location';
 
+// Renders an embedded Google Map iframe pinned to the given coordinates
 const MapEmbed = ({ location, height = 180, title = 'Map' }) => (
   <iframe
     title={title}

@@ -2,7 +2,11 @@ import mongoose from 'mongoose';
 
 // A place on Earth, read from a device (GPS or network location).
 // Used inside other models (the shop and delivery bills): it has no _id and no collection.
+// _________
+// LOCATION SUB-SCHEMA (Embedded coordinates, no collection)
+// _________
 const LocationSchema = new mongoose.Schema({
+  // Required field: set required: true
   lat: {
     type: Number,
     required: [true, 'Latitude is required'],

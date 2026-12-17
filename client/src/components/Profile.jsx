@@ -11,6 +11,7 @@ import Avatar from './Avatar';
 import MapEmbed from './MapEmbed';
 import { getCurrentLocation, detectCountry } from '../utils/location';
 
+// Renders the user profile, optional map, password renewal, bills, and workouts
 const Profile = () => {
   // _________
   // STATE & REDUX (User info, bills, workouts, location toggle, and password renewal lock)
@@ -53,6 +54,7 @@ const Profile = () => {
   // _________
   // HANDLERS (Location toggle, Profile save with no-change check, and Renew Password)
   // _________
+  // Enables or disables GPS location sharing and detects the user's country
   const handleToggleLocation = async (checked) => {
     setShowLocation(checked);
     setLocationError('');
@@ -87,6 +89,7 @@ const Profile = () => {
     }
   };
 
+  // Checks for actual edits and saves updated profile fields to the server
   const handleProfileSubmit = async (values) => {
     setStatusMessage('');
     setNoChangeMessage('');
@@ -125,6 +128,7 @@ const Profile = () => {
     }
   };
 
+  // Verifies the user's old password on the server to unlock new password fields
   const handleCheckOldPassword = async (oldPassword) => {
     setPasswordError('');
     setPasswordSuccess('');
@@ -147,6 +151,7 @@ const Profile = () => {
     }
   };
 
+  // Submits the verified old password and new password to update credentials
   const handlePasswordSubmit = async (values, { resetForm }) => {
     setPasswordError('');
     setPasswordSuccess('');
@@ -171,6 +176,7 @@ const Profile = () => {
     }
   };
 
+  // Removes a workout from the user's saved selectedWorkouts list
   const handleDeleteWorkout = async (workoutId) => {
     setWorkoutStatus('');
     const nextWorkouts = selectedWorkouts.filter((w) => w._id !== workoutId);
@@ -180,12 +186,14 @@ const Profile = () => {
     }
   };
 
+  // Opens the inline dropdown to choose a replacement workout
   const handleStartReplace = (workout) => {
     setWorkoutStatus('');
     setReplacingId(workout._id);
     setReplacementId(workout._id);
   };
 
+  // Replaces the selected workout with the newly chosen routine and saves
   const handleConfirmReplace = async (oldId) => {
     const picked = workouts.find((w) => w._id === replacementId);
     if (!picked) return;
@@ -317,6 +325,8 @@ const Profile = () => {
               <span className="font-bold text-xs text-slate-800">Edit Profile</span>
             </div>
 
+            {/* [FORM: Edit Profile] */}
+            {/* Add validation: edit Yup schema */}
             <Formik
               enableReinitialize
               initialValues={{
@@ -383,7 +393,9 @@ const Profile = () => {
                   <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
                 </div>
 
-                {/* [BUTTON: Save Changes] */}
+                {/* [BUTTON: Save Profile] */}
+                {/* Change color: edit Tailwind class */}
+                {/* Disable button: edit disabled={} */}
                 <button
                   type="submit"
                   disabled={isSaving}
@@ -401,6 +413,8 @@ const Profile = () => {
               <span className="font-bold text-xs text-slate-800">Renew Password</span>
             </div>
 
+            {/* [FORM: Edit Profile] */}
+            {/* Add validation: edit Yup schema */}
             <Formik
               initialValues={{ currentPassword: '', newPassword: '', confirmPassword: '' }}
               validationSchema={ChangePasswordValidation}
@@ -477,6 +491,7 @@ const Profile = () => {
                   </div>
 
                   {/* [BUTTON: Update Password] */}
+                  {/* Disable button: edit disabled={} */}
                   <button
                     type="submit"
                     disabled={!passwordVerified || isSaving}
@@ -581,7 +596,7 @@ const Profile = () => {
                     )}
                   </div>
 
-                  {/* [BUTTONS: Replace & Delete Selected Workout] */}
+                  {/* [BUTTON: Delete Workout] */}
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"

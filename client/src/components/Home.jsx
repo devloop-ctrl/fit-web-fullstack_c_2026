@@ -22,6 +22,7 @@ const Home = () => (
       </div>
 
       {/* [LINKS: Sign In, Register, About] */}
+      {/* Change color: edit Tailwind class */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
         <Link to="/login" className="w-full sm:w-auto px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flat-btn inline-flex items-center justify-center gap-2">
           <FaSignInAlt className="text-xs" />Sign In to Access Services

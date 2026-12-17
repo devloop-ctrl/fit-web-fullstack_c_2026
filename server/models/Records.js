@@ -1,6 +1,10 @@
 import mongoose from 'mongoose';
 
+// _________
+// RECORDS SCHEMA
+// _________
 const RecordSchema = new mongoose.Schema({
+  // Required field: set required: true
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: [true, 'Member is required'], index: true },
   date: {
     type: Date,
@@ -31,6 +35,7 @@ const RecordSchema = new mongoose.Schema({
     required: [true, 'Gender is required'],
     enum: { values: ['male', 'female'], message: 'Gender must be male or female' }
   },
+  // Default value: edit default here
   goal: {
     type: String,
     default: 'maintain',
@@ -49,5 +54,6 @@ const RecordSchema = new mongoose.Schema({
   timestamps: true
 });
 
+// Collection name: must match MongoDB
 const RecordModel = mongoose.model('Records', RecordSchema, 'records');
 export default RecordModel;

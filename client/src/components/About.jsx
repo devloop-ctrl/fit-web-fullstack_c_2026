@@ -27,6 +27,7 @@ const About = () => (
     </div>
 
     {/* [SECTION: About the Developers] */}
+    {/* Edit names: update developer cards */}
     <div className="flat-box p-6 space-y-4">
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
         <FaUsers className="text-slate-700" />

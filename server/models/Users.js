@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 import LocationSchema from './Location.js';
 
+// _________
+// USERS SCHEMA
+// _________
 const UserSchema = new mongoose.Schema({
+  // Required field: auto-generated U-101+
   userId: {
     type: String,
     required: true,
@@ -38,6 +42,7 @@ const UserSchema = new mongoose.Schema({
   showLocation: { type: Boolean, default: false },
   location: { type: LocationSchema },
   selectedWorkouts: { type: Array, default: [] },
+  // Default value: edit default here
   role: {
     type: String,
     default: 'Member',
@@ -56,5 +61,6 @@ UserSchema.pre('validate', async function () {
   }
 });
 
+// Collection name: must match MongoDB
 const UserModel = mongoose.model('Users', UserSchema, 'users');
 export default UserModel;

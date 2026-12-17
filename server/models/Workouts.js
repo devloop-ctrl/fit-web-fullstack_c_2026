@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 
 // Workouts: exercise routines shown to members
+// _________
+// WORKOUTS SCHEMA
+// _________
 const WorkoutSchema = new mongoose.Schema({
+  // Required field: set required: true
   title: {
     type: String,
     required: [true, 'Title is required'],
@@ -26,10 +30,12 @@ const WorkoutSchema = new mongoose.Schema({
     validate: { validator: Number.isInteger, message: 'Duration must be a whole number of minutes' }
   },
   exercises: { type: String, required: [true, 'Exercises are required'], trim: true },
+  // Default value: edit default here
   needsEquipment: { type: Boolean, default: false }
 }, {
   timestamps: true
 });
 
+// Collection name: must match MongoDB
 const WorkoutModel = mongoose.model('Workouts', WorkoutSchema, 'workouts');
 export default WorkoutModel;

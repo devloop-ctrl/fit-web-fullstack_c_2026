@@ -17,7 +17,9 @@ import ShopModel from './models/Shop.js';
 
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 
+// Server port: reads PORT env
 const PORT = process.env.PORT || 3002;
+// DB connection: reads MONGODB_URI
 const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
 const RENDER_BACKEND = process.env.render_backend || '';
 const RENDER_FRONTEND = process.env.render_frontend || '';
@@ -31,6 +33,7 @@ if (!MONGODB_URI) {
     .catch((err) => console.error('Database connection error:', err.message));
 }
 
+// Allow frontend URL: edit CORS
 const allowedOrigins = ['http://localhost:5173', 'http://localhost:5174'];
 if (RENDER_FRONTEND) allowedOrigins.push(RENDER_FRONTEND);
 
@@ -46,13 +49,16 @@ app.use(
     }
   })
 );
+// Body size limit: edit limit
 app.use(express.json({ limit: '200kb' }));
 
 // _________
 // HELPERS (Case-insensitive match, safe user object, and error handler)
 // _________
+// Builds a case-insensitive exact-match regex for username/email lookup
 const exactText = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 
+// Strips password and returns safe user fields for the frontend
 const publicUser = (user) => ({
   _id: user._id,
   userId: user.userId,
@@ -68,6 +74,7 @@ const publicUser = (user) => ({
   selectedWorkouts: Array.isArray(user.selectedWorkouts) ? user.selectedWorkouts : []
 });
 
+// Maps Mongoose validation, cast, and duplicate-key errors to HTTP status codes
 const sendError = (res, err) => {
   if (err.name === 'ValidationError') {
     const first = Object.values(err.errors)[0];
@@ -103,6 +110,8 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid username or password' });
     }
 
+    // Block admin login: check role
+    // Check password: bcrypt.compare
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid username or password' });
@@ -136,7 +145,9 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ message: 'Username or email is already registered' });
     }
 
+    // Hash password: 10 salt rounds
     const hashedPassword = await bcrypt.hash(password, 10);
+    // Default role: edit role here
     const user = await UserModel.create({
       username,
       name: username,
@@ -164,6 +175,7 @@ app.post('/api/auth/verify-password', async (req, res) => {
     const user = await UserModel.findById(userId);
     if (!user) return res.status(404).json({ valid: false, message: 'User not found' });
 
+    // Check old password: bcrypt.compare
     const isMatch = await bcrypt.compare(oldPassword, user.password);
     if (!isMatch) {
       return res.json({ valid: false, message: 'Old password is incorrect' });
@@ -259,6 +271,8 @@ app.put('/api/profile/:id', async (req, res) => {
 // [ROUTE: GET /api/users] List all registered users
 app.get('/api/users', async (req, res) => {
   try {
+    // Show all users: remove filter
+    // Hide password: keep -password
     const users = await UserModel.find().select('-password -__v').sort({ createdAt: -1 });
     res.json(users);
   } catch (err) {
@@ -338,6 +352,7 @@ app.delete('/api/workouts/:id', async (req, res) => {
 // [ROUTE: GET /api/records] Fetch all records or filter by ?userId=
 app.get('/api/records', async (req, res) => {
   try {
+    // Invalid ID guard: returns 400
     if (req.query.userId && !mongoose.Types.ObjectId.isValid(req.query.userId)) {
       return res.status(400).json({ message: 'Invalid userId' });
     }
@@ -385,10 +400,13 @@ app.post('/api/records', async (req, res) => {
       return res.status(400).json({ message: 'Valid height, weight, age, and gender are required' });
     }
 
+    // Recalculate BMI: edit formula here
     const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
+    // Recalculate calories: edit formula here
     const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
     const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
     const calories = Math.round(bmr * 1.4) + goalAdjustment;
+    // Recalculate steps: edit targets here
     const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
     const steps = baseSteps + (fatLossFocus ? 2000 : 0);
 
@@ -425,10 +443,13 @@ app.put('/api/records/:id', async (req, res) => {
       return res.status(400).json({ message: 'Valid height, weight, age, and gender are required' });
     }
 
+    // Recalculate BMI: edit formula here
     const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
+    // Recalculate calories: edit formula here
     const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
     const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
     const calories = Math.round(bmr * 1.4) + goalAdjustment;
+    // Recalculate steps: edit targets here
     const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
     const steps = baseSteps + (fatLossFocus ? 2000 : 0);
 
@@ -563,6 +584,7 @@ app.delete('/api/tshirts/:id', async (req, res) => {
 // [ROUTE: GET /api/bills] Fetch all bills or filter by ?userId=
 app.get('/api/bills', async (req, res) => {
   try {
+    // Invalid ID guard: returns 400
     if (req.query.userId && !mongoose.Types.ObjectId.isValid(req.query.userId)) {
       return res.status(400).json({ message: 'Invalid userId' });
     }
@@ -622,8 +644,10 @@ app.post('/api/bills', async (req, res) => {
       billItems.push({ tshirtId: shirt._id, title: shirt.title, price: shirt.price, qty });
     }
 
+    // Recalculate bill total: edit here
     const total = Number(billItems.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
 
+    // Reduce stock: decrements by qty
     for (const item of billItems) {
       await TshirtModel.updateOne({ _id: item.tshirtId, stock: { $gte: item.qty } }, { $inc: { stock: -item.qty } });
     }

@@ -2,6 +2,7 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { logout } from './UserSlice';
 
+// API endpoint: change URL here
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
 // _________
@@ -21,15 +22,18 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for Workouts and Records CRUD)
 // _________
+// API endpoint: fetch workouts GET
 export const getWorkouts = createAsyncThunk('fitness/getWorkouts', async (_, { rejectWithValue }) => {
   try {
     const res = await axios.get(`${API}/api/workouts`);
     return res.data;
   } catch (err) {
+    // Error message: edit fallback text
     return rejectWithValue(err.response?.data?.message || err.message);
   }
 });
 
+// API endpoint: add workout POST
 export const addWorkout = createAsyncThunk('fitness/addWorkout', async (data, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/workouts`, data);
@@ -39,6 +43,7 @@ export const addWorkout = createAsyncThunk('fitness/addWorkout', async (data, { 
   }
 });
 
+// API endpoint: update workout PUT
 export const updateWorkout = createAsyncThunk('fitness/updateWorkout', async ({ _id, ...data }, { rejectWithValue }) => {
   try {
     const res = await axios.put(`${API}/api/workouts/${_id}`, data);
@@ -48,6 +53,7 @@ export const updateWorkout = createAsyncThunk('fitness/updateWorkout', async ({ 
   }
 });
 
+// API endpoint: delete workout DELETE
 export const deleteWorkout = createAsyncThunk('fitness/deleteWorkout', async (id, { rejectWithValue }) => {
   try {
     await axios.delete(`${API}/api/workouts/${id}`);
@@ -57,6 +63,7 @@ export const deleteWorkout = createAsyncThunk('fitness/deleteWorkout', async (id
   }
 });
 
+// API endpoint: fetch records GET
 export const getRecords = createAsyncThunk('fitness/getRecords', async (userId, { rejectWithValue }) => {
   try {
     const url = userId ? `${API}/api/records?userId=${userId}` : `${API}/api/records`;
@@ -67,6 +74,7 @@ export const getRecords = createAsyncThunk('fitness/getRecords', async (userId, 
   }
 });
 
+// API endpoint: add record POST
 export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/records`, data);
@@ -76,6 +84,7 @@ export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { re
   }
 });
 
+// API endpoint: delete record DELETE
 export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async (id, { rejectWithValue }) => {
   try {
     await axios.delete(`${API}/api/records/${id}`);
@@ -91,10 +100,15 @@ export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async (id, 
 const FitnessSlice = createSlice({
   name: 'fitness',
   initialState,
+  // _________
+  // REDUCERS
+  // _________
   reducers: {
+    // Filter workouts: sets active category
     setWorkoutCategory: (state, action) => {
       state.category = action.payload;
     },
+    // Resets loading, error, and success flags for fitness requests
     resetFitnessStatus: (state) => {
       state.isLoading = false;
       state.isSuccess = false;
@@ -103,6 +117,9 @@ const FitnessSlice = createSlice({
       state.message = '';
     }
   },
+  // _________
+  // EXTRA REDUCERS
+  // _________
   extraReducers: (builder) => {
     builder
       .addCase(logout, () => initialState)

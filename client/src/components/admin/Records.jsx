@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord, resetFitnessStatus } from '../../features/FitnessSlice';
 import { getUsers } from '../../features/UserSlice';
 
+// Renders the admin measurement records list and inline add-record form
 const AdminRecords = () => {
   // _________
   // STATE & REDUX (Records list, members dropdown, and inline Add Record form)
@@ -36,6 +37,7 @@ const AdminRecords = () => {
   // _________
   // HANDLERS (Open Add Record form, Save record, Delete record)
   // _________
+  // Resets form fields and opens the inline form to add a member record
   const handleAdd = () => {
     dispatch(resetFitnessStatus());
     setStatusMessage('');
@@ -51,6 +53,7 @@ const AdminRecords = () => {
     setShowForm(true);
   };
 
+  // Submits the new member measurement record to the server
   const handleSave = async (e) => {
     e.preventDefault();
     const result = await dispatch(
@@ -73,6 +76,7 @@ const AdminRecords = () => {
     }
   };
 
+  // Deletes a measurement record by ID after confirmation
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this record?')) return;
     const result = await dispatch(deleteRecord(id));
@@ -140,6 +144,8 @@ const AdminRecords = () => {
               Cancel
             </button>
             {/* [BUTTON: Save Record] */}
+            {/* Change color: edit Tailwind class */}
+            {/* Disable button: edit disabled={} */}
             <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
@@ -152,6 +158,7 @@ const AdminRecords = () => {
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Measurement Records ({records.length})</span>
           {/* [BUTTON: + Add Record] */}
+          {/* Change color: edit Tailwind class */}
           <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add Record
           </button>

@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getUsers } from '../../features/UserSlice';
 import Avatar from '../Avatar';
 
+// Renders the admin read-only table of all registered users
 const AdminUsers = () => {
   // _________
   // REDUX & EFFECTS (Fetch read-only list of all users on mount)
@@ -24,6 +25,7 @@ const AdminUsers = () => {
       )}
 
       {/* [TABLE: Read-Only Users] */}
+      {/* Read-only table: no edit/delete */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Users ({users.length})</span>

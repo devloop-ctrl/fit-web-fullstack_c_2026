@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { getWorkouts, setWorkoutCategory } from '../features/FitnessSlice';
 import { updateProfile } from '../features/UserSlice';
 
+// Renders workout routines with category and keyword filtering
 const Workouts = () => {
   // _________
   // STATE & REDUX (Workouts list, active category filter, search query, and selected plan)
@@ -18,6 +19,7 @@ const Workouts = () => {
   // _________
   // HANDLERS (Save selected workout to user's profile)
   // _________
+  // Adds the chosen workout to the member's saved selectedWorkouts list
   const handleSelectWorkout = async (workout) => {
     setSelectedTitle(workout.title);
     if (!user?._id) return;
@@ -45,6 +47,7 @@ const Workouts = () => {
     dispatch(getWorkouts());
   }, [dispatch]);
 
+  // Search field: add property here
   const visibleWorkouts = workouts.filter((w) => {
     if (category !== 'all' && w.category !== category) return false;
     if (!query) return true;
@@ -146,6 +149,7 @@ const Workouts = () => {
                 )}
               </span>
               {/* [BUTTON: Select Workout] */}
+              {/* Change color: edit Tailwind class */}
               <button
                 onClick={() => handleSelectWorkout(w)}
                 className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"

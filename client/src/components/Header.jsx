@@ -8,6 +8,7 @@ import {
 import { logout } from '../features/UserSlice';
 import Avatar from './Avatar';
 
+// Renders the top navigation bar for Guest, Member, or Admin
 const Header = () => {
   // _________
   // STATE & REDUX (Logged-in user, cart badge count, and navbar search input)
@@ -19,16 +20,19 @@ const Header = () => {
   const cartCount = useSelector((state) => state.store.cart.reduce((sum, item) => sum + item.qty, 0));
   const isLoggedIn = Boolean(user?.email);
   const [searchQuery, setSearchQuery] = useState('');
+  // Search pages: edit allowed paths
   const showSearch = pathname === '/store' || pathname === '/workouts' || pathname === '/admin/bills';
 
   // _________
   // HANDLERS (Logout and navbar store search)
   // _________
+  // Logs out the current user and redirects to the home page
   const handleLogout = () => {
     dispatch(logout());
     navigate('/');
   };
 
+  // Navigates to the current page with the ?q= search query
   const handleSearch = (e) => {
     e.preventDefault();
     const q = searchQuery.trim();
@@ -74,7 +78,7 @@ const Header = () => {
           </nav>
 
           <div className="shrink-0 flex flex-nowrap items-center space-x-2">
-            {/* [SEARCH: Navbar Search for Bills] */}
+            {/* [SEARCH: Filter by keyword] */}
             {showSearch && (
               <form onSubmit={handleSearch} className="flex flex-nowrap items-center shrink-0">
                 <input
@@ -149,7 +153,7 @@ const Header = () => {
           </nav>
 
           <div className="shrink-0 flex flex-nowrap items-center space-x-2">
-            {/* [SEARCH: Navbar Search for Store & Workouts] */}
+            {/* [SEARCH: Filter by keyword] */}
             {showSearch && (
               <form onSubmit={handleSearch} className="flex flex-nowrap items-center shrink-0">
                 <input

@@ -5,6 +5,7 @@ import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { register, resetStatus } from '../features/UserSlice';
 import { RegistrationValidation } from '../validations/RegistrationValidation';
 
+// Renders the registration page for creating a new member account
 const Registration = () => {
   // _________
   // REDUX & EFFECTS (Read auth state and clear old messages on mount)
@@ -20,6 +21,7 @@ const Registration = () => {
   // _________
   // HANDLERS (Create new member account and navigate to dashboard)
   // _________
+  // Submits registration details and redirects to Login on success
   const handleRegister = async (values) => {
     dispatch(resetStatus());
     const result = await dispatch(
@@ -50,6 +52,7 @@ const Registration = () => {
       </div>
 
       {/* [FORM: Registration] */}
+      {/* Add validation: edit Yup schema */}
       <Formik
         initialValues={{ username: '', email: '', phone: '', password: '', repassword: '' }}
         validationSchema={RegistrationValidation}
@@ -104,6 +107,8 @@ const Registration = () => {
           </div>
 
           {/* [BUTTON: Create Account] */}
+          {/* Change color: edit Tailwind class */}
+          {/* Disable button: edit disabled={} */}
           <button
             type="submit"
             disabled={isLoading}

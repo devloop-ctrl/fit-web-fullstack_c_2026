@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
 
+// Renders live BMI, calorie, and step calculators plus measurement history
 const Calculators = () => {
   // _________
   // STATE & REDUX (Calculator inputs, user info, and saved records)
@@ -37,6 +38,7 @@ const Calculators = () => {
   const w = Number(weight);
   const a = Number(age);
 
+  // BMI formula: edit math here
   const bmi = h > 0 && w > 0 ? Number((w / ((h / 100) * (h / 100))).toFixed(1)) : 0;
   const bmiStatus =
     bmi === 0 ? '-' : bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
@@ -51,6 +53,7 @@ const Calculators = () => {
   // _________
   // HANDLERS (Save a new record or delete an existing record)
   // _________
+  // Saves the current measurement inputs to the user's account
   const handleSave = async () => {
     setStatusMessage('');
     const result = await dispatch(
@@ -74,6 +77,7 @@ const Calculators = () => {
     }
   };
 
+  // Deletes a saved measurement record after confirmation
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this record?')) return;
     setStatusMessage('');
@@ -213,6 +217,8 @@ const Calculators = () => {
             />
           </label>
           {/* [BUTTON: Save Record] */}
+          {/* Change color: edit Tailwind class */}
+          {/* Disable button: edit disabled={} */}
           <button
             onClick={handleSave}
             disabled={isSaving}

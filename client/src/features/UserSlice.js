@@ -1,11 +1,13 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
+// API endpoint: change URL here
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
 // _________
 // LOCAL STORAGE HELPERS (Persist logged-in user session)
 // _________
+// Reads the saved user object from localStorage on app startup
 export const loadSavedUser = () => {
   try {
     return JSON.parse(localStorage.getItem('fp_user') || 'null') || {};
@@ -14,10 +16,12 @@ export const loadSavedUser = () => {
   }
 };
 
+// Saves the logged-in user object to localStorage
 export const saveUser = (user) => {
   localStorage.setItem('fp_user', JSON.stringify(user));
 };
 
+// Removes the saved user session from localStorage
 export const clearSavedUser = () => {
   localStorage.removeItem('fp_user');
 };
@@ -38,15 +42,18 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for auth, profile, password, and admin users list)
 // _________
+// API endpoint: login POST
 export const login = createAsyncThunk('user/login', async (credentials, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/auth/login`, credentials);
     return res.data;
   } catch (err) {
+    // Error message: edit fallback text
     return rejectWithValue(err.response?.data?.message || err.message);
   }
 });
 
+// API endpoint: register POST
 export const register = createAsyncThunk('user/register', async (userData, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/auth/register`, userData);
@@ -56,6 +63,7 @@ export const register = createAsyncThunk('user/register', async (userData, { rej
   }
 });
 
+// API endpoint: update profile PUT
 export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id, ...changes }, { rejectWithValue }) => {
   try {
     const res = await axios.put(`${API}/api/profile/${_id}`, changes);
@@ -65,6 +73,7 @@ export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id
   }
 });
 
+// API endpoint: verify old password
 export const verifyPassword = createAsyncThunk('user/verifyPassword', async (payload, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/auth/verify-password`, payload);
@@ -74,6 +83,7 @@ export const verifyPassword = createAsyncThunk('user/verifyPassword', async (pay
   }
 });
 
+// API endpoint: change password POST
 export const changePassword = createAsyncThunk('user/changePassword', async (payload, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/auth/change-password`, payload);
@@ -83,6 +93,7 @@ export const changePassword = createAsyncThunk('user/changePassword', async (pay
   }
 });
 
+// API endpoint: fetch users GET
 export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWithValue }) => {
   try {
     const res = await axios.get(`${API}/api/users`);
@@ -98,7 +109,11 @@ export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWith
 const UserSlice = createSlice({
   name: 'user',
   initialState,
+  // _________
+  // REDUCERS
+  // _________
   reducers: {
+    // Clear session: removes localStorage user
     logout: (state) => {
       clearSavedUser();
       state.user = {};
@@ -109,6 +124,7 @@ const UserSlice = createSlice({
       state.isSaving = false;
       state.message = '';
     },
+    // Resets loading, error, and success flags before a new request
     resetStatus: (state) => {
       state.isLoading = false;
       state.isSuccess = false;
@@ -117,6 +133,9 @@ const UserSlice = createSlice({
       state.message = '';
     }
   },
+  // _________
+  // EXTRA REDUCERS
+  // _________
   extraReducers: (builder) => {
     builder
       .addCase(login.pending, (state) => {
@@ -125,6 +144,7 @@ const UserSlice = createSlice({
         state.isSuccess = false;
         state.message = '';
       })
+      // Login state: saves to localStorage
       .addCase(login.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;

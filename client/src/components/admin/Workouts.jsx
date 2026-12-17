@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetFitnessStatus } from '../../features/FitnessSlice';
 
+// Renders the admin workouts CRUD management page
 const AdminWorkouts = () => {
   // _________
   // STATE & REDUX (Workouts list and inline Add/Edit form fields)
@@ -29,6 +30,7 @@ const AdminWorkouts = () => {
   // _________
   // HANDLERS (Open Add/Edit form, Save workout, Delete workout)
   // _________
+  // Resets form fields and opens the inline form to add a new workout
   const handleAdd = () => {
     dispatch(resetFitnessStatus());
     setStatusMessage('');
@@ -42,6 +44,7 @@ const AdminWorkouts = () => {
     setShowForm(true);
   };
 
+  // Loads an existing workout into the inline form for editing
   const handleEdit = (workout) => {
     dispatch(resetFitnessStatus());
     setStatusMessage('');
@@ -55,6 +58,7 @@ const AdminWorkouts = () => {
     setShowForm(true);
   };
 
+  // Creates a new workout or updates the edited workout on the server
   const handleSave = async (e) => {
     e.preventDefault();
     const data = { title, category, difficulty, durationMins: Number(durationMins), exercises, needsEquipment };
@@ -66,6 +70,7 @@ const AdminWorkouts = () => {
     }
   };
 
+  // Deletes a workout by ID after confirmation
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this workout?')) return;
     const result = await dispatch(deleteWorkout(id));
@@ -144,6 +149,8 @@ const AdminWorkouts = () => {
               Cancel
             </button>
             {/* [BUTTON: Save Workout] */}
+            {/* Change color: edit Tailwind class */}
+            {/* Disable button: edit disabled={} */}
             <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
@@ -156,6 +163,7 @@ const AdminWorkouts = () => {
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Workouts ({workouts.length})</span>
           {/* [BUTTON: + Add Workout] */}
+          {/* Change color: edit Tailwind class */}
           <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add Workout
           </button>

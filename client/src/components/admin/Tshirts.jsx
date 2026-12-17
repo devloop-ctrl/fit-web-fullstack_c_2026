@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getTshirts, addTshirt, updateTshirt, deleteTshirt, resetStoreStatus } from '../../features/StoreSlice';
 
+// Renders the admin t-shirt inventory CRUD management page
 const AdminTshirts = () => {
   // _________
   // STATE & REDUX (T-shirts list and inline Add/Edit form fields)
@@ -32,6 +33,7 @@ const AdminTshirts = () => {
   // _________
   // HANDLERS (Open Add/Edit form, Save t-shirt, Delete t-shirt)
   // _________
+  // Resets form fields and opens the inline form to add a new t-shirt
   const handleAdd = () => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
@@ -47,6 +49,7 @@ const AdminTshirts = () => {
     setShowForm(true);
   };
 
+  // Loads an existing t-shirt into the inline form for editing
   const handleEdit = (tshirt) => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
@@ -62,6 +65,7 @@ const AdminTshirts = () => {
     setShowForm(true);
   };
 
+  // Creates a new t-shirt or updates the edited t-shirt on the server
   const handleSave = async (e) => {
     e.preventDefault();
     const data = {
@@ -82,6 +86,7 @@ const AdminTshirts = () => {
     }
   };
 
+  // Deletes a t-shirt by ID after confirmation
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this t-shirt?')) return;
     const result = await dispatch(deleteTshirt(id));
@@ -179,6 +184,8 @@ const AdminTshirts = () => {
               Cancel
             </button>
             {/* [BUTTON: Save T-Shirt] */}
+            {/* Change color: edit Tailwind class */}
+            {/* Disable button: edit disabled={} */}
             <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
@@ -191,6 +198,7 @@ const AdminTshirts = () => {
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">T-Shirts ({tshirts.length})</span>
           {/* [BUTTON: + Add T-Shirt] */}
+          {/* Change color: edit Tailwind class */}
           <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add T-Shirt
           </button>

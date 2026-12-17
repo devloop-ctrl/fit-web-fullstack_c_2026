@@ -18,7 +18,11 @@ const BillItemSchema = new mongoose.Schema({
 // Bills: an invoice created when a member checks out.
 // customerName and email are copied from the user at the time of purchase.
 // subtotal, tax, distanceKm, deliveryFee and total are calculated by the server (calculations.js).
+// _________
+// BILLS SCHEMA
+// _________
 const BillSchema = new mongoose.Schema({
+  // Required field: set required: true
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true, index: true },
   customerName: { type: String, required: true },
   email: { type: String, default: '' },
@@ -42,11 +46,13 @@ const BillSchema = new mongoose.Schema({
   },
   distanceKm: { type: Number, default: 0, min: 0 },  // from the shop
   deliveryFee: { type: Number, default: 0, min: 0 },
+  // Default value: edit default here
   isPaid: { type: Boolean, default: true },
   date: { type: Date, default: Date.now }
 }, {
   timestamps: true
 });
 
+// Collection name: must match MongoDB
 const BillModel = mongoose.model('Bills', BillSchema, 'bills');
 export default BillModel;

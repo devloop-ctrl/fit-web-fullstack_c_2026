@@ -22,13 +22,22 @@ import AdminWorkouts from './components/admin/Workouts';
 import AdminRecords from './components/admin/Records';
 
 const App = () => {
+  // _________
+  // AUTH GUARDS
+  // _________
+  // Block guest: check email
   const email = useSelector((state) => state.user.user?.email);
   const role = useSelector((state) => state.user.user?.role);
   const isLoggedIn = Boolean(email);
+  // Admin only: check role === 'Admin'
   const isAdmin = isLoggedIn && role === 'Admin';
   const isMember = isLoggedIn && role !== 'Admin';
+  // Redirect home: change path
   const startPage = isAdmin ? '/admin' : '/calculators';
 
+  // _________
+  // ROUTES
+  // _________
   return (
     <BrowserRouter>
       <div className="app-container">
@@ -36,17 +45,20 @@ const App = () => {
 
         <main className="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
           <Routes>
+            {/* Public routes */}
             <Route path="/" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Home />} />
             <Route path="/about" element={<About />} />
             <Route path="/login" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Login />} />
             <Route path="/register" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Registration />} />
 
+            {/* Member routes */}
             <Route path="/calculators" element={isMember ? <Calculators /> : <Navigate to="/login" replace />} />
             <Route path="/store" element={isMember ? <Store /> : <Navigate to="/login" replace />} />
             <Route path="/cart" element={isMember ? <Cart /> : <Navigate to="/login" replace />} />
             <Route path="/workouts" element={isMember ? <Workouts /> : <Navigate to="/login" replace />} />
             <Route path="/profile" element={isLoggedIn ? <Profile /> : <Navigate to="/login" replace />} />
 
+            {/* Admin routes */}
             <Route path="/admin" element={isAdmin ? <AdminDashboard /> : <Navigate to="/login" replace />} />
             <Route path="/admin/bills" element={isAdmin ? <AdminBills /> : <Navigate to="/login" replace />} />
             <Route path="/admin/users" element={isAdmin ? <AdminUsers /> : <Navigate to="/login" replace />} />
@@ -54,6 +66,7 @@ const App = () => {
             <Route path="/admin/workouts" element={isAdmin ? <AdminWorkouts /> : <Navigate to="/login" replace />} />
             <Route path="/admin/records" element={isAdmin ? <AdminRecords /> : <Navigate to="/login" replace />} />
 
+            {/* Fallback redirect */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </main>

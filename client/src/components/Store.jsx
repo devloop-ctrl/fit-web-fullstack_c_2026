@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
 
+// Renders the t-shirt catalog with keyword search and add-to-cart actions
 const Store = () => {
   // _________
   // STATE & REDUX (T-shirts list, cart state, and URL ?q= search query)
@@ -20,6 +21,7 @@ const Store = () => {
     dispatch(getTshirts());
   }, [dispatch]);
 
+  // Search field: add property here
   const shirts = tshirts.filter((shirt) => {
     if (!shirt.isAvailable) return false;
     if (!query) return true;
@@ -30,11 +32,13 @@ const Store = () => {
     );
   });
 
+  // Returns how many units of a given shirt are currently in the cart
   const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
 
   // _________
   // HANDLERS (Add selected shirt to cart)
   // _________
+  // Adds one unit of the shirt to Redux cart and shows an inline confirmation
   const handleAddToCart = (shirt) => {
     dispatch(addToCart(shirt));
     setAddedMessage(`Added ${shirt.title} to your cart.`);
@@ -101,6 +105,8 @@ const Store = () => {
             <div className="p-3 border-t border-slate-100 flex items-center justify-between">
               <span className="font-bold text-sm text-slate-900">${Number(shirt.price).toFixed(2)}</span>
               {/* [BUTTON: Add to Cart] */}
+              {/* Change color: edit Tailwind class */}
+              {/* Disable button: edit disabled={} */}
               <button
                 onClick={() => handleAddToCart(shirt)}
                 disabled={inCart(shirt) >= Math.min(10, shirt.stock || 0)}

@@ -8,6 +8,7 @@ import { getBills, getTshirts, getShop, setShopLocation } from '../../features/S
 import MapEmbed from '../MapEmbed';
 import { getCurrentLocation } from '../../utils/location';
 
+// Renders the admin overview dashboard with section counts and shop location
 const AdminDashboard = () => {
   // _________
   // STATE & REDUX (Collection counts and shop location state)
@@ -39,6 +40,7 @@ const AdminDashboard = () => {
   // _________
   // HANDLERS (Read admin device GPS and save as shop location)
   // _________
+  // Reads the admin's GPS coordinates and saves them as the shop location
   const handleSetShop = async () => {
     setLocationError('');
     setShopStatus('');
@@ -174,6 +176,8 @@ const AdminDashboard = () => {
           )}
 
           {/* [BUTTON: Set Shop Location] */}
+          {/* Change color: edit Tailwind class */}
+          {/* Disable button: edit disabled={} */}
           <button
             onClick={handleSetShop}
             disabled={isLocating || isSaving}

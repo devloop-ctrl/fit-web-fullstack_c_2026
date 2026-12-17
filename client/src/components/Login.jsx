@@ -5,6 +5,7 @@ import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { login, resetStatus } from '../features/UserSlice';
 import { LoginValidation } from '../validations/LoginValidation';
 
+// Renders the login page and handles role-based redirect after sign in
 const Login = () => {
   // _________
   // REDUX & EFFECTS (Read auth state and reset old messages on mount)
@@ -22,6 +23,7 @@ const Login = () => {
   // _________
   // HANDLERS (Submit login credentials and redirect by role)
   // _________
+  // Dispatches login credentials and navigates to Admin or Member dashboard
   const handleLogin = async (values) => {
     dispatch(resetStatus());
     const result = await dispatch(
@@ -45,6 +47,7 @@ const Login = () => {
       </div>
 
       {/* [FORM: Login] */}
+      {/* Add validation: edit Yup schema */}
       <Formik
         initialValues={{ username: '', password: '' }}
         validationSchema={LoginValidation}
@@ -80,6 +83,8 @@ const Login = () => {
           </div>
 
           {/* [BUTTON: Log In] */}
+          {/* Change color: edit Tailwind class */}
+          {/* Disable button: edit disabled={} */}
           <button
             type="submit"
             disabled={isLoading}

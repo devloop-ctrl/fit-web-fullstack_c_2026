@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { getBills } from '../../features/StoreSlice';
 
+// Renders the admin read-only table of all customer invoices
 const AdminBills = () => {
   // _________
   // STATE & REDUX (Bills list and frontend ?q= search query)
@@ -19,6 +20,7 @@ const AdminBills = () => {
     dispatch(getBills());
   }, [dispatch]);
 
+  // Search field: add property here
   const visibleBills = (Array.isArray(bills) ? bills : []).filter((bill) => {
     if (!query) return true;
     const invoiceId = `inv-${String(bill._id || '').slice(-6)}`.toLowerCase();
@@ -56,6 +58,7 @@ const AdminBills = () => {
       )}
 
       {/* [TABLE: Read-Only Invoices] */}
+      {/* Read-only table: no edit/delete */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({visibleBills.length})</span>
