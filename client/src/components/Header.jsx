@@ -9,6 +9,9 @@ import { logout } from '../features/UserSlice';
 import Avatar from './Avatar';
 
 const Header = () => {
+  // _________
+  // STATE & REDUX (Logged-in user, cart badge count, and navbar search input)
+  // _________
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.user.user);
@@ -16,6 +19,9 @@ const Header = () => {
   const isLoggedIn = Boolean(user?.email);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // _________
+  // HANDLERS (Logout and navbar store search)
+  // _________
   const handleLogout = () => {
     dispatch(logout());
     navigate('/');
@@ -27,6 +33,9 @@ const Header = () => {
     navigate(q ? `/store?q=${encodeURIComponent(q)}` : '/store');
   };
 
+  // _________
+  // RENDER: ADMIN NAVBAR (Shown when logged-in user has role === 'Admin')
+  // _________
   if (isLoggedIn && user.role === 'Admin') {
     return (
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
@@ -40,6 +49,7 @@ const Header = () => {
             </div>
           </Link>
 
+          {/* [NAV: Admin Links] */}
           <nav className="order-last w-full md:order-none md:w-auto flex items-center space-x-1 overflow-x-auto">
             <NavLink to="/admin/bills" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaFileInvoiceDollar className="text-[11px]" />Invoices
@@ -68,6 +78,7 @@ const Header = () => {
                 {user.username}{user.showLocation && user.country ? ` (${user.country})` : ''}
               </span>
             </Link>
+            {/* [BUTTON: Logout] */}
             <button onClick={handleLogout} title="Sign Out" className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flat-btn cursor-pointer inline-flex items-center">
               <FaSignOutAlt />
               <span className="hidden lg:inline ml-1.5">Logout</span>
@@ -78,6 +89,9 @@ const Header = () => {
     );
   }
 
+  // _________
+  // RENDER: MEMBER NAVBAR (Shown when logged-in user is a Member or Trainer)
+  // _________
   if (isLoggedIn) {
     return (
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
@@ -92,6 +106,7 @@ const Header = () => {
             </div>
           </Link>
 
+          {/* [NAV: Member Links] */}
           <nav className="order-last w-full md:order-none md:w-auto flex items-center space-x-1 overflow-x-auto">
             <NavLink to="/calculators" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaWeight className="text-xs" />Calculators
@@ -111,6 +126,7 @@ const Header = () => {
           </nav>
 
           <div className="shrink-0 flex items-center space-x-2">
+            {/* [SEARCH: Navbar Search] */}
             <form onSubmit={handleSearch} className="hidden sm:flex items-center">
               <input
                 type="search"
@@ -120,6 +136,7 @@ const Header = () => {
                 aria-label="Search store"
                 className="w-32 lg:w-40 px-2.5 py-1 text-xs flat-input"
               />
+              {/* [BUTTON: Search Submit] */}
               <button
                 type="submit"
                 title="Search"
@@ -128,17 +145,22 @@ const Header = () => {
                 <FaSearch />
               </button>
             </form>
+
+            {/* [LINK: Shopping Cart] */}
             <Link to="/cart" className="px-3 py-1.5 flat-box hover:bg-slate-50 text-xs sm:text-sm font-medium flex items-center space-x-2">
               <FaShoppingCart className="text-xs" />
               <span className="hidden sm:inline">Cart</span>
               <span className="bg-slate-900 text-white text-xs px-1.5 rounded font-mono">{cartCount}</span>
             </Link>
+
             <Link to="/profile" title="My profile" className="bg-slate-100 hover:bg-slate-200 p-1 lg:pr-2 rounded text-slate-800 text-xs font-semibold max-w-[180px] inline-flex items-center gap-1.5">
               <Avatar user={user} size={20} />
               <span className="hidden lg:inline truncate">
                 {user.username}{user.showLocation && user.country ? ` (${user.country})` : ''}
               </span>
             </Link>
+
+            {/* [BUTTON: Logout] */}
             <button onClick={handleLogout} title="Logout" className="text-xs text-red-600 hover:text-red-800 p-1.5 rounded hover:bg-red-50 cursor-pointer">
               <FaSignOutAlt />
             </button>
@@ -148,6 +170,9 @@ const Header = () => {
     );
   }
 
+  // _________
+  // RENDER: GUEST NAVBAR (Shown before login)
+  // _________
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
@@ -161,6 +186,7 @@ const Header = () => {
           </div>
         </Link>
 
+        {/* [NAV: Guest Links] */}
         <div className="flex items-center space-x-2">
           <Link to="/about" className="px-3 py-1.5 text-slate-700 hover:bg-slate-100 text-xs font-semibold flat-btn inline-flex items-center gap-1.5">
             <FaInfoCircle />About

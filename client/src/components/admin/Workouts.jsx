@@ -3,6 +3,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetFitnessStatus } from '../../features/FitnessSlice';
 
 const AdminWorkouts = () => {
+  // _________
+  // STATE & REDUX (Workouts list and inline Add/Edit form fields)
+  // _________
   const dispatch = useDispatch();
   const { workouts, isLoading, isSaving, isError, message } = useSelector((state) => state.fitness);
 
@@ -16,10 +19,16 @@ const AdminWorkouts = () => {
   const [needsEquipment, setNeedsEquipment] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
+  // _________
+  // EFFECTS (Load workouts on mount)
+  // _________
   useEffect(() => {
     dispatch(getWorkouts());
   }, [dispatch]);
 
+  // _________
+  // HANDLERS (Open Add/Edit form, Save workout, Delete workout)
+  // _________
   const handleAdd = () => {
     dispatch(resetFitnessStatus());
     setStatusMessage('');
@@ -65,6 +74,9 @@ const AdminWorkouts = () => {
     }
   };
 
+  // _________
+  // RENDER (Inline Add/Edit form + Workouts CRUD table)
+  // _________
   return (
     <section className="space-y-4">
       {isError && (
@@ -74,6 +86,7 @@ const AdminWorkouts = () => {
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
 
+      {/* [FORM: Add / Edit Workout] */}
       {showForm && (
         <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">{editId ? 'Edit Workout' : 'Add Workout'}</h3>
@@ -126,9 +139,11 @@ const AdminWorkouts = () => {
           </label>
 
           <div className="flex justify-end gap-2">
+            {/* [BUTTON: Cancel] */}
             <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
               Cancel
             </button>
+            {/* [BUTTON: Save Workout] */}
             <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
@@ -136,9 +151,11 @@ const AdminWorkouts = () => {
         </form>
       )}
 
+      {/* [TABLE: Workouts List] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Workouts ({workouts.length})</span>
+          {/* [BUTTON: + Add Workout] */}
           <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add Workout
           </button>
@@ -175,7 +192,9 @@ const AdminWorkouts = () => {
                   <td className="px-4 py-2">{workout.durationMins} mins</td>
                   <td className="px-4 py-2">{workout.needsEquipment ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-2 text-right space-x-2">
+                    {/* [BUTTON: Edit Workout] */}
                     <button onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
+                    {/* [BUTTON: Delete Workout] */}
                     <button onClick={() => handleDelete(workout._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>

@@ -4,6 +4,24 @@ import { logout } from './UserSlice';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
+// _________
+// INITIAL STATE (T-shirts catalog, cart items, bills, shop location, and status flags)
+// _________
+const initialState = {
+  tshirts: [],
+  cart: [],
+  bills: [],
+  shop: null,
+  isLoading: false,
+  isSuccess: false,
+  isError: false,
+  isSaving: false,
+  message: ''
+};
+
+// _________
+// ASYNC THUNKS (API calls for T-shirts, Shop location, and Bills)
+// _________
 export const getTshirts = createAsyncThunk('store/getTshirts', async (_, { rejectWithValue }) => {
   try {
     const res = await axios.get(`${API}/api/tshirts`);
@@ -77,18 +95,9 @@ export const createBill = createAsyncThunk('store/createBill', async (order, { r
   }
 });
 
-const initialState = {
-  tshirts: [],
-  cart: [],
-  bills: [],
-  shop: null,
-  isLoading: false,
-  isSuccess: false,
-  isError: false,
-  isSaving: false,
-  message: ''
-};
-
+// _________
+// SLICE REDUCERS & EXPORTS (Cart operations and API state transitions)
+// _________
 const StoreSlice = createSlice({
   name: 'store',
   initialState,

@@ -3,6 +3,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getTshirts, addTshirt, updateTshirt, deleteTshirt, resetStoreStatus } from '../../features/StoreSlice';
 
 const AdminTshirts = () => {
+  // _________
+  // STATE & REDUX (T-shirts list and inline Add/Edit form fields)
+  // _________
   const dispatch = useDispatch();
   const { tshirts, isLoading, isSaving, isError, message } = useSelector((state) => state.store);
 
@@ -19,10 +22,16 @@ const AdminTshirts = () => {
   const [isAvailable, setIsAvailable] = useState(true);
   const [statusMessage, setStatusMessage] = useState('');
 
+  // _________
+  // EFFECTS (Load t-shirts inventory on mount)
+  // _________
   useEffect(() => {
     dispatch(getTshirts());
   }, [dispatch]);
 
+  // _________
+  // HANDLERS (Open Add/Edit form, Save t-shirt, Delete t-shirt)
+  // _________
   const handleAdd = () => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
@@ -81,6 +90,9 @@ const AdminTshirts = () => {
     }
   };
 
+  // _________
+  // RENDER (Inline Add/Edit form + T-Shirts CRUD table)
+  // _________
   return (
     <section className="space-y-4">
       {isError && (
@@ -90,6 +102,7 @@ const AdminTshirts = () => {
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
 
+      {/* [FORM: Add / Edit T-Shirt] */}
       {showForm && (
         <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">{editId ? 'Edit T-Shirt' : 'Add T-Shirt'}</h3>
@@ -161,9 +174,11 @@ const AdminTshirts = () => {
           </div>
 
           <div className="flex justify-end gap-2">
+            {/* [BUTTON: Cancel] */}
             <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
               Cancel
             </button>
+            {/* [BUTTON: Save T-Shirt] */}
             <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
@@ -171,9 +186,11 @@ const AdminTshirts = () => {
         </form>
       )}
 
+      {/* [TABLE: T-Shirts Inventory] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">T-Shirts ({tshirts.length})</span>
+          {/* [BUTTON: + Add T-Shirt] */}
           <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add T-Shirt
           </button>
@@ -215,7 +232,9 @@ const AdminTshirts = () => {
                     {tshirt.releaseDate ? new Date(tshirt.releaseDate).toLocaleDateString() : '-'}
                   </td>
                   <td className="px-4 py-2 text-right space-x-2">
+                    {/* [BUTTON: Edit T-Shirt] */}
                     <button onClick={() => handleEdit(tshirt)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
+                    {/* [BUTTON: Delete T-Shirt] */}
                     <button onClick={() => handleDelete(tshirt._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>

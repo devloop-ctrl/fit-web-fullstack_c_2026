@@ -9,6 +9,9 @@ import MapEmbed from '../MapEmbed';
 import { getCurrentLocation } from '../../utils/location';
 
 const AdminDashboard = () => {
+  // _________
+  // STATE & REDUX (Collection counts and shop location state)
+  // _________
   const dispatch = useDispatch();
   const usersCount = useSelector((state) => state.user.users.length);
   const workoutsCount = useSelector((state) => state.fitness.workouts.length);
@@ -21,6 +24,9 @@ const AdminDashboard = () => {
   const [locationError, setLocationError] = useState('');
   const [shopStatus, setShopStatus] = useState('');
 
+  // _________
+  // EFFECTS (Load counts for all admin sections and current shop location)
+  // _________
   useEffect(() => {
     dispatch(getBills());
     dispatch(getUsers());
@@ -30,6 +36,9 @@ const AdminDashboard = () => {
     dispatch(getShop());
   }, [dispatch]);
 
+  // _________
+  // HANDLERS (Read admin device GPS and save as shop location)
+  // _________
   const handleSetShop = async () => {
     setLocationError('');
     setShopStatus('');
@@ -47,8 +56,12 @@ const AdminDashboard = () => {
     }
   };
 
+  // _________
+  // RENDER (Summary banner + Admin navigation cards + Shop location box)
+  // _________
   return (
     <section className="space-y-6">
+      {/* [SECTION: Summary Banner] */}
       <div className="flat-box p-4 bg-slate-900 text-white flex flex-col sm:flex-row justify-between sm:items-center gap-3">
         <div>
           <h2 className="text-base font-bold">Admin Management Dashboard</h2>
@@ -64,6 +77,7 @@ const AdminDashboard = () => {
         </div>
       </div>
 
+      {/* [SECTION: Admin Section Cards] */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Link to="/admin/bills" className="flat-box p-5 hover:border-slate-400 flex flex-col justify-between space-y-4">
           <div className="flex items-start justify-between">
@@ -131,6 +145,7 @@ const AdminDashboard = () => {
         </Link>
       </div>
 
+      {/* [SECTION: Shop Location] */}
       <div className="flat-box p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
@@ -158,6 +173,7 @@ const AdminDashboard = () => {
             </p>
           )}
 
+          {/* [BUTTON: Set Shop Location] */}
           <button
             onClick={handleSetShop}
             disabled={isLocating || isSaving}

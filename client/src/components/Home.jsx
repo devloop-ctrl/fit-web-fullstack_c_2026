@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom';
 import { FaWeight, FaDumbbell, FaTshirt, FaBolt, FaSignInAlt, FaUserPlus, FaLock, FaInfoCircle } from 'react-icons/fa';
 
+// _________
+// HOME PAGE (Public landing page with welcome hero and service cards)
+// _________
 const Home = () => (
   <div className="space-y-10 py-4 max-w-5xl mx-auto">
+    {/* [SECTION: Welcome Hero & Auth Links] */}
     <div className="flat-box p-8 sm:p-12 text-center space-y-6">
       <div className="w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl">
         <FaBolt />
@@ -17,6 +21,7 @@ const Home = () => (
         </p>
       </div>
 
+      {/* [LINKS: Sign In, Register, About] */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
         <Link to="/login" className="w-full sm:w-auto px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flat-btn inline-flex items-center justify-center gap-2">
           <FaSignInAlt className="text-xs" />Sign In to Access Services
@@ -30,6 +35,7 @@ const Home = () => (
       </div>
     </div>
 
+    {/* [SECTION: Platform Service Cards] */}
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div className="flat-box p-5 space-y-3">
         <div className="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center text-lg">

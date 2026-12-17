@@ -4,6 +4,9 @@ import { getUsers } from '../../features/UserSlice';
 import Avatar from '../Avatar';
 
 const AdminUsers = () => {
+  // _________
+  // REDUX & EFFECTS (Fetch read-only list of all users on mount)
+  // _________
   const dispatch = useDispatch();
   const { users, isLoading, isError, message } = useSelector((state) => state.user);
 
@@ -11,12 +14,16 @@ const AdminUsers = () => {
     dispatch(getUsers());
   }, [dispatch]);
 
+  // _________
+  // RENDER (Read-Only Users Table)
+  // _________
   return (
     <section className="space-y-4">
       {isError && (
         <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
       )}
 
+      {/* [TABLE: Read-Only Users] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Users ({users.length})</span>

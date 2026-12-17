@@ -3,6 +3,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
 
 const Calculators = () => {
+  // _________
+  // STATE & REDUX (Calculator inputs, user info, and saved records)
+  // _________
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const { records, isLoading, isSaving, isError, message } = useSelector((state) => state.fitness);
@@ -18,12 +21,18 @@ const Calculators = () => {
   const [fatLossFocus, setFatLossFocus] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
+  // _________
+  // EFFECTS (Load this member's saved measurement records)
+  // _________
   useEffect(() => {
     if (user?._id) {
       dispatch(getRecords(user._id));
     }
   }, [dispatch, user?._id]);
 
+  // _________
+  // LIVE CALCULATIONS (BMI, daily calories, and daily step target)
+  // _________
   const h = Number(height);
   const w = Number(weight);
   const a = Number(age);
@@ -39,6 +48,9 @@ const Calculators = () => {
   const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
   const steps = baseSteps + (fatLossFocus ? 2000 : 0);
 
+  // _________
+  // HANDLERS (Save a new record or delete an existing record)
+  // _________
   const handleSave = async () => {
     setStatusMessage('');
     const result = await dispatch(
@@ -71,6 +83,9 @@ const Calculators = () => {
     }
   };
 
+  // _________
+  // RENDER (Three calculators + Save bar + Measurement history table)
+  // _________
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
@@ -79,6 +94,7 @@ const Calculators = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* [SECTION: BMI Calculator] */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">BMI Calculator</h3>
 
@@ -106,6 +122,7 @@ const Calculators = () => {
           </div>
         </div>
 
+        {/* [SECTION: Calorie Calculator] */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Calorie Calculator</h3>
 
@@ -147,6 +164,7 @@ const Calculators = () => {
           </div>
         </div>
 
+        {/* [SECTION: Daily Step Target] */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Daily Step Target</h3>
 
@@ -180,6 +198,7 @@ const Calculators = () => {
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
 
+      {/* [SECTION: Save Record Bar] */}
       <div className="flat-box p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-xs text-slate-500">Save these results to your account ({user?.email}).</p>
         <div className="flex items-center gap-2">
@@ -193,6 +212,7 @@ const Calculators = () => {
               className="px-2 py-1 text-xs flat-input"
             />
           </label>
+          {/* [BUTTON: Save Record] */}
           <button
             onClick={handleSave}
             disabled={isSaving}
@@ -203,6 +223,7 @@ const Calculators = () => {
         </div>
       </div>
 
+      {/* [TABLE: Measurement History] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 bg-slate-50 border-b border-slate-200 font-bold text-xs text-slate-800">
           My Measurement History
@@ -241,6 +262,7 @@ const Calculators = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
+                    {/* [BUTTON: Delete Record] */}
                     <button onClick={() => handleDelete(record._id)} className="text-red-500 hover:text-red-700 cursor-pointer">
                       Delete
                     </button>

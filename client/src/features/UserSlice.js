@@ -3,6 +3,9 @@ import axios from 'axios';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
+// _________
+// LOCAL STORAGE HELPERS (Persist logged-in user session)
+// _________
 export const loadSavedUser = () => {
   try {
     return JSON.parse(localStorage.getItem('fp_user') || 'null') || {};
@@ -19,6 +22,22 @@ export const clearSavedUser = () => {
   localStorage.removeItem('fp_user');
 };
 
+// _________
+// INITIAL STATE (Current user, admin users list, and request status flags)
+// _________
+const initialState = {
+  user: loadSavedUser(),
+  users: [],
+  isLoading: false,
+  isSuccess: false,
+  isError: false,
+  isSaving: false,
+  message: ''
+};
+
+// _________
+// ASYNC THUNKS (API calls for auth, profile, password, and admin users list)
+// _________
 export const login = createAsyncThunk('user/login', async (credentials, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/auth/login`, credentials);
@@ -64,16 +83,9 @@ export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWith
   }
 });
 
-const initialState = {
-  user: loadSavedUser(),
-  users: [],
-  isLoading: false,
-  isSuccess: false,
-  isError: false,
-  isSaving: false,
-  message: ''
-};
-
+// _________
+// SLICE REDUCERS & EXPORTS (State updates for user actions and API responses)
+// _________
 const UserSlice = createSlice({
   name: 'user',
   initialState,

@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom';
 import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
 
+// _________
+// ABOUT PAGE (Public pre-login overview, developers, and references)
+// _________
 const About = () => (
   <section className="space-y-6 max-w-4xl mx-auto py-4">
+    {/* [SECTION: Project Overview] */}
     <div className="flat-box p-6 space-y-3">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 bg-slate-900 text-white rounded-lg flex items-center justify-center text-lg">
@@ -22,6 +26,7 @@ const About = () => (
         t-shirt inventory, and measurement records while viewing user accounts and customer invoices.
       </p>
 
+      {/* [LINKS: Sign In & Create Account] */}
       <div className="pt-2 flex flex-wrap gap-2">
         <Link to="/login" className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn">
           Sign In
@@ -32,6 +37,7 @@ const About = () => (
       </div>
     </div>
 
+    {/* [SECTION: About the Developers] */}
     <div className="flat-box p-6 space-y-4">
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
         <FaUsers className="text-slate-700" />
@@ -57,6 +63,7 @@ const About = () => (
       </div>
     </div>
 
+    {/* [SECTION: External References, Libraries & AI Tools] */}
     <div className="flat-box p-6 space-y-3">
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
         <FaBook className="text-slate-700" />

@@ -7,6 +7,9 @@ import useLiveLocation from '../utils/useLiveLocation';
 import { directionsUrl } from '../utils/location';
 
 const Cart = () => {
+  // _________
+  // STATE & REDUX (Cart items, shop location, delivery method, and live GPS)
+  // _________
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const { cart, shop, isSaving, isError, message } = useSelector((state) => state.store);
@@ -17,10 +20,16 @@ const Cart = () => {
 
   const { location, accuracy, error: locationError } = useLiveLocation(isDelivery);
 
+  // _________
+  // EFFECTS (Load shop coordinates for delivery distance preview)
+  // _________
   useEffect(() => {
     dispatch(getShop());
   }, [dispatch]);
 
+  // _________
+  // TOTALS PREVIEW (Server recalculates final totals and delivery fee on checkout)
+  // _________
   const calcDistanceKm = (from, to) => {
     const toRad = (deg) => (deg * Math.PI) / 180;
     const dLat = toRad(to.lat - from.lat);
@@ -37,6 +46,9 @@ const Cart = () => {
   const tax = Number((subtotal * 0.05).toFixed(2));
   const total = Number((subtotal + tax + deliveryFee).toFixed(2));
 
+  // _________
+  // HANDLERS (Submit checkout order and refresh t-shirt stock)
+  // _________
   const handleCheckout = async () => {
     setOrderMessage('');
     const result = await dispatch(
@@ -44,9 +56,7 @@ const Cart = () => {
         userId: user._id,
         items: cart.map((item) => ({ tshirtId: item._id, qty: item.qty })),
         deliveryMethod,
-        location: isDelivery ? location : undefined,
-        distanceKm,
-        deliveryFee
+        location: isDelivery ? location : undefined
       })
     );
     if (createBill.fulfilled.match(result)) {
@@ -56,6 +66,9 @@ const Cart = () => {
     }
   };
 
+  // _________
+  // RENDER (Cart items + Delivery option + Order summary & checkout button)
+  // _________
   return (
     <section className="space-y-6 max-w-3xl mx-auto">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -75,6 +88,7 @@ const Cart = () => {
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{orderMessage}</p>
       )}
 
+      {/* [SECTION: Cart Items & Delivery Method] */}
       <div className="flat-box p-4 space-y-3">
         {cart.length === 0 && (
           <p className="text-center text-xs text-slate-400 py-8">Your cart is empty.</p>
@@ -86,6 +100,7 @@ const Cart = () => {
               <p className="font-bold text-slate-900">{item.title}</p>
               <p className="text-slate-500 font-mono">${(item.price * item.qty).toFixed(2)}</p>
             </div>
+            {/* [BUTTONS: Cart Item Qty & Remove] */}
             <div className="flex items-center gap-2">
               <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} className="w-6 h-6 border border-slate-200 hover:bg-slate-100 cursor-pointer">-</button>
               <span className="w-5 text-center font-mono">{item.qty}</span>
@@ -95,6 +110,7 @@ const Cart = () => {
           </div>
         ))}
 
+        {/* [RADIO: Pickup vs Delivery] */}
         {cart.length > 0 && (
           <div className="pt-3 border-t border-slate-200 space-y-2 text-xs">
             <p className="font-bold text-slate-900">Delivery Option</p>
@@ -131,6 +147,7 @@ const Cart = () => {
         )}
       </div>
 
+      {/* [SECTION: Order Summary & Checkout Button] */}
       {cart.length > 0 && (
         <div className="flat-box p-4 space-y-2 text-xs">
           <div className="flex justify-between text-slate-600">
@@ -152,6 +169,7 @@ const Cart = () => {
             <span>${total.toFixed(2)}</span>
           </div>
 
+          {/* [BUTTON: Complete Order] */}
           <button
             onClick={handleCheckout}
             disabled={isSaving || (isDelivery && !location)}

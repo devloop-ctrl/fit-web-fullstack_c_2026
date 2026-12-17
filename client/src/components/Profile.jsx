@@ -9,6 +9,9 @@ import MapEmbed from './MapEmbed';
 import { getCurrentLocation, detectCountry } from '../utils/location';
 
 const Profile = () => {
+  // _________
+  // STATE & REDUX (Logged-in user, bills list, and optional location toggle state)
+  // _________
   const dispatch = useDispatch();
   const { user, isSaving, isError, message } = useSelector((state) => state.user);
   const { bills, isLoading: billsLoading } = useSelector((state) => state.store);
@@ -21,6 +24,9 @@ const Profile = () => {
   const [locationError, setLocationError] = useState('');
   const [locating, setLocating] = useState(false);
 
+  // _________
+  // EFFECTS (Reset status and load member bills)
+  // _________
   useEffect(() => {
     dispatch(resetStatus());
     if (!isAdmin && user?._id) {
@@ -28,6 +34,9 @@ const Profile = () => {
     }
   }, [dispatch, isAdmin, user?._id]);
 
+  // _________
+  // HANDLERS (Toggle optional location/country and save profile/password changes)
+  // _________
   const handleToggleLocation = async (checked) => {
     setShowLocation(checked);
     setLocationError('');
@@ -84,6 +93,9 @@ const Profile = () => {
     }
   };
 
+  // _________
+  // RENDER (Account overview + Edit profile/password form + Member bills table)
+  // _________
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
@@ -94,6 +106,7 @@ const Profile = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* [SECTION: Account Overview & Optional Map/Country Toggle] */}
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <span className="font-bold text-xs text-slate-800">Account Overview</span>
@@ -142,6 +155,7 @@ const Profile = () => {
               </span>
             </p>
 
+            {/* [CHECKBOX: Optional Location Map & Country Toggle] */}
             <div className="pt-3 border-t border-slate-100 space-y-3">
               <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input
@@ -179,6 +193,7 @@ const Profile = () => {
           </div>
         </div>
 
+        {/* [FORM: Edit Profile & Password] */}
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <span className="font-bold text-xs text-slate-800">Edit Profile &amp; Password</span>
@@ -266,6 +281,7 @@ const Profile = () => {
                 </div>
               </div>
 
+              {/* [BUTTON: Save Changes] */}
               <button
                 type="submit"
                 disabled={isSaving}
@@ -278,6 +294,7 @@ const Profile = () => {
         </div>
       </div>
 
+      {/* [TABLE: Member Bills] */}
       {!isAdmin && (
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">

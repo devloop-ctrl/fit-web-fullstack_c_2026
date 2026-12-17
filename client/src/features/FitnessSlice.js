@@ -4,6 +4,23 @@ import { logout } from './UserSlice';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
+// _________
+// INITIAL STATE (Workouts list, measurement records, active filter, and status flags)
+// _________
+const initialState = {
+  workouts: [],
+  records: [],
+  category: 'all',
+  isLoading: false,
+  isSuccess: false,
+  isError: false,
+  isSaving: false,
+  message: ''
+};
+
+// _________
+// ASYNC THUNKS (API calls for Workouts and Records CRUD)
+// _________
 export const getWorkouts = createAsyncThunk('fitness/getWorkouts', async (_, { rejectWithValue }) => {
   try {
     const res = await axios.get(`${API}/api/workouts`);
@@ -68,17 +85,9 @@ export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async (id, 
   }
 });
 
-const initialState = {
-  workouts: [],
-  records: [],
-  category: 'all',
-  isLoading: false,
-  isSuccess: false,
-  isError: false,
-  isSaving: false,
-  message: ''
-};
-
+// _________
+// SLICE REDUCERS & EXPORTS (Category filter and API state transitions)
+// _________
 const FitnessSlice = createSlice({
   name: 'fitness',
   initialState,

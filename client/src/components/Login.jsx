@@ -6,6 +6,9 @@ import { login, resetStatus } from '../features/UserSlice';
 import { LoginValidation } from '../validations/LoginValidation';
 
 const Login = () => {
+  // _________
+  // REDUX & EFFECTS (Read auth state and reset old messages on mount)
+  // _________
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { isLoading, isError, message } = useSelector((state) => state.user);
@@ -14,6 +17,9 @@ const Login = () => {
     dispatch(resetStatus());
   }, [dispatch]);
 
+  // _________
+  // HANDLERS (Submit login credentials and redirect by role)
+  // _________
   const handleLogin = async (values) => {
     dispatch(resetStatus());
     const result = await dispatch(
@@ -26,6 +32,9 @@ const Login = () => {
     }
   };
 
+  // _________
+  // RENDER (Login form card)
+  // _________
   return (
     <div className="max-w-sm mx-auto my-8 flat-box overflow-hidden">
       <div className="p-4 border-b border-slate-200 bg-slate-50">
@@ -33,6 +42,7 @@ const Login = () => {
         <p className="text-[11px] text-slate-500">Enter username or email and password to log in</p>
       </div>
 
+      {/* [FORM: Login] */}
       <Formik
         initialValues={{ username: '', password: '' }}
         validationSchema={LoginValidation}
@@ -61,6 +71,7 @@ const Login = () => {
             <ErrorMessage name="password" component="p" className="text-[11px] text-red-600 mt-1" />
           </div>
 
+          {/* [BUTTON: Log In] */}
           <button
             type="submit"
             disabled={isLoading}

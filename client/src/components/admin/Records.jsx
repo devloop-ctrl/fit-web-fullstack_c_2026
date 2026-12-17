@@ -4,6 +4,9 @@ import { getRecords, addRecord, deleteRecord, resetFitnessStatus } from '../../f
 import { getUsers } from '../../features/UserSlice';
 
 const AdminRecords = () => {
+  // _________
+  // STATE & REDUX (Records list, members dropdown, and inline Add Record form)
+  // _________
   const dispatch = useDispatch();
   const { records, isLoading, isSaving, isError, message } = useSelector((state) => state.fitness);
   const users = useSelector((state) => state.user.users);
@@ -22,11 +25,17 @@ const AdminRecords = () => {
   const [fatLossFocus, setFatLossFocus] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
+  // _________
+  // EFFECTS (Load all records and users list on mount)
+  // _________
   useEffect(() => {
     dispatch(getRecords());
     dispatch(getUsers());
   }, [dispatch]);
 
+  // _________
+  // HANDLERS (Open Add Record form, Save record, Delete record)
+  // _________
   const handleAdd = () => {
     dispatch(resetFitnessStatus());
     setStatusMessage('');
@@ -44,30 +53,17 @@ const AdminRecords = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const h = Number(height);
-    const w = Number(weight);
-    const a = Number(age);
-    const bmi = h > 0 && w > 0 ? Number((w / ((h / 100) * (h / 100))).toFixed(1)) : 0;
-    const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
-    const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
-    const calories = Math.round(bmr * 1.4) + goalAdjustment;
-    const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
-    const steps = baseSteps + (fatLossFocus ? 2000 : 0);
-
     const result = await dispatch(
       addRecord({
         userId,
         date,
-        height: h,
-        weight: w,
-        age: a,
+        height: Number(height),
+        weight: Number(weight),
+        age: Number(age),
         gender,
         goal,
         activity,
-        fatLossFocus,
-        bmi,
-        calories,
-        steps
+        fatLossFocus
       })
     );
 
@@ -85,6 +81,9 @@ const AdminRecords = () => {
     }
   };
 
+  // _________
+  // RENDER (Inline Add Record form + Measurement Records table)
+  // _________
   return (
     <section className="space-y-4">
       {isError && (
@@ -94,6 +93,7 @@ const AdminRecords = () => {
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
 
+      {/* [FORM: Add Measurement Record] */}
       {showForm && (
         <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Add Measurement Record</h3>
@@ -135,9 +135,11 @@ const AdminRecords = () => {
           </label>
 
           <div className="flex justify-end gap-2">
+            {/* [BUTTON: Cancel] */}
             <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
               Cancel
             </button>
+            {/* [BUTTON: Save Record] */}
             <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
@@ -145,9 +147,11 @@ const AdminRecords = () => {
         </form>
       )}
 
+      {/* [TABLE: Measurement Records] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Measurement Records ({records.length})</span>
+          {/* [BUTTON: + Add Record] */}
           <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add Record
           </button>
@@ -191,6 +195,7 @@ const AdminRecords = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
+                    {/* [BUTTON: Delete Record] */}
                     <button onClick={() => handleDelete(record._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>

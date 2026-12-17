@@ -6,6 +6,9 @@ import { register, resetStatus } from '../features/UserSlice';
 import { RegistrationValidation } from '../validations/RegistrationValidation';
 
 const Registration = () => {
+  // _________
+  // REDUX & EFFECTS (Read auth state and clear old messages on mount)
+  // _________
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { isLoading, isError, message } = useSelector((state) => state.user);
@@ -14,6 +17,9 @@ const Registration = () => {
     dispatch(resetStatus());
   }, [dispatch]);
 
+  // _________
+  // HANDLERS (Create new member account and navigate to dashboard)
+  // _________
   const handleRegister = async (values) => {
     dispatch(resetStatus());
     const result = await dispatch(
@@ -30,6 +36,9 @@ const Registration = () => {
     }
   };
 
+  // _________
+  // RENDER (Registration form card)
+  // _________
   return (
     <div className="max-w-sm mx-auto my-8 flat-box overflow-hidden">
       <div className="p-4 border-b border-slate-200 bg-slate-50">
@@ -37,6 +46,7 @@ const Registration = () => {
         <p className="text-[11px] text-slate-500">Join FitPulse with your personal details</p>
       </div>
 
+      {/* [FORM: Registration] */}
       <Formik
         initialValues={{ username: '', email: '', phone: '', password: '', repassword: '' }}
         validationSchema={RegistrationValidation}
@@ -90,6 +100,7 @@ const Registration = () => {
             </div>
           </div>
 
+          {/* [BUTTON: Create Account] */}
           <button
             type="submit"
             disabled={isLoading}

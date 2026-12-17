@@ -5,21 +5,31 @@ import MapEmbed from '../MapEmbed';
 import { directionsUrl } from '../../utils/location';
 
 const AdminBills = () => {
+  // _________
+  // STATE & REDUX (Bills list, shop coordinates, and open map row ID)
+  // _________
   const dispatch = useDispatch();
   const { bills, shop, isLoading, isError, message } = useSelector((state) => state.store);
   const [mapBillId, setMapBillId] = useState(null);
 
+  // _________
+  // EFFECTS (Load all invoices and shop location on mount)
+  // _________
   useEffect(() => {
     dispatch(getBills());
     dispatch(getShop());
   }, [dispatch]);
 
+  // _________
+  // RENDER (Read-Only Bills Table with optional delivery map preview)
+  // _________
   return (
     <section className="space-y-4">
       {isError && (
         <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
       )}
 
+      {/* [TABLE: Read-Only Invoices] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({bills.length})</span>
@@ -66,6 +76,7 @@ const AdminBills = () => {
                     <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total).toFixed(2)}</td>
                     <td className="px-4 py-2 text-slate-600 whitespace-nowrap">
                       {bill.deliveryMethod === 'delivery' ? `Delivery (${bill.distanceKm} km)` : 'Pickup'}
+                      {/* [BUTTON: Show/Hide Delivery Map] */}
                       {bill.location && (
                         <button
                           onClick={() => setMapBillId(mapBillId === bill._id ? null : bill._id)}

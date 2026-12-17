@@ -3,16 +3,25 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getWorkouts, setWorkoutCategory } from '../features/FitnessSlice';
 
 const Workouts = () => {
+  // _________
+  // STATE & REDUX (Workouts list, active category filter, and selected plan banner)
+  // _________
   const dispatch = useDispatch();
   const { workouts, category, isLoading, isError, message } = useSelector((state) => state.fitness);
   const [selectedTitle, setSelectedTitle] = useState('');
 
+  // _________
+  // EFFECTS (Fetch all workouts on mount)
+  // _________
   useEffect(() => {
     dispatch(getWorkouts());
   }, [dispatch]);
 
   const visibleWorkouts = category === 'all' ? workouts : workouts.filter((w) => w.category === category);
 
+  // _________
+  // RENDER (Category filter buttons + Workout cards grid)
+  // _________
   return (
     <section className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
@@ -21,6 +30,7 @@ const Workouts = () => {
           <p className="text-xs text-slate-500">Select a muscle group to view the exercise routine.</p>
         </div>
 
+        {/* [BUTTONS: Category Filter] */}
         <div className="flex gap-1 flex-wrap">
           <button
             onClick={() => dispatch(setWorkoutCategory('all'))}
@@ -65,6 +75,7 @@ const Workouts = () => {
         <p className="text-center text-xs text-slate-400 py-10">No workouts in this category.</p>
       )}
 
+      {/* [SECTION: Workout Cards] */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {visibleWorkouts.map((w) => (
           <div key={w._id} className="flat-box p-4 flex flex-col justify-between space-y-3">
@@ -86,6 +97,7 @@ const Workouts = () => {
                   <span className="ml-2 px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px]">Equipment</span>
                 )}
               </span>
+              {/* [BUTTON: Select Workout] */}
               <button
                 onClick={() => setSelectedTitle(w.title)}
                 className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"

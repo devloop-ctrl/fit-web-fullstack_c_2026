@@ -4,12 +4,18 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
 
 const Store = () => {
+  // _________
+  // STATE & REDUX (T-shirts list, cart state, and URL ?q= search query)
+  // _________
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').trim().toLowerCase();
   const { tshirts, cart, isLoading, isError, message } = useSelector((state) => state.store);
   const [addedMessage, setAddedMessage] = useState('');
 
+  // _________
+  // EFFECTS (Fetch available t-shirts on mount)
+  // _________
   useEffect(() => {
     dispatch(getTshirts());
   }, [dispatch]);
@@ -23,13 +29,20 @@ const Store = () => {
       (shirt.desc || '').toLowerCase().includes(query)
     );
   });
+
   const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
 
+  // _________
+  // HANDLERS (Add selected shirt to cart)
+  // _________
   const handleAddToCart = (shirt) => {
     dispatch(addToCart(shirt));
     setAddedMessage(`Added ${shirt.title} to your cart.`);
   };
 
+  // _________
+  // RENDER (Store header + Active search bar + T-shirts grid)
+  // _________
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -37,14 +50,17 @@ const Store = () => {
           <h2 className="text-xl font-bold text-slate-900">T-Shirt Store</h2>
           <p className="text-xs text-slate-500">Training t-shirts designed for workouts.</p>
         </div>
+        {/* [LINK: View Cart] */}
         <Link to="/cart" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn">
           View Cart ({cart.reduce((sum, item) => sum + item.qty, 0)})
         </Link>
       </div>
 
+      {/* [SEARCH: Active Filter Banner] */}
       {query && (
         <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
           <span>Showing results for: <b>{searchParams.get('q')}</b></span>
+          {/* [BUTTON: Clear Search] */}
           <button onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
             Clear search
           </button>
@@ -65,6 +81,7 @@ const Store = () => {
         <p className="text-center text-xs text-slate-400 py-10">No t-shirts available.</p>
       )}
 
+      {/* [SECTION: T-Shirt Product Cards] */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {shirts.map((shirt) => (
           <div key={shirt._id} className="flat-box overflow-hidden flex flex-col justify-between">
@@ -83,6 +100,7 @@ const Store = () => {
 
             <div className="p-3 border-t border-slate-100 flex items-center justify-between">
               <span className="font-bold text-sm text-slate-900">${Number(shirt.price).toFixed(2)}</span>
+              {/* [BUTTON: Add to Cart] */}
               <button
                 onClick={() => handleAddToCart(shirt)}
                 disabled={inCart(shirt) >= Math.min(10, shirt.stock || 0)}
