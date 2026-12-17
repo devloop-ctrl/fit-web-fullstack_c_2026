@@ -32,6 +32,7 @@ export const clearSavedUser = () => {
 const initialState = {
   user: loadSavedUser(),
   users: [],
+  insights: [],
   isLoading: false,
   isSuccess: false,
   isError: false,
@@ -103,6 +104,28 @@ export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWith
   }
 });
 
+// API endpoint: fetch admin insights
+export const fetchAdminInsights = createAsyncThunk('user/fetchAdminInsights', async (_, { rejectWithValue }) => {
+  try {
+    const res = await axios.get(`${API}/api/admin/insights`);
+    return res.data;
+  } catch (err) {
+    // Error message: edit fallback text
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
+// API endpoint: create weekly insight
+export const generateAdminInsight = createAsyncThunk('user/generateAdminInsight', async (payload, { rejectWithValue }) => {
+  try {
+    const res = await axios.post(`${API}/api/admin/insights`, payload);
+    return res.data;
+  } catch (err) {
+    // Error message: edit fallback text
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
 // _________
 // SLICE REDUCERS & EXPORTS (State updates for user actions and API responses)
 // _________
@@ -118,6 +141,7 @@ const UserSlice = createSlice({
       clearSavedUser();
       state.user = {};
       state.users = [];
+      state.insights = [];
       state.isLoading = false;
       state.isSuccess = false;
       state.isError = false;
@@ -219,6 +243,39 @@ const UserSlice = createSlice({
       })
       .addCase(getUsers.rejected, (state, action) => {
         state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      // Fetch insights: loads saved list
+      .addCase(fetchAdminInsights.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+        state.message = '';
+      })
+      .addCase(fetchAdminInsights.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isSuccess = true;
+        state.insights = action.payload;
+      })
+      .addCase(fetchAdminInsights.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      // Generate insight: prepends new record
+      .addCase(generateAdminInsight.pending, (state) => {
+        state.isSaving = true;
+        state.isError = false;
+        state.message = '';
+      })
+      .addCase(generateAdminInsight.fulfilled, (state, action) => {
+        state.isSaving = false;
+        state.isSuccess = true;
+        state.insights.unshift(action.payload.insight);
+        state.message = action.payload.message || 'Weekly insight created';
+      })
+      .addCase(generateAdminInsight.rejected, (state, action) => {
+        state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       });

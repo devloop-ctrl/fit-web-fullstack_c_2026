@@ -20,6 +20,7 @@ import AdminUsers from './components/admin/Users';
 import AdminTshirts from './components/admin/Tshirts';
 import AdminWorkouts from './components/admin/Workouts';
 import AdminRecords from './components/admin/Records';
+import AdminInsights from './components/admin/Insights';
 
 const App = () => {
   // _________
@@ -65,6 +66,7 @@ const App = () => {
             <Route path="/admin/tshirts" element={isAdmin ? <AdminTshirts /> : <Navigate to="/login" replace />} />
             <Route path="/admin/workouts" element={isAdmin ? <AdminWorkouts /> : <Navigate to="/login" replace />} />
             <Route path="/admin/records" element={isAdmin ? <AdminRecords /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/insights" element={isAdmin ? <AdminInsights /> : <Navigate to="/login" replace />} />
 
             {/* Fallback redirect */}
             <Route path="*" element={<Navigate to="/login" replace />} />

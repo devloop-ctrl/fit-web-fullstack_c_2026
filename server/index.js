@@ -14,6 +14,7 @@ import WorkoutModel from './models/Workouts.js';
 import TshirtModel from './models/Tshirts.js';
 import RecordModel from './models/Records.js';
 import ShopModel from './models/Shop.js';
+import AdminInsightModel from './models/AdminInsight.js';
 
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 
@@ -24,12 +25,65 @@ const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
 const RENDER_BACKEND = process.env.render_backend || '';
 const RENDER_FRONTEND = process.env.render_frontend || '';
 
+// Auto-seeds 5 sample weekly insights if admin_insight collection is empty
+const seedAdminInsights = async () => {
+  const count = await AdminInsightModel.countDocuments();
+  if (count > 0) return;
+
+  await AdminInsightModel.insertMany([
+    {
+      totalBills: 4,
+      totalUsers: 8,
+      countries: [{ country: 'Oman', count: 5 }, { country: 'UAE', count: 2 }, { country: 'Unknown', count: 1 }],
+      periodLabel: 'Week 1 Summary',
+      generatedBy: 'admin@test.com',
+      generatedAt: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000)
+    },
+    {
+      totalBills: 7,
+      totalUsers: 11,
+      countries: [{ country: 'Oman', count: 7 }, { country: 'UAE', count: 2 }, { country: 'Saudi Arabia', count: 1 }, { country: 'Unknown', count: 1 }],
+      periodLabel: 'Week 2 Summary',
+      generatedBy: 'admin@test.com',
+      generatedAt: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000)
+    },
+    {
+      totalBills: 10,
+      totalUsers: 14,
+      countries: [{ country: 'Oman', count: 8 }, { country: 'UAE', count: 3 }, { country: 'Saudi Arabia', count: 2 }, { country: 'Unknown', count: 1 }],
+      periodLabel: 'Week 3 Summary',
+      generatedBy: 'admin@test.com',
+      generatedAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    },
+    {
+      totalBills: 13,
+      totalUsers: 17,
+      countries: [{ country: 'Oman', count: 10 }, { country: 'UAE', count: 4 }, { country: 'Saudi Arabia', count: 2 }, { country: 'Unknown', count: 1 }],
+      periodLabel: 'Week 4 Summary',
+      generatedBy: 'admin@test.com',
+      generatedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    },
+    {
+      totalBills: 16,
+      totalUsers: 20,
+      countries: [{ country: 'Oman', count: 12 }, { country: 'UAE', count: 4 }, { country: 'Saudi Arabia', count: 2 }, { country: 'Unknown', count: 2 }],
+      periodLabel: 'Week 5 Summary',
+      generatedBy: 'admin@test.com',
+      generatedAt: new Date()
+    }
+  ]);
+  console.log('Seeded 5 initial admin_insight records');
+};
+
 if (!MONGODB_URI) {
   console.error('MONGODB_URI is missing in server/.env');
 } else {
   mongoose
     .connect(MONGODB_URI)
-    .then(() => console.log('Database connected'))
+    .then(async () => {
+      console.log('Database connected');
+      await seedAdminInsights();
+    })
     .catch((err) => console.error('Database connection error:', err.message));
 }
 
@@ -667,6 +721,66 @@ app.post('/api/bills', async (req, res) => {
     });
 
     res.status(201).json({ bill, message: 'Order completed' });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// _________
+// ADMIN INSIGHTS
+// _________
+
+// [ROUTE: GET /api/admin/insights] Fetch all saved weekly summaries
+// Sort order: newest first
+app.get('/api/admin/insights', async (req, res) => {
+  try {
+    const insights = await AdminInsightModel.find().sort({ generatedAt: -1 });
+    res.json(insights);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// [ROUTE: POST /api/admin/insights] Generate live snapshot from bills and users
+// Live stats: bills, users, countries
+app.post('/api/admin/insights', async (req, res) => {
+  try {
+    const { generatedBy = 'Admin', periodLabel } = req.body || {};
+
+    // Count totals: bills and users
+    const totalBills = await BillModel.countDocuments();
+    const totalUsers = await UserModel.countDocuments();
+
+    // Group countries: empty becomes Unknown
+    const countryGroups = await UserModel.aggregate([
+      {
+        $project: {
+          countryName: {
+            $cond: [
+              { $gt: [{ $strLenCP: { $trim: { input: { $ifNull: ['$country', ''] } } } }, 0] },
+              { $trim: { input: '$country' } },
+              'Unknown'
+            ]
+          }
+        }
+      },
+      { $group: { _id: '$countryName', count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } }
+    ]);
+
+    const countries = countryGroups.map((g) => ({ country: g._id, count: g.count }));
+    const label = (periodLabel || '').trim() || `Weekly Summary (${new Date().toLocaleDateString()})`;
+
+    const insight = await AdminInsightModel.create({
+      totalBills,
+      totalUsers,
+      countries,
+      periodLabel: label,
+      generatedBy,
+      generatedAt: new Date()
+    });
+
+    res.status(201).json({ insight, message: 'Weekly insight created' });
   } catch (err) {
     sendError(res, err);
   }
