@@ -21,6 +21,9 @@ const Store = () => {
     dispatch(getTshirts());
   }, [dispatch]);
 
+  // _________
+  // SEARCH & CART HELPERS (Used in: Store.jsx -> Product Grid & Add to Cart button)
+  // _________
   // Search field: add property here
   const shirts = tshirts.filter((shirt) => {
     if (!shirt.isAvailable) return false;
@@ -36,7 +39,7 @@ const Store = () => {
   const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
 
   // _________
-  // HANDLERS (Add selected shirt to cart)
+  // CART HANDLER (Used in: Store.jsx -> Add to Cart button)
   // _________
   // Adds one unit of the shirt to Redux cart and shows an inline confirmation
   const handleAddToCart = (shirt) => {

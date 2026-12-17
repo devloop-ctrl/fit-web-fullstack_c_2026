@@ -22,6 +22,7 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for Workouts and Records CRUD)
 // _________
+// Used in: Workouts.jsx, Profile.jsx, admin/Workouts.jsx, admin/Dashboard.jsx
 // API endpoint: fetch workouts GET
 export const getWorkouts = createAsyncThunk('fitness/getWorkouts', async (_, { rejectWithValue }) => {
   try {
@@ -33,6 +34,7 @@ export const getWorkouts = createAsyncThunk('fitness/getWorkouts', async (_, { r
   }
 });
 
+// Used in: admin/Workouts.jsx -> Add Workout form
 // API endpoint: add workout POST
 export const addWorkout = createAsyncThunk('fitness/addWorkout', async (data, { rejectWithValue }) => {
   try {
@@ -43,6 +45,7 @@ export const addWorkout = createAsyncThunk('fitness/addWorkout', async (data, { 
   }
 });
 
+// Used in: admin/Workouts.jsx -> Edit Workout form
 // API endpoint: update workout PUT
 export const updateWorkout = createAsyncThunk('fitness/updateWorkout', async ({ _id, ...data }, { rejectWithValue }) => {
   try {
@@ -53,6 +56,7 @@ export const updateWorkout = createAsyncThunk('fitness/updateWorkout', async ({ 
   }
 });
 
+// Used in: admin/Workouts.jsx -> Delete Workout button
 // API endpoint: delete workout DELETE
 export const deleteWorkout = createAsyncThunk('fitness/deleteWorkout', async (id, { rejectWithValue }) => {
   try {
@@ -63,6 +67,7 @@ export const deleteWorkout = createAsyncThunk('fitness/deleteWorkout', async (id
   }
 });
 
+// Used in: Calculators.jsx, admin/Records.jsx, admin/Dashboard.jsx
 // API endpoint: fetch records GET
 export const getRecords = createAsyncThunk('fitness/getRecords', async (userId, { rejectWithValue }) => {
   try {
@@ -74,6 +79,7 @@ export const getRecords = createAsyncThunk('fitness/getRecords', async (userId, 
   }
 });
 
+// Used in: Calculators.jsx -> Save Record form & admin/Records.jsx -> Add Record form
 // API endpoint: add record POST
 export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { rejectWithValue }) => {
   try {
@@ -84,6 +90,7 @@ export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { re
   }
 });
 
+// Used in: Calculators.jsx & admin/Records.jsx -> Delete Record button
 // API endpoint: delete record DELETE
 export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async (id, { rejectWithValue }) => {
   try {
@@ -104,10 +111,12 @@ const FitnessSlice = createSlice({
   // REDUCERS
   // _________
   reducers: {
+    // Used in: Workouts.jsx -> Category filter buttons
     // Filter workouts: sets active category
     setWorkoutCategory: (state, action) => {
       state.category = action.payload;
     },
+    // Used in: admin/Workouts.jsx & admin/Records.jsx when opening forms
     // Resets loading, error, and success flags for fitness requests
     resetFitnessStatus: (state) => {
       state.isLoading = false;

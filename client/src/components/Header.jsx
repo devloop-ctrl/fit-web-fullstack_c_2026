@@ -42,7 +42,7 @@ const Header = () => {
   // _________
   // RENDER: ADMIN NAVBAR (Shown when logged-in user has role === 'Admin')
   // _________
-  if (isLoggedIn && user.role === 'Admin') {
+  if (isLoggedIn && user.role?.toLowerCase() === 'admin') {
     return (
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
         <div className="max-w-6xl mx-auto px-4 h-14 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto">

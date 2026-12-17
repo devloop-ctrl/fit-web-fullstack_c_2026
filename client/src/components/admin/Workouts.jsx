@@ -70,9 +70,8 @@ const AdminWorkouts = () => {
     }
   };
 
-  // Deletes a workout by ID after confirmation
+  // Deletes a workout directly without a popup
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this workout?')) return;
     const result = await dispatch(deleteWorkout(id));
     if (deleteWorkout.fulfilled.match(result)) {
       setStatusMessage('Workout deleted.');

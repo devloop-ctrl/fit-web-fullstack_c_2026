@@ -30,9 +30,9 @@ const App = () => {
   const email = useSelector((state) => state.user.user?.email);
   const role = useSelector((state) => state.user.user?.role);
   const isLoggedIn = Boolean(email);
-  // Admin only: check role === 'Admin'
-  const isAdmin = isLoggedIn && role === 'Admin';
-  const isMember = isLoggedIn && role !== 'Admin';
+  // Admin only: check role === 'admin'
+  const isAdmin = isLoggedIn && role?.toLowerCase() === 'admin';
+  const isMember = isLoggedIn && !isAdmin;
   // Redirect home: change path
   const startPage = isAdmin ? '/admin' : '/calculators';
 

@@ -23,6 +23,7 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for T-shirts, Shop location, and Bills)
 // _________
+// Used in: Store.jsx, Cart.jsx, admin/Tshirts.jsx, admin/Dashboard.jsx
 // API endpoint: fetch tshirts GET
 export const getTshirts = createAsyncThunk('store/getTshirts', async (_, { rejectWithValue }) => {
   try {
@@ -34,6 +35,7 @@ export const getTshirts = createAsyncThunk('store/getTshirts', async (_, { rejec
   }
 });
 
+// Used in: admin/Tshirts.jsx -> Add T-Shirt form
 // API endpoint: add tshirt POST
 export const addTshirt = createAsyncThunk('store/addTshirt', async (data, { rejectWithValue }) => {
   try {
@@ -44,6 +46,7 @@ export const addTshirt = createAsyncThunk('store/addTshirt', async (data, { reje
   }
 });
 
+// Used in: admin/Tshirts.jsx -> Edit T-Shirt form
 // API endpoint: update tshirt PUT
 export const updateTshirt = createAsyncThunk('store/updateTshirt', async ({ _id, ...data }, { rejectWithValue }) => {
   try {
@@ -54,6 +57,7 @@ export const updateTshirt = createAsyncThunk('store/updateTshirt', async ({ _id,
   }
 });
 
+// Used in: admin/Tshirts.jsx -> Delete T-Shirt button
 // API endpoint: delete tshirt DELETE
 export const deleteTshirt = createAsyncThunk('store/deleteTshirt', async (id, { rejectWithValue }) => {
   try {
@@ -64,6 +68,7 @@ export const deleteTshirt = createAsyncThunk('store/deleteTshirt', async (id, { 
   }
 });
 
+// Used in: admin/Dashboard.jsx -> Shop Location section
 // API endpoint: fetch shop GET
 export const getShop = createAsyncThunk('store/getShop', async (_, { rejectWithValue }) => {
   try {
@@ -74,6 +79,7 @@ export const getShop = createAsyncThunk('store/getShop', async (_, { rejectWithV
   }
 });
 
+// Used in: admin/Dashboard.jsx -> Set Shop Location button
 // API endpoint: save shop PUT
 export const setShopLocation = createAsyncThunk('store/setShopLocation', async (coords, { rejectWithValue }) => {
   try {
@@ -84,6 +90,7 @@ export const setShopLocation = createAsyncThunk('store/setShopLocation', async (
   }
 });
 
+// Used in: Profile.jsx -> My Bills, admin/Bills.jsx, admin/Dashboard.jsx
 // API endpoint: fetch bills GET
 export const getBills = createAsyncThunk('store/getBills', async (userId, { rejectWithValue }) => {
   try {
@@ -95,6 +102,7 @@ export const getBills = createAsyncThunk('store/getBills', async (userId, { reje
   }
 });
 
+// Used in: Cart.jsx -> Complete Order & Generate Bill button
 // API endpoint: create bill POST
 export const createBill = createAsyncThunk('store/createBill', async (order, { rejectWithValue }) => {
   try {
@@ -115,6 +123,7 @@ const StoreSlice = createSlice({
   // REDUCERS
   // _________
   reducers: {
+    // Used in: Store.jsx -> Add to Cart button
     // Add item: increments cart qty
     addToCart: (state, action) => {
       const shirt = action.payload;
@@ -132,6 +141,7 @@ const StoreSlice = createSlice({
         });
       }
     },
+    // Used in: Cart.jsx -> +/- quantity buttons
     // Increases or decreases a cart item's quantity, removing it at 0
     updateCartQty: (state, action) => {
       const { _id, delta } = action.payload;
@@ -144,14 +154,17 @@ const StoreSlice = createSlice({
         item.qty = nextQty;
       }
     },
+    // Used in: Cart.jsx -> Remove item button
     // Removes a single item from the cart by ID
     removeFromCart: (state, action) => {
       state.cart = state.cart.filter((i) => i._id !== action.payload);
     },
+    // Used in: StoreSlice checkout & logout flow
     // Clear cart: empties cart array
     clearCart: (state) => {
       state.cart = [];
     },
+    // Used in: admin/Tshirts.jsx when opening Add/Edit form
     // Resets loading, error, and success flags for store requests
     resetStoreStatus: (state) => {
       state.isLoading = false;

@@ -77,9 +77,8 @@ const Calculators = () => {
     }
   };
 
-  // Deletes a saved measurement record after confirmation
+  // Deletes a saved measurement record directly without a popup
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this record?')) return;
     setStatusMessage('');
     const result = await dispatch(deleteRecord(id));
     if (deleteRecord.fulfilled.match(result)) {

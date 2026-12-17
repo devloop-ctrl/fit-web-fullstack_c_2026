@@ -76,9 +76,8 @@ const AdminRecords = () => {
     }
   };
 
-  // Deletes a measurement record by ID after confirmation
+  // Deletes a measurement record directly without a popup
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this record?')) return;
     const result = await dispatch(deleteRecord(id));
     if (deleteRecord.fulfilled.match(result)) {
       setStatusMessage('Record deleted.');

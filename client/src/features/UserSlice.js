@@ -43,6 +43,7 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for auth, profile, password, and admin users list)
 // _________
+// Used in: Login.jsx -> Log In form
 // API endpoint: login POST
 export const login = createAsyncThunk('user/login', async (credentials, { rejectWithValue }) => {
   try {
@@ -54,6 +55,7 @@ export const login = createAsyncThunk('user/login', async (credentials, { reject
   }
 });
 
+// Used in: Registration.jsx -> Create Account form
 // API endpoint: register POST
 export const register = createAsyncThunk('user/register', async (userData, { rejectWithValue }) => {
   try {
@@ -64,6 +66,7 @@ export const register = createAsyncThunk('user/register', async (userData, { rej
   }
 });
 
+// Used in: Profile.jsx -> Edit Profile, Location Toggle, My Workout & Workouts.jsx -> Select Workout
 // API endpoint: update profile PUT
 export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id, ...changes }, { rejectWithValue }) => {
   try {
@@ -74,6 +77,7 @@ export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id
   }
 });
 
+// Used in: Profile.jsx -> Renew Password section (Check button)
 // API endpoint: verify old password
 export const verifyPassword = createAsyncThunk('user/verifyPassword', async (payload, { rejectWithValue }) => {
   try {
@@ -84,6 +88,7 @@ export const verifyPassword = createAsyncThunk('user/verifyPassword', async (pay
   }
 });
 
+// Used in: Profile.jsx -> Renew Password section (Update Password button)
 // API endpoint: change password POST
 export const changePassword = createAsyncThunk('user/changePassword', async (payload, { rejectWithValue }) => {
   try {
@@ -94,6 +99,7 @@ export const changePassword = createAsyncThunk('user/changePassword', async (pay
   }
 });
 
+// Used in: admin/Users.jsx, admin/Dashboard.jsx, admin/Records.jsx
 // API endpoint: fetch users GET
 export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWithValue }) => {
   try {
@@ -104,6 +110,7 @@ export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWith
   }
 });
 
+// Used in: admin/Insights.jsx -> Insights table on mount
 // API endpoint: fetch admin insights
 export const fetchAdminInsights = createAsyncThunk('user/fetchAdminInsights', async (_, { rejectWithValue }) => {
   try {
@@ -115,6 +122,7 @@ export const fetchAdminInsights = createAsyncThunk('user/fetchAdminInsights', as
   }
 });
 
+// Used in: admin/Insights.jsx -> Generate Weekly Insight button
 // API endpoint: create weekly insight
 export const generateAdminInsight = createAsyncThunk('user/generateAdminInsight', async (payload, { rejectWithValue }) => {
   try {
@@ -136,6 +144,7 @@ const UserSlice = createSlice({
   // REDUCERS
   // _________
   reducers: {
+    // Used in: Header.jsx -> Logout button
     // Clear session: removes localStorage user
     logout: (state) => {
       clearSavedUser();
@@ -148,6 +157,7 @@ const UserSlice = createSlice({
       state.isSaving = false;
       state.message = '';
     },
+    // Used in: Login.jsx, Registration.jsx, Profile.jsx on mount/submit
     // Resets loading, error, and success flags before a new request
     resetStatus: (state) => {
       state.isLoading = false;

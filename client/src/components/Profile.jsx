@@ -20,7 +20,7 @@ const Profile = () => {
   const { user, isSaving, isError, message } = useSelector((state) => state.user);
   const { bills, isLoading: billsLoading } = useSelector((state) => state.store);
   const { workouts } = useSelector((state) => state.fitness);
-  const isAdmin = user?.role === 'Admin';
+  const isAdmin = user?.role?.toLowerCase() === 'admin';
   const selectedWorkouts = Array.isArray(user?.selectedWorkouts) ? user.selectedWorkouts : [];
 
   const [statusMessage, setStatusMessage] = useState('');
@@ -53,6 +53,9 @@ const Profile = () => {
 
   // _________
   // HANDLERS (Location toggle, Profile save with no-change check, and Renew Password)
+  // _________
+  // _________
+  // LOCATION HANDLER (Used in: Profile.jsx -> Account Overview checkbox)
   // _________
   // Enables or disables GPS location sharing and detects the user's country
   const handleToggleLocation = async (checked) => {
@@ -89,6 +92,9 @@ const Profile = () => {
     }
   };
 
+  // _________
+  // PROFILE SAVE HANDLER (Used in: Profile.jsx -> Edit Profile form)
+  // _________
   // Checks for actual edits and saves updated profile fields to the server
   const handleProfileSubmit = async (values) => {
     setStatusMessage('');
@@ -128,6 +134,9 @@ const Profile = () => {
     }
   };
 
+  // _________
+  // PASSWORD RENEW HANDLERS (Used in: Profile.jsx -> Renew Password section)
+  // _________
   // Verifies the user's old password on the server to unlock new password fields
   const handleCheckOldPassword = async (oldPassword) => {
     setPasswordError('');
@@ -176,6 +185,9 @@ const Profile = () => {
     }
   };
 
+  // _________
+  // WORKOUT HANDLERS (Used in: Profile.jsx -> My Workout section)
+  // _________
   // Removes a workout from the user's saved selectedWorkouts list
   const handleDeleteWorkout = async (workoutId) => {
     setWorkoutStatus('');

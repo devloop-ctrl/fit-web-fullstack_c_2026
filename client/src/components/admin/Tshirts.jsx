@@ -86,9 +86,8 @@ const AdminTshirts = () => {
     }
   };
 
-  // Deletes a t-shirt by ID after confirmation
+  // Deletes a t-shirt directly without a popup
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this t-shirt?')) return;
     const result = await dispatch(deleteTshirt(id));
     if (deleteTshirt.fulfilled.match(result)) {
       setStatusMessage('T-shirt deleted.');
