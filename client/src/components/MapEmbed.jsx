@@ -1,7 +1,3 @@
-// ============================================================
-// MapEmbed: a Google Map with a pin on one place (no API key needed)
-// The map only reloads when the rounded place changes (see mapUrl).
-// ============================================================
 import { mapUrl } from '../utils/location';
 
 const MapEmbed = ({ location, height = 180, title = 'Map' }) => (

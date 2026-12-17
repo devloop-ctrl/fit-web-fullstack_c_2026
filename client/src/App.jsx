@@ -1,99 +1,62 @@
-// ============================================================
-// App.jsx: the list of every page (route) in the app
-//   Public routes -> anyone who is not signed in
-//   Member routes -> signed-in members (Profile: any signed-in user)
-//   Admin routes  -> signed-in admins only (pages in pages/admin/)
-//   Fallback      -> any other address goes to /login
-// One page = one route. Each page loads its own data when it opens.
-// ============================================================
-
-// ------------------------------------------------------------
-// 1. Imports
-// ------------------------------------------------------------
 import { useSelector } from 'react-redux';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import './App.css';
 
-// Shared layout parts
 import Header from './components/Header';
 import Footer from './components/Footer';
-import ToastContainer from './components/ToastContainer';
-import CartDrawer from './components/CartDrawer';
+import Home from './components/Home';
+import About from './components/About';
+import Login from './components/Login';
+import Registration from './components/Registration';
+import Calculators from './components/Calculators';
+import Store from './components/Store';
+import Cart from './components/Cart';
+import Workouts from './components/Workouts';
+import Profile from './components/Profile';
 
-// Public pages
-import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ResetPassword from './pages/ResetPassword';
+import AdminDashboard from './components/admin/Dashboard';
+import AdminBills from './components/admin/Bills';
+import AdminUsers from './components/admin/Users';
+import AdminTshirts from './components/admin/Tshirts';
+import AdminWorkouts from './components/admin/Workouts';
+import AdminRecords from './components/admin/Records';
 
-// Member pages
-import Calculators from './pages/Calculators';
-import Store from './pages/Store';
-import Workouts from './pages/Workouts';
-import Profile from './pages/Profile';
-
-// Admin pages
-import AdminDashboard from './pages/admin/Dashboard';
-import AdminBills from './pages/admin/Bills';
-import AdminUsers from './pages/admin/Users';
-import AdminTshirts from './pages/admin/Tshirts';
-import AdminWorkouts from './pages/admin/Workouts';
-import AdminRecords from './pages/admin/Records';
-
-// ------------------------------------------------------------
-// 2. App component
-// ------------------------------------------------------------
 const App = () => {
-  // --- Data from Redux ---
-  const user = useSelector((state) => state.user.user);
-  const isAdmin = user?.role === 'Admin';
-  const isMember = Boolean(user) && !isAdmin;
-
-  // The first page a signed-in user sees
+  const email = useSelector((state) => state.user.user?.email);
+  const role = useSelector((state) => state.user.user?.role);
+  const isLoggedIn = Boolean(email);
+  const isAdmin = isLoggedIn && role === 'Admin';
+  const isMember = isLoggedIn && role !== 'Admin';
   const startPage = isAdmin ? '/admin' : '/calculators';
 
-  // --- Route guards: show the page, or send the visitor to another page ---
-  // /login sends a signed-in user on to their start page.
-  const publicPage = (page) => (user ? <Navigate to={startPage} replace /> : page);
-  const loginPage = (page) => (user ? page : <Navigate to="/login" replace />);
-  const memberPage = (page) => (isMember ? page : <Navigate to="/login" replace />);
-  const adminPage = (page) => (isAdmin ? page : <Navigate to="/login" replace />);
-
-  // --- Render ---
   return (
     <BrowserRouter>
-      <div className="min-h-screen flex flex-col">
-        <ToastContainer />
+      <div className="app-container">
         <Header />
 
         <main className="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
           <Routes>
-            {/* --- Public Routes --- */}
-            <Route path="/" element={publicPage(<Home />)} />
-            <Route path="/login" element={publicPage(<Login />)} />
-            <Route path="/register" element={publicPage(<Register />)} />
-            <Route path="/reset-password" element={publicPage(<ResetPassword />)} />
+            <Route path="/" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/login" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Login />} />
+            <Route path="/register" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Registration />} />
 
-            {/* --- Member Routes (requires login) --- */}
-            <Route path="/calculators" element={memberPage(<Calculators />)} />
-            <Route path="/store" element={memberPage(<Store />)} />
-            <Route path="/workouts" element={memberPage(<Workouts />)} />
-            <Route path="/profile" element={loginPage(<Profile />)} />
+            <Route path="/calculators" element={isMember ? <Calculators /> : <Navigate to="/login" replace />} />
+            <Route path="/store" element={isMember ? <Store /> : <Navigate to="/login" replace />} />
+            <Route path="/cart" element={isMember ? <Cart /> : <Navigate to="/login" replace />} />
+            <Route path="/workouts" element={isMember ? <Workouts /> : <Navigate to="/login" replace />} />
+            <Route path="/profile" element={isLoggedIn ? <Profile /> : <Navigate to="/login" replace />} />
 
-            {/* --- Admin Routes (requires admin role) --- */}
-            <Route path="/admin" element={adminPage(<AdminDashboard />)} />
-            <Route path="/admin/bills" element={adminPage(<AdminBills />)} />
-            <Route path="/admin/users" element={adminPage(<AdminUsers />)} />
-            <Route path="/admin/tshirts" element={adminPage(<AdminTshirts />)} />
-            <Route path="/admin/workouts" element={adminPage(<AdminWorkouts />)} />
-            <Route path="/admin/records" element={adminPage(<AdminRecords />)} />
+            <Route path="/admin" element={isAdmin ? <AdminDashboard /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/bills" element={isAdmin ? <AdminBills /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/users" element={isAdmin ? <AdminUsers /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/tshirts" element={isAdmin ? <AdminTshirts /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/workouts" element={isAdmin ? <AdminWorkouts /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/records" element={isAdmin ? <AdminRecords /> : <Navigate to="/login" replace />} />
 
-            {/* --- Fallback --- */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </main>
-
-        {/* The cart is only for members */}
-        {isMember && <CartDrawer />}
 
         <Footer />
       </div>

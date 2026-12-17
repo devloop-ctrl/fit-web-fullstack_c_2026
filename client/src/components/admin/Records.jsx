@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { getRecords, addRecord, deleteRecord, resetFitnessStatus } from '../../features/FitnessSlice';
+import { getUsers } from '../../features/UserSlice';
+
+const AdminRecords = () => {
+  const dispatch = useDispatch();
+  const { records, isLoading, isSaving, isError, message } = useSelector((state) => state.fitness);
+  const users = useSelector((state) => state.user.users);
+  const members = users.filter((u) => u.role !== 'Admin');
+
+  const today = new Date().toISOString().split('T')[0];
+  const [showForm, setShowForm] = useState(false);
+  const [userId, setUserId] = useState('');
+  const [date, setDate] = useState(today);
+  const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
+  const [age, setAge] = useState('');
+  const [gender, setGender] = useState('male');
+  const [goal, setGoal] = useState('maintain');
+  const [activity, setActivity] = useState('moderate');
+  const [fatLossFocus, setFatLossFocus] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+
+  useEffect(() => {
+    dispatch(getRecords());
+    dispatch(getUsers());
+  }, [dispatch]);
+
+  const handleAdd = () => {
+    dispatch(resetFitnessStatus());
+    setStatusMessage('');
+    setUserId('');
+    setDate(today);
+    setHeight('');
+    setWeight('');
+    setAge('');
+    setGender('male');
+    setGoal('maintain');
+    setActivity('moderate');
+    setFatLossFocus(false);
+    setShowForm(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const h = Number(height);
+    const w = Number(weight);
+    const a = Number(age);
+    const bmi = h > 0 && w > 0 ? Number((w / ((h / 100) * (h / 100))).toFixed(1)) : 0;
+    const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
+    const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
+    const calories = Math.round(bmr * 1.4) + goalAdjustment;
+    const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
+    const steps = baseSteps + (fatLossFocus ? 2000 : 0);
+
+    const result = await dispatch(
+      addRecord({
+        userId,
+        date,
+        height: h,
+        weight: w,
+        age: a,
+        gender,
+        goal,
+        activity,
+        fatLossFocus,
+        bmi,
+        calories,
+        steps
+      })
+    );
+
+    if (addRecord.fulfilled.match(result)) {
+      setShowForm(false);
+      setStatusMessage('Record added.');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this record?')) return;
+    const result = await dispatch(deleteRecord(id));
+    if (deleteRecord.fulfilled.match(result)) {
+      setStatusMessage('Record deleted.');
+    }
+  };
+
+  return (
+    <section className="space-y-4">
+      {isError && (
+        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
+      )}
+      {statusMessage && (
+        <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
+      )}
+
+      {showForm && (
+        <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
+          <h3 className="font-bold text-sm text-slate-900">Add Measurement Record</h3>
+
+          <select value={userId} onChange={(e) => setUserId(e.target.value)} required className="w-full px-3 py-1.5 text-xs flat-input">
+            <option value="">Select a member...</option>
+            {members.map((u) => (
+              <option key={u._id} value={u._id}>{u.userId} - {u.name || u.username} ({u.email})</option>
+            ))}
+          </select>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required className="w-full px-3 py-1.5 text-xs flat-input" />
+            <input type="number" step="any" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="Height (cm)" required className="w-full px-3 py-1.5 text-xs flat-input" />
+            <input type="number" step="any" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="Weight (kg)" required className="w-full px-3 py-1.5 text-xs flat-input" />
+            <input type="number" step="1" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Age" required className="w-full px-3 py-1.5 text-xs flat-input" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select value={gender} onChange={(e) => setGender(e.target.value)} className="w-full px-3 py-1.5 text-xs flat-input">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+            <select value={goal} onChange={(e) => setGoal(e.target.value)} className="w-full px-3 py-1.5 text-xs flat-input">
+              <option value="lose">Weight Loss</option>
+              <option value="maintain">Maintenance</option>
+              <option value="gain">Muscle Gain</option>
+            </select>
+            <select value={activity} onChange={(e) => setActivity(e.target.value)} className="w-full px-3 py-1.5 text-xs flat-input">
+              <option value="low">Low Activity</option>
+              <option value="moderate">Moderate Activity</option>
+              <option value="high">High Activity</option>
+            </select>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" checked={fatLossFocus} onChange={(e) => setFatLossFocus(e.target.checked)} />
+            Fat-loss focus (+2000 steps)
+          </label>
+
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
+              Cancel
+            </button>
+            <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="flat-box overflow-hidden">
+        <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+          <span className="font-bold text-xs text-slate-800">Measurement Records ({records.length})</span>
+          <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
+            + Add Record
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 text-slate-500">
+              <tr>
+                <th className="px-4 py-2">Member</th>
+                <th className="px-4 py-2">Date</th>
+                <th className="px-4 py-2">Height / Weight</th>
+                <th className="px-4 py-2">BMI</th>
+                <th className="px-4 py-2">Calories</th>
+                <th className="px-4 py-2">Steps</th>
+                <th className="px-4 py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading && records.length === 0 && (
+                <tr>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
+                </tr>
+              )}
+              {!isLoading && records.length === 0 && (
+                <tr>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">No records found.</td>
+                </tr>
+              )}
+              {records.map((record) => (
+                <tr key={record._id}>
+                  <td className="px-4 py-2 font-medium">
+                    {record.user?.name || record.user?.username || 'Member'}
+                    <span className="block text-[10px] text-slate-400 font-mono">{record.user?.email}</span>
+                  </td>
+                  <td className="px-4 py-2 text-slate-500">
+                    {record.date ? new Date(record.date).toLocaleDateString() : '-'}
+                  </td>
+                  <td className="px-4 py-2">{record.height} cm / {record.weight} kg</td>
+                  <td className="px-4 py-2 font-bold">{record.bmi}</td>
+                  <td className="px-4 py-2">{record.calories} kcal</td>
+                  <td className="px-4 py-2">{record.steps}</td>
+                  <td className="px-4 py-2 text-right">
+                    <button onClick={() => handleDelete(record._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default AdminRecords;

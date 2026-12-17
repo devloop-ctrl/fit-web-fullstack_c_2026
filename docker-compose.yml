@@ -1,0 +1,21 @@
+services:
+  server:
+    build: ./server
+    ports:
+      - "${PORT:-3002}:${PORT:-3002}"
+    env_file:
+      - ./server/.env
+    environment:
+      - PORT=${PORT:-3002}
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3002}
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+    restart: unless-stopped

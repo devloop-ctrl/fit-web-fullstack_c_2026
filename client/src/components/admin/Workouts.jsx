@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetFitnessStatus } from '../../features/FitnessSlice';
+
+const AdminWorkouts = () => {
+  const dispatch = useDispatch();
+  const { workouts, isLoading, isSaving, isError, message } = useSelector((state) => state.fitness);
+
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('Upper Body');
+  const [difficulty, setDifficulty] = useState('Medium');
+  const [durationMins, setDurationMins] = useState(40);
+  const [exercises, setExercises] = useState('');
+  const [needsEquipment, setNeedsEquipment] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+
+  useEffect(() => {
+    dispatch(getWorkouts());
+  }, [dispatch]);
+
+  const handleAdd = () => {
+    dispatch(resetFitnessStatus());
+    setStatusMessage('');
+    setEditId(null);
+    setTitle('');
+    setCategory('Upper Body');
+    setDifficulty('Medium');
+    setDurationMins(40);
+    setExercises('');
+    setNeedsEquipment(false);
+    setShowForm(true);
+  };
+
+  const handleEdit = (workout) => {
+    dispatch(resetFitnessStatus());
+    setStatusMessage('');
+    setEditId(workout._id);
+    setTitle(workout.title);
+    setCategory(workout.category);
+    setDifficulty(workout.difficulty);
+    setDurationMins(workout.durationMins);
+    setExercises(workout.exercises);
+    setNeedsEquipment(Boolean(workout.needsEquipment));
+    setShowForm(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const data = { title, category, difficulty, durationMins: Number(durationMins), exercises, needsEquipment };
+    const result = await dispatch(editId ? updateWorkout({ ...data, _id: editId }) : addWorkout(data));
+
+    if (addWorkout.fulfilled.match(result) || updateWorkout.fulfilled.match(result)) {
+      setShowForm(false);
+      setStatusMessage('Workout saved.');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this workout?')) return;
+    const result = await dispatch(deleteWorkout(id));
+    if (deleteWorkout.fulfilled.match(result)) {
+      setStatusMessage('Workout deleted.');
+    }
+  };
+
+  return (
+    <section className="space-y-4">
+      {isError && (
+        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
+      )}
+      {statusMessage && (
+        <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
+      )}
+
+      {showForm && (
+        <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
+          <h3 className="font-bold text-sm text-slate-900">{editId ? 'Edit Workout' : 'Add Workout'}</h3>
+
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Title"
+            required
+            className="w-full px-3 py-1.5 text-xs flat-input"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-1.5 text-xs flat-input">
+              <option value="Upper Body">Upper Body</option>
+              <option value="Lower Body">Lower Body</option>
+              <option value="Cardio">Cardio</option>
+            </select>
+
+            <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full px-3 py-1.5 text-xs flat-input">
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+
+            <input
+              type="number"
+              min="5"
+              max="180"
+              value={durationMins}
+              onChange={(e) => setDurationMins(e.target.value)}
+              placeholder="Duration (mins)"
+              required
+              className="w-full px-3 py-1.5 text-xs flat-input"
+            />
+          </div>
+
+          <textarea
+            value={exercises}
+            onChange={(e) => setExercises(e.target.value)}
+            placeholder="Exercises"
+            rows="3"
+            required
+            className="w-full px-3 py-1.5 text-xs flat-input"
+          />
+
+          <label className="flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" checked={needsEquipment} onChange={(e) => setNeedsEquipment(e.target.checked)} />
+            Needs equipment
+          </label>
+
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
+              Cancel
+            </button>
+            <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="flat-box overflow-hidden">
+        <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+          <span className="font-bold text-xs text-slate-800">Workouts ({workouts.length})</span>
+          <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
+            + Add Workout
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 text-slate-500">
+              <tr>
+                <th className="px-4 py-2">Title</th>
+                <th className="px-4 py-2">Category</th>
+                <th className="px-4 py-2">Difficulty</th>
+                <th className="px-4 py-2">Duration</th>
+                <th className="px-4 py-2">Equipment</th>
+                <th className="px-4 py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading && workouts.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading workouts...</td>
+                </tr>
+              )}
+              {!isLoading && workouts.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No workouts found.</td>
+                </tr>
+              )}
+              {workouts.map((workout) => (
+                <tr key={workout._id}>
+                  <td className="px-4 py-2 font-medium">{workout.title}</td>
+                  <td className="px-4 py-2">{workout.category}</td>
+                  <td className="px-4 py-2">{workout.difficulty}</td>
+                  <td className="px-4 py-2">{workout.durationMins} mins</td>
+                  <td className="px-4 py-2">{workout.needsEquipment ? 'Yes' : 'No'}</td>
+                  <td className="px-4 py-2 text-right space-x-2">
+                    <button onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
+                    <button onClick={() => handleDelete(workout._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default AdminWorkouts;

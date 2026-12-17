@@ -1,0 +1,111 @@
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, useNavigate } from 'react-router-dom';
+import { Formik, Form, Field, ErrorMessage } from 'formik';
+import { register, resetStatus } from '../features/UserSlice';
+import { RegistrationValidation } from '../validations/RegistrationValidation';
+
+const Registration = () => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { isLoading, isError, message } = useSelector((state) => state.user);
+
+  useEffect(() => {
+    dispatch(resetStatus());
+  }, [dispatch]);
+
+  const handleRegister = async (values) => {
+    dispatch(resetStatus());
+    const result = await dispatch(
+      register({
+        username: values.username.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+        password: values.password
+      })
+    );
+
+    if (register.fulfilled.match(result)) {
+      navigate('/calculators', { replace: true });
+    }
+  };
+
+  return (
+    <div className="max-w-sm mx-auto my-8 flat-box overflow-hidden">
+      <div className="p-4 border-b border-slate-200 bg-slate-50">
+        <h1 className="font-bold text-sm text-slate-900">Create New Account</h1>
+        <p className="text-[11px] text-slate-500">Join FitPulse with your personal details</p>
+      </div>
+
+      <Formik
+        initialValues={{ username: '', email: '', phone: '', password: '', repassword: '' }}
+        validationSchema={RegistrationValidation}
+        onSubmit={handleRegister}
+      >
+        <Form noValidate className="p-5 space-y-2.5">
+          {isError && (
+            <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+              {message}
+            </p>
+          )}
+
+          <div>
+            <label htmlFor="username" className="block text-xs font-medium text-slate-700 mb-1">
+              Username
+            </label>
+            <Field id="username" name="username" type="text" className="w-full px-3 py-2 text-xs flat-input" />
+            <ErrorMessage name="username" component="p" className="text-[11px] text-red-600 mt-1" />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="block text-xs font-medium text-slate-700 mb-1">
+              Email Address
+            </label>
+            <Field id="email" name="email" type="email" className="w-full px-3 py-2 text-xs flat-input" />
+            <ErrorMessage name="email" component="p" className="text-[11px] text-red-600 mt-1" />
+          </div>
+
+          <div>
+            <label htmlFor="phone" className="block text-xs font-medium text-slate-700 mb-1">
+              Phone Number
+            </label>
+            <Field id="phone" name="phone" type="tel" className="w-full px-3 py-2 text-xs flat-input" />
+            <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor="password" className="block text-xs font-medium text-slate-700 mb-1">
+                Password
+              </label>
+              <Field id="password" name="password" type="password" className="w-full px-3 py-2 text-xs flat-input" />
+              <ErrorMessage name="password" component="p" className="text-[11px] text-red-600 mt-1" />
+            </div>
+            <div>
+              <label htmlFor="repassword" className="block text-xs font-medium text-slate-700 mb-1">
+                Repeat Password
+              </label>
+              <Field id="repassword" name="repassword" type="password" className="w-full px-3 py-2 text-xs flat-input" />
+              <ErrorMessage name="repassword" component="p" className="text-[11px] text-red-600 mt-1" />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
+          >
+            {isLoading ? 'Creating...' : 'Create Account'}
+          </button>
+
+          <div className="text-center pt-2 text-xs text-slate-600 border-t border-slate-100">
+            Already have an account?
+            <Link to="/login" className="text-slate-900 font-semibold underline ml-1">Log in</Link>
+          </div>
+        </Form>
+      </Formik>
+    </div>
+  );
+};
+
+export default Registration;

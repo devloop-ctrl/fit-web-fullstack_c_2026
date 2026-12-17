@@ -1,17 +1,11 @@
 import mongoose from 'mongoose';
 
-const ONE_DAY = 24 * 60 * 60 * 1000;
-
-// Records: one saved set of body measurements.
-// The member sends the inputs; bmi, calories and steps are calculated by the server (calculations.js).
 const RecordSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: [true, 'Member is required'], index: true },
   date: {
     type: Date,
     required: [true, 'Date is required'],
-    default: Date.now,
-    // One day of slack: a date picker's "YYYY-MM-DD" is read as midnight UTC, and Oman is UTC+4
-    validate: { validator: (value) => value <= Date.now() + ONE_DAY, message: 'Date cannot be in the future' }
+    default: Date.now
   },
   height: {
     type: Number,
@@ -48,11 +42,9 @@ const RecordSchema = new mongoose.Schema({
     enum: { values: ['low', 'moderate', 'high'], message: 'Activity must be low, moderate or high' }
   },
   fatLossFocus: { type: Boolean, default: false },
-
-  // Calculated by the server, never taken from the request
-  bmi: Number,
-  calories: Number,
-  steps: Number
+  bmi: { type: Number, default: 0 },
+  calories: { type: Number, default: 0 },
+  steps: { type: Number, default: 0 }
 }, {
   timestamps: true
 });

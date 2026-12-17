@@ -1,220 +1,190 @@
-// ============================================================
-// UserSlice: the signed-in user (login, register, passwords, logout)
-// and the list of all users for the admin pages
-// ============================================================
-
-// ------------------------------------------------------------
-// 1. Imports
-// ------------------------------------------------------------
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-// ------------------------------------------------------------
-// 2. Helpers
-// ------------------------------------------------------------
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
-// Get the message the server sent, or the normal error message
-const getMessage = (err) => err.response?.data?.message || err.message;
+export const loadSavedUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('fp_user') || 'null') || {};
+  } catch {
+    return {};
+  }
+};
 
-// The signed-in user is saved in the browser, so a refresh keeps them signed in
-const STORAGE_KEY = 'fp_user';
-const loadUser = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+export const saveUser = (user) => {
+  localStorage.setItem('fp_user', JSON.stringify(user));
+};
 
-// ------------------------------------------------------------
-// 3. Async thunks (talk to the server)
-// ------------------------------------------------------------
+export const clearSavedUser = () => {
+  localStorage.removeItem('fp_user');
+};
 
-// Login
 export const login = createAsyncThunk('user/login', async (credentials, { rejectWithValue }) => {
   try {
-    const res = await axios.post('/api/auth/login', credentials);
-    return res.data.user;
+    const res = await axios.post(`${API}/api/auth/login`, credentials);
+    return res.data;
   } catch (err) {
-    return rejectWithValue(getMessage(err));
+    return rejectWithValue(err.response?.data?.message || err.message);
   }
 });
 
-// Register
 export const register = createAsyncThunk('user/register', async (userData, { rejectWithValue }) => {
   try {
-    const res = await axios.post('/api/auth/register', userData);
-    return res.data.user;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
-// Reset password
-export const resetPassword = createAsyncThunk('user/resetPassword', async (email, { rejectWithValue }) => {
-  try {
-    const res = await axios.post('/api/auth/reset-password', { email });
-    return res.data.message;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
-// Change password (from the member profile)
-export const changePassword = createAsyncThunk('user/changePassword', async (payload, { rejectWithValue }) => {
-  try {
-    const res = await axios.post('/api/auth/change-password', payload);
-    return res.data.message;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
-// READ all users (admin)
-export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWithValue }) => {
-  try {
-    const res = await axios.get('/api/users');
+    const res = await axios.post(`${API}/api/auth/register`, userData);
     return res.data;
   } catch (err) {
-    return rejectWithValue(getMessage(err));
+    return rejectWithValue(err.response?.data?.message || err.message);
   }
 });
 
-// CREATE a user (admin)
-export const addUser = createAsyncThunk('user/addUser', async (userData, { rejectWithValue }) => {
-  try {
-    const res = await axios.post('/api/users', userData);
-    return res.data;
-  } catch (err) {
-    return rejectWithValue(getMessage(err));
-  }
-});
-
-// UPDATE my own profile (any signed-in person): username, name, email, phone and picture
 export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id, ...changes }, { rejectWithValue }) => {
   try {
-    const res = await axios.put(`/api/profile/${_id}`, changes);
+    const res = await axios.put(`${API}/api/profile/${_id}`, changes);
     return res.data;
   } catch (err) {
-    return rejectWithValue(getMessage(err));
+    return rejectWithValue(err.response?.data?.message || err.message);
   }
 });
 
-// ------------------------------------------------------------
-// 4. Slice (state + reducers)
-// ------------------------------------------------------------
+export const changePassword = createAsyncThunk('user/changePassword', async (payload, { rejectWithValue }) => {
+  try {
+    const res = await axios.post(`${API}/api/auth/change-password`, payload);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
+export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWithValue }) => {
+  try {
+    const res = await axios.get(`${API}/api/users`);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
 const initialState = {
-  user: null,     // the signed-in person
-  users: [],      // all users (admin pages)
+  user: loadSavedUser(),
+  users: [],
   isLoading: false,
   isSuccess: false,
   isError: false,
+  isSaving: false,
   message: ''
-};
-
-// Every request goes through the same three steps
-const startLoading = (state) => {
-  state.isLoading = true;
-  state.isSuccess = false;
-  state.isError = false;
-  state.message = '';
-};
-const finishLoading = (state) => {
-  state.isLoading = false;
-  state.isSuccess = true;
-};
-const setError = (state, action) => {
-  state.isLoading = false;
-  state.isError = true;
-  state.message = action.payload;
-};
-
-// Login and register both end with a signed-in user
-const saveUser = (state, action) => {
-  finishLoading(state);
-  state.user = action.payload;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(action.payload));
-};
-
-// Reset password and change password both end with a message from the server
-const saveMessage = (state, action) => {
-  finishLoading(state);
-  state.message = action.payload;
-};
-
-// My profile was updated: replace me in the list,
-// and save the new details so the header shows them straight away
-const saveUpdatedUser = (state, action) => {
-  finishLoading(state);
-  const index = state.users.findIndex((u) => u._id === action.payload._id);
-  if (index !== -1) state.users[index] = { ...state.users[index], ...action.payload };
-  if (state.user?._id === action.payload._id) {
-    state.user = action.payload;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(action.payload));
-  }
 };
 
 const UserSlice = createSlice({
   name: 'user',
-  initialState: { ...initialState, user: loadUser() },
-
+  initialState,
   reducers: {
-    // Sign out: forget the user (every other slice also clears itself on logout)
-    logout: () => {
-      localStorage.removeItem(STORAGE_KEY);
-      return initialState;
+    logout: (state) => {
+      clearSavedUser();
+      state.user = {};
+      state.users = [];
+      state.isLoading = false;
+      state.isSuccess = false;
+      state.isError = false;
+      state.isSaving = false;
+      state.message = '';
     },
-
-    // Clear old success/error messages (called when a form opens or is submitted)
     resetStatus: (state) => {
       state.isLoading = false;
       state.isSuccess = false;
       state.isError = false;
+      state.isSaving = false;
       state.message = '';
     }
   },
-
   extraReducers: (builder) => {
     builder
-      // Login
-      .addCase(login.pending, startLoading)
-      .addCase(login.fulfilled, saveUser)
-      .addCase(login.rejected, setError)
-
-      // Register
-      .addCase(register.pending, startLoading)
-      .addCase(register.fulfilled, saveUser)
-      .addCase(register.rejected, setError)
-
-      // Reset password
-      .addCase(resetPassword.pending, startLoading)
-      .addCase(resetPassword.fulfilled, saveMessage)
-      .addCase(resetPassword.rejected, setError)
-
-      // Change password
-      .addCase(changePassword.pending, startLoading)
-      .addCase(changePassword.fulfilled, saveMessage)
-      .addCase(changePassword.rejected, setError)
-
-      // READ users (admin)
-      .addCase(getUsers.pending, startLoading)
+      .addCase(login.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+        state.isSuccess = false;
+        state.message = '';
+      })
+      .addCase(login.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isSuccess = true;
+        state.user = action.payload.user;
+        state.message = action.payload.message || 'success';
+        saveUser(action.payload.user);
+      })
+      .addCase(login.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      .addCase(register.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+        state.isSuccess = false;
+        state.message = '';
+      })
+      .addCase(register.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isSuccess = true;
+        state.user = action.payload.user;
+        state.message = action.payload.message || 'success';
+        saveUser(action.payload.user);
+      })
+      .addCase(register.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      .addCase(updateProfile.pending, (state) => {
+        state.isSaving = true;
+        state.isError = false;
+        state.isSuccess = false;
+        state.message = '';
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        state.isSaving = false;
+        state.isSuccess = true;
+        state.user = action.payload.user;
+        state.message = action.payload.message || 'Profile updated';
+        saveUser(action.payload.user);
+      })
+      .addCase(updateProfile.rejected, (state, action) => {
+        state.isSaving = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      .addCase(changePassword.pending, (state) => {
+        state.isSaving = true;
+        state.isError = false;
+        state.isSuccess = false;
+        state.message = '';
+      })
+      .addCase(changePassword.fulfilled, (state, action) => {
+        state.isSaving = false;
+        state.isSuccess = true;
+        state.message = action.payload.message || 'Password updated';
+      })
+      .addCase(changePassword.rejected, (state, action) => {
+        state.isSaving = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      .addCase(getUsers.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+        state.message = '';
+      })
       .addCase(getUsers.fulfilled, (state, action) => {
-        finishLoading(state);
+        state.isLoading = false;
+        state.isSuccess = true;
         state.users = action.payload;
       })
-      .addCase(getUsers.rejected, setError)
-
-      // CREATE user (admin): add the new user at the top of the list
-      .addCase(addUser.pending, startLoading)
-      .addCase(addUser.fulfilled, (state, action) => {
-        finishLoading(state);
-        state.users.unshift(action.payload);
-      })
-      .addCase(addUser.rejected, setError)
-
-      // UPDATE my profile (any signed-in person)
-      .addCase(updateProfile.pending, startLoading)
-      .addCase(updateProfile.fulfilled, saveUpdatedUser)
-      .addCase(updateProfile.rejected, setError);
+      .addCase(getUsers.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      });
   }
 });
 
-// ------------------------------------------------------------
-// 5. Exports
-// ------------------------------------------------------------
 export const { logout, resetStatus } = UserSlice.actions;
 export default UserSlice.reducer;
