@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
 
 // _________
@@ -25,16 +24,6 @@ const About = () => (
         optionally share their location and country on their profile. Administrators can manage workouts,
         t-shirt inventory, and measurement records while viewing user accounts and customer invoices.
       </p>
-
-      {/* [LINKS: Sign In & Create Account] */}
-      <div className="pt-2 flex flex-wrap gap-2">
-        <Link to="/login" className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn">
-          Sign In
-        </Link>
-        <Link to="/register" className="px-4 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn">
-          Create Account
-        </Link>
-      </div>
     </div>
 
     {/* [SECTION: About the Developers] */}

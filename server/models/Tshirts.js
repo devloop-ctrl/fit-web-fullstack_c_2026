@@ -23,5 +23,5 @@ const TshirtSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const TshirtModel = mongoose.model('Tshirts', TshirtSchema, 'Tshirts');
+const TshirtModel = mongoose.model('Tshirts', TshirtSchema, 'tshirts');
 export default TshirtModel;

@@ -48,5 +48,5 @@ const BillSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const BillModel = mongoose.model('Bills', BillSchema, 'Bills');
+const BillModel = mongoose.model('Bills', BillSchema, 'bills');
 export default BillModel;

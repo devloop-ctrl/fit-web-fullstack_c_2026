@@ -1,14 +1,42 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { getWorkouts, setWorkoutCategory } from '../features/FitnessSlice';
+import { updateProfile } from '../features/UserSlice';
 
 const Workouts = () => {
   // _________
-  // STATE & REDUX (Workouts list, active category filter, and selected plan banner)
+  // STATE & REDUX (Workouts list, active category filter, search query, and selected plan)
   // _________
   const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = (searchParams.get('q') || '').trim().toLowerCase();
+  const user = useSelector((state) => state.user.user);
   const { workouts, category, isLoading, isError, message } = useSelector((state) => state.fitness);
   const [selectedTitle, setSelectedTitle] = useState('');
+
+  // _________
+  // HANDLERS (Save selected workout to user's profile)
+  // _________
+  const handleSelectWorkout = async (workout) => {
+    setSelectedTitle(workout.title);
+    if (!user?._id) return;
+    const current = Array.isArray(user.selectedWorkouts) ? user.selectedWorkouts : [];
+    const alreadyAdded = current.some((item) => item._id === workout._id);
+    if (alreadyAdded) return;
+    const nextWorkouts = [
+      ...current,
+      {
+        _id: workout._id,
+        title: workout.title,
+        category: workout.category,
+        difficulty: workout.difficulty,
+        durationMins: workout.durationMins,
+        exercises: workout.exercises
+      }
+    ];
+    await dispatch(updateProfile({ _id: user._id, selectedWorkouts: nextWorkouts }));
+  };
 
   // _________
   // EFFECTS (Fetch all workouts on mount)
@@ -17,7 +45,16 @@ const Workouts = () => {
     dispatch(getWorkouts());
   }, [dispatch]);
 
-  const visibleWorkouts = category === 'all' ? workouts : workouts.filter((w) => w.category === category);
+  const visibleWorkouts = workouts.filter((w) => {
+    if (category !== 'all' && w.category !== category) return false;
+    if (!query) return true;
+    return (
+      (w.title || '').toLowerCase().includes(query) ||
+      (w.category || '').toLowerCase().includes(query) ||
+      (w.difficulty || '').toLowerCase().includes(query) ||
+      (w.exercises || '').toLowerCase().includes(query)
+    );
+  });
 
   // _________
   // RENDER (Category filter buttons + Workout cards grid)
@@ -59,6 +96,17 @@ const Workouts = () => {
         </div>
       </div>
 
+      {/* [SEARCH: Active Filter Banner] */}
+      {query && (
+        <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
+          <span>Showing results for: <b>{searchParams.get('q')}</b></span>
+          {/* [BUTTON: Clear Search] */}
+          <button onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
+            Clear search
+          </button>
+        </div>
+      )}
+
       {isError && (
         <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
       )}
@@ -99,7 +147,7 @@ const Workouts = () => {
               </span>
               {/* [BUTTON: Select Workout] */}
               <button
-                onClick={() => setSelectedTitle(w.title)}
+                onClick={() => handleSelectWorkout(w)}
                 className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"
               >
                 Select

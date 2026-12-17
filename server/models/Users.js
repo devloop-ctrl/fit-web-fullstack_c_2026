@@ -37,6 +37,7 @@ const UserSchema = new mongoose.Schema({
   country: { type: String, default: '', trim: true },
   showLocation: { type: Boolean, default: false },
   location: { type: LocationSchema },
+  selectedWorkouts: { type: Array, default: [] },
   role: {
     type: String,
     default: 'Member',
@@ -55,5 +56,5 @@ UserSchema.pre('validate', async function () {
   }
 });
 
-const UserModel = mongoose.model('Users', UserSchema, 'Users');
+const UserModel = mongoose.model('Users', UserSchema, 'users');
 export default UserModel;

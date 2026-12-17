@@ -31,5 +31,5 @@ const WorkoutSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const WorkoutModel = mongoose.model('Workouts', WorkoutSchema, 'Workouts');
+const WorkoutModel = mongoose.model('Workouts', WorkoutSchema, 'workouts');
 export default WorkoutModel;

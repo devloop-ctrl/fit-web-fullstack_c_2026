@@ -65,6 +65,15 @@ export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id
   }
 });
 
+export const verifyPassword = createAsyncThunk('user/verifyPassword', async (payload, { rejectWithValue }) => {
+  try {
+    const res = await axios.post(`${API}/api/auth/verify-password`, payload);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
 export const changePassword = createAsyncThunk('user/changePassword', async (payload, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/auth/change-password`, payload);
@@ -137,9 +146,7 @@ const UserSlice = createSlice({
       .addCase(register.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
-        state.user = action.payload.user;
-        state.message = action.payload.message || 'success';
-        saveUser(action.payload.user);
+        state.message = action.payload.message || 'Registration successful. Please log in.';
       })
       .addCase(register.rejected, (state, action) => {
         state.isLoading = false;

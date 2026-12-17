@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical, FaWeight, FaUser,
   FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle, FaSearch
@@ -14,10 +14,12 @@ const Header = () => {
   // _________
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const user = useSelector((state) => state.user.user);
   const cartCount = useSelector((state) => state.store.cart.reduce((sum, item) => sum + item.qty, 0));
   const isLoggedIn = Boolean(user?.email);
   const [searchQuery, setSearchQuery] = useState('');
+  const showSearch = pathname === '/store' || pathname === '/workouts' || pathname === '/admin/bills';
 
   // _________
   // HANDLERS (Logout and navbar store search)
@@ -30,7 +32,7 @@ const Header = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     const q = searchQuery.trim();
-    navigate(q ? `/store?q=${encodeURIComponent(q)}` : '/store');
+    navigate(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname);
   };
 
   // _________
@@ -39,8 +41,8 @@ const Header = () => {
   if (isLoggedIn && user.role === 'Admin') {
     return (
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
-        <div className="max-w-6xl mx-auto px-4 py-2 md:py-0 md:h-14 flex flex-wrap items-center justify-between gap-y-2">
-          <Link to="/admin" className="shrink-0 flex items-center space-x-2.5 select-none">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto">
+          <Link to="/admin" className="shrink-0 flex items-center space-x-2 select-none">
             <div className="w-8 h-8 bg-amber-500 text-black flex items-center justify-center rounded">
               <FaShieldAlt className="text-sm" />
             </div>
@@ -50,7 +52,7 @@ const Header = () => {
           </Link>
 
           {/* [NAV: Admin Links] */}
-          <nav className="order-last w-full md:order-none md:w-auto flex items-center space-x-1 overflow-x-auto">
+          <nav className="flex flex-nowrap items-center space-x-1 shrink-0">
             <NavLink to="/admin/bills" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaFileInvoiceDollar className="text-[11px]" />Invoices
             </NavLink>
@@ -71,7 +73,28 @@ const Header = () => {
             </NavLink>
           </nav>
 
-          <div className="shrink-0 flex items-center space-x-2">
+          <div className="shrink-0 flex flex-nowrap items-center space-x-2">
+            {/* [SEARCH: Navbar Search for Bills] */}
+            {showSearch && (
+              <form onSubmit={handleSearch} className="flex flex-nowrap items-center shrink-0">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search bills..."
+                  aria-label="Search bills"
+                  className="w-24 sm:w-32 md:w-36 px-2 py-1 text-xs rounded bg-slate-800 border border-slate-700 text-white placeholder-slate-400 outline-none"
+                />
+                {/* [BUTTON: Search Submit] */}
+                <button
+                  type="submit"
+                  title="Search"
+                  className="ml-1 px-2 py-1.5 bg-amber-500 hover:bg-amber-400 text-black text-xs flat-btn cursor-pointer shrink-0"
+                >
+                  <FaSearch />
+                </button>
+              </form>
+            )}
             <Link to="/profile" title="My profile" className="border border-amber-600/40 hover:bg-slate-800 text-amber-300 text-xs p-1 lg:pr-2.5 rounded-md font-semibold inline-flex items-center gap-1.5">
               <Avatar user={user} size={20} />
               <span className="hidden lg:inline truncate max-w-[160px]">
@@ -95,19 +118,19 @@ const Header = () => {
   if (isLoggedIn) {
     return (
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-2 md:py-0 md:h-14 flex flex-wrap items-center justify-between gap-y-2">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto">
           <Link to="/calculators" className="shrink-0 flex items-center space-x-2 select-none">
             <div className="w-8 h-8 bg-slate-900 text-white flex items-center justify-center rounded">
               <FaBolt className="text-sm" />
             </div>
             <div>
               <span className="text-lg font-bold tracking-tight text-slate-900">FitPulse</span>
-              <span className="hidden sm:block text-[10px] text-slate-400 -mt-1 font-mono">Member Dashboard</span>
+              <span className="hidden md:block text-[10px] text-slate-400 -mt-1 font-mono">Member Dashboard</span>
             </div>
           </Link>
 
           {/* [NAV: Member Links] */}
-          <nav className="order-last w-full md:order-none md:w-auto flex items-center space-x-1 overflow-x-auto">
+          <nav className="flex flex-nowrap items-center space-x-1 shrink-0">
             <NavLink to="/calculators" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaWeight className="text-xs" />Calculators
             </NavLink>
@@ -125,26 +148,28 @@ const Header = () => {
             </NavLink>
           </nav>
 
-          <div className="shrink-0 flex items-center space-x-2">
-            {/* [SEARCH: Navbar Search] */}
-            <form onSubmit={handleSearch} className="hidden sm:flex items-center">
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search store..."
-                aria-label="Search store"
-                className="w-32 lg:w-40 px-2.5 py-1 text-xs flat-input"
-              />
-              {/* [BUTTON: Search Submit] */}
-              <button
-                type="submit"
-                title="Search"
-                className="ml-1 px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"
-              >
-                <FaSearch />
-              </button>
-            </form>
+          <div className="shrink-0 flex flex-nowrap items-center space-x-2">
+            {/* [SEARCH: Navbar Search for Store & Workouts] */}
+            {showSearch && (
+              <form onSubmit={handleSearch} className="flex flex-nowrap items-center shrink-0">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={pathname === '/workouts' ? 'Search workouts...' : 'Search store...'}
+                  aria-label="Search"
+                  className="w-24 sm:w-32 md:w-36 px-2 py-1 text-xs flat-input"
+                />
+                {/* [BUTTON: Search Submit] */}
+                <button
+                  type="submit"
+                  title="Search"
+                  className="ml-1 px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer shrink-0"
+                >
+                  <FaSearch />
+                </button>
+              </form>
+            )}
 
             {/* [LINK: Shopping Cart] */}
             <Link to="/cart" className="px-3 py-1.5 flat-box hover:bg-slate-50 text-xs sm:text-sm font-medium flex items-center space-x-2">

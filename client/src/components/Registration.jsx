@@ -32,7 +32,10 @@ const Registration = () => {
     );
 
     if (register.fulfilled.match(result)) {
-      navigate('/calculators', { replace: true });
+      navigate('/login', {
+        replace: true,
+        state: { successMessage: 'Registration successful. Please log in.' }
+      });
     }
   };
 

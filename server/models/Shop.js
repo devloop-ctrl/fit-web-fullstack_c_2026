@@ -12,5 +12,5 @@ const ShopSchema = new mongoose.Schema({
   timestamps: true // updatedAt = when the location was last set
 });
 
-const ShopModel = mongoose.model('Shop', ShopSchema, 'Shop');
+const ShopModel = mongoose.model('Shop', ShopSchema, 'shop');
 export default ShopModel;

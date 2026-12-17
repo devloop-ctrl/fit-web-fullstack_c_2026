@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { login, resetStatus } from '../features/UserSlice';
 import { LoginValidation } from '../validations/LoginValidation';
@@ -11,6 +11,8 @@ const Login = () => {
   // _________
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.successMessage || '';
   const { isLoading, isError, message } = useSelector((state) => state.user);
 
   useEffect(() => {
@@ -49,6 +51,12 @@ const Login = () => {
         onSubmit={handleLogin}
       >
         <Form noValidate className="p-5 space-y-3">
+          {successMessage && !isError && (
+            <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
+              {successMessage}
+            </p>
+          )}
+
           {isError && (
             <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
               {message}

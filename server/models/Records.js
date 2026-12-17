@@ -49,5 +49,5 @@ const RecordSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const RecordModel = mongoose.model('Records', RecordSchema, 'Records');
+const RecordModel = mongoose.model('Records', RecordSchema, 'records');
 export default RecordModel;

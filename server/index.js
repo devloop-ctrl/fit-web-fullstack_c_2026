@@ -18,19 +18,34 @@ import ShopModel from './models/Shop.js';
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 const PORT = process.env.PORT || 3002;
-const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI;
+const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
+const RENDER_BACKEND = process.env.render_backend || '';
+const RENDER_FRONTEND = process.env.render_frontend || '';
 
-if (!MONGO_URI) {
-  console.error('MONGO_URI is missing in server/.env');
+if (!MONGODB_URI) {
+  console.error('MONGODB_URI is missing in server/.env');
 } else {
   mongoose
-    .connect(MONGO_URI)
+    .connect(MONGODB_URI)
     .then(() => console.log('Database connected'))
     .catch((err) => console.error('Database connection error:', err.message));
 }
 
+const allowedOrigins = ['http://localhost:5173', 'http://localhost:5174'];
+if (RENDER_FRONTEND) allowedOrigins.push(RENDER_FRONTEND);
+
 const app = express();
-app.use(cors());
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    }
+  })
+);
 app.use(express.json({ limit: '200kb' }));
 
 // _________
@@ -49,7 +64,8 @@ const publicUser = (user) => ({
   picture: user.picture,
   country: user.country || '',
   showLocation: Boolean(user.showLocation),
-  location: user.location || null
+  location: user.location || null,
+  selectedWorkouts: Array.isArray(user.selectedWorkouts) ? user.selectedWorkouts : []
 });
 
 const sendError = (res, err) => {
@@ -136,6 +152,29 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
+// [ROUTE: POST /api/auth/verify-password] Verify old password before unlocking password renewal
+app.post('/api/auth/verify-password', async (req, res) => {
+  try {
+    const { userId, oldPassword } = req.body;
+
+    if (!userId || !oldPassword) {
+      return res.status(400).json({ valid: false, message: 'Old password is required' });
+    }
+
+    const user = await UserModel.findById(userId);
+    if (!user) return res.status(404).json({ valid: false, message: 'User not found' });
+
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    if (!isMatch) {
+      return res.json({ valid: false, message: 'Old password is incorrect' });
+    }
+
+    res.json({ valid: true, message: 'Old password verified' });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 // [ROUTE: POST /api/auth/change-password] Update password with current password check
 app.post('/api/auth/change-password', async (req, res) => {
   try {
@@ -173,7 +212,7 @@ app.put('/api/profile/:id', async (req, res) => {
     const user = await UserModel.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const { username, name, phone, picture, country, showLocation, location, password } = req.body;
+    const { username, name, phone, picture, country, showLocation, location, selectedWorkouts, password } = req.body;
 
     if (username && username.trim().toLowerCase() !== user.username.toLowerCase()) {
       const taken = await UserModel.findOne({
@@ -193,6 +232,9 @@ app.put('/api/profile/:id', async (req, res) => {
       user.location = location && typeof location.lat === 'number' && typeof location.lng === 'number'
         ? { lat: location.lat, lng: location.lng }
         : undefined;
+    }
+    if (Array.isArray(selectedWorkouts)) {
+      user.selectedWorkouts = selectedWorkouts;
     }
 
     if (password && password.trim().length > 0) {
@@ -309,7 +351,7 @@ app.get('/api/records', async (req, res) => {
       { $sort: { date: -1 } },
       {
         $lookup: {
-          from: 'Users',
+          from: 'users',
           localField: 'userId',
           foreignField: '_id',
           as: 'user'
@@ -534,7 +576,7 @@ app.get('/api/bills', async (req, res) => {
       { $sort: { date: -1 } },
       {
         $lookup: {
-          from: 'Users',
+          from: 'users',
           localField: 'userId',
           foreignField: '_id',
           as: 'user'
@@ -550,10 +592,10 @@ app.get('/api/bills', async (req, res) => {
   }
 });
 
-// [ROUTE: POST /api/bills] Checkout: verify stock, calculate delivery & totals, create bill
+// [ROUTE: POST /api/bills] Checkout: verify stock, calculate total (no tax, no delivery), create bill
 app.post('/api/bills', async (req, res) => {
   try {
-    const { userId, items, deliveryMethod = 'pickup', location } = req.body;
+    const { userId, items } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({ message: 'Invalid userId' });
@@ -563,43 +605,6 @@ app.post('/api/bills', async (req, res) => {
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Your cart is empty' });
-    }
-    if (deliveryMethod !== 'pickup' && deliveryMethod !== 'delivery') {
-      return res.status(400).json({ message: 'Delivery method must be pickup or delivery' });
-    }
-
-    let distanceKm = 0;
-    let fee = 0;
-    let deliveryLocation;
-
-    if (deliveryMethod === 'delivery') {
-      const shop = await ShopModel.findOne();
-      if (!shop || !shop.location) {
-        return res.status(400).json({ message: 'Delivery is not available: shop location is not set' });
-      }
-      if (
-        !location ||
-        typeof location.lat !== 'number' ||
-        typeof location.lng !== 'number' ||
-        Math.abs(location.lat) > 90 ||
-        Math.abs(location.lng) > 180
-      ) {
-        return res.status(400).json({ message: 'Valid delivery location coordinates are required' });
-      }
-
-      const toRad = (deg) => (deg * Math.PI) / 180;
-      const dLat = toRad(location.lat - shop.location.lat);
-      const dLng = toRad(location.lng - shop.location.lng);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(shop.location.lat)) * Math.cos(toRad(location.lat)) * Math.sin(dLng / 2) ** 2;
-      distanceKm = Number((2 * 6371 * Math.asin(Math.sqrt(a))).toFixed(1));
-
-      if (distanceKm > 50) {
-        return res.status(400).json({ message: `Delivery is only available within 50 km (${distanceKm} km away)` });
-      }
-      fee = Number((1 + 0.5 * distanceKm).toFixed(2));
-      deliveryLocation = { lat: location.lat, lng: location.lng };
     }
 
     const billItems = [];
@@ -617,9 +622,7 @@ app.post('/api/bills', async (req, res) => {
       billItems.push({ tshirtId: shirt._id, title: shirt.title, price: shirt.price, qty });
     }
 
-    const subtotal = Number(billItems.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
-    const tax = Number((subtotal * 0.05).toFixed(2));
-    const total = Number((subtotal + tax + fee).toFixed(2));
+    const total = Number(billItems.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
 
     for (const item of billItems) {
       await TshirtModel.updateOne({ _id: item.tshirtId, stock: { $gte: item.qty } }, { $inc: { stock: -item.qty } });
@@ -630,13 +633,12 @@ app.post('/api/bills', async (req, res) => {
       customerName: user.name || user.username,
       email: user.email,
       items: billItems,
-      subtotal,
-      tax,
-      deliveryFee: fee,
+      subtotal: total,
+      tax: 0,
+      deliveryFee: 0,
       total,
-      deliveryMethod,
-      location: deliveryLocation,
-      distanceKm,
+      deliveryMethod: 'pickup',
+      distanceKm: 0,
       isPaid: true
     });
 
@@ -649,4 +651,7 @@ app.post('/api/bills', async (req, res) => {
 // _________
 // START SERVER
 // _________
-app.listen(PORT, () => console.log(`FitPulse server running on port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`FitPulse server running on port ${PORT}`);
+  if (RENDER_BACKEND) console.log(`Render backend URL: ${RENDER_BACKEND}`);
+});

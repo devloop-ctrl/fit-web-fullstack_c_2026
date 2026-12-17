@@ -17,7 +17,8 @@ const mockUser = {
   phone: '99001122',
   role: 'Admin',
   country: 'Oman',
-  showLocation: false
+  showLocation: false,
+  location: { lat: 23.588, lng: 58.3829 }
 };
 
 const renderProfile = (userOverrides = {}) => {
@@ -46,31 +47,31 @@ const renderProfile = (userOverrides = {}) => {
 };
 
 describe('Profile component', () => {
-  it('displays read-only email and editable username', () => {
+  it('displays read-only email and shows no-change message when nothing was modified', async () => {
     renderProfile();
     const emailInput = screen.getByLabelText(/email/i);
     expect(emailInput).toBeDisabled();
     expect(emailInput).toHaveValue('alwarith@example.com');
 
-    const usernameInput = screen.getByLabelText(/^username$/i);
-    fireEvent.change(usernameInput, { target: { value: 'alwarith_new' } });
-    expect(usernameInput).toHaveValue('alwarith_new');
-  });
-
-  it('validates matching password confirmation when changing password', async () => {
-    renderProfile();
-    fireEvent.change(screen.getByLabelText(/^new password$/i), { target: { value: 'newpass123' } });
-    fireEvent.change(screen.getByLabelText(/confirm new password/i), { target: { value: 'wrongpass' } });
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-
     await waitFor(() => {
-      expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument();
+      expect(screen.getByText(/no changes detected/i)).toBeInTheDocument();
     });
   });
 
-  it('displays country badge when optional location is enabled', () => {
+  it('keeps new password fields locked until old password is checked', () => {
+    renderProfile();
+    expect(screen.getByLabelText(/old password/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /check/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^new password$/i)).toBeDisabled();
+    expect(screen.getByLabelText(/confirm new password/i)).toBeDisabled();
+    expect(screen.getByRole('button', { name: /update password/i })).toBeDisabled();
+  });
+
+  it('displays country badge and embedded map in Account Overview when location is enabled', () => {
     renderProfile({ showLocation: true, country: 'Oman' });
     expect(screen.getAllByText('Oman').length).toBeGreaterThan(0);
     expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(screen.getByTitle('My location')).toBeInTheDocument();
   });
 });
