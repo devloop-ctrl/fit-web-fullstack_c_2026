@@ -13,7 +13,6 @@ import BillModel from './models/Bills.js';
 import WorkoutModel from './models/Workouts.js';
 import TshirtModel from './models/Tshirts.js';
 import RecordModel from './models/Records.js';
-import ShopModel from './models/Shop.js';
 import AdminInsightModel from './models/AdminInsight.js';
 
 dns.setServers(['8.8.8.8', '8.8.4.4']);
