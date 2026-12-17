@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
-import { FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical } from 'react-icons/fa';
 import { getUsers } from '../../features/UserSlice';
 import { getWorkouts, getRecords } from '../../features/FitnessSlice';
-import { getBills, getTshirts, getShop, setShopLocation } from '../../features/StoreSlice';
-import MapEmbed from '../MapEmbed';
-import { getCurrentLocation } from '../../utils/location';
+import { getBills, getTshirts } from '../../features/StoreSlice';
 
-// Renders the admin overview dashboard with section counts and shop location
+// Renders the admin overview dashboard with section counts
 const AdminDashboard = () => {
   // _________
-  // STATE & REDUX (Collection counts and shop location state)
+  // STATE & REDUX (Collection counts for admin sections)
   // _________
   const dispatch = useDispatch();
   const usersCount = useSelector((state) => state.user.users.length);
@@ -19,14 +17,9 @@ const AdminDashboard = () => {
   const recordsCount = useSelector((state) => state.fitness.records.length);
   const billsCount = useSelector((state) => state.store.bills.length);
   const tshirtsCount = useSelector((state) => state.store.tshirts.length);
-  const { shop, isSaving, isError, message } = useSelector((state) => state.store);
-
-  const [isLocating, setIsLocating] = useState(false);
-  const [locationError, setLocationError] = useState('');
-  const [shopStatus, setShopStatus] = useState('');
 
   // _________
-  // EFFECTS (Load counts for all admin sections and current shop location)
+  // EFFECTS (Load counts for all admin sections on mount)
   // _________
   useEffect(() => {
     dispatch(getBills());
@@ -34,32 +27,10 @@ const AdminDashboard = () => {
     dispatch(getWorkouts());
     dispatch(getTshirts());
     dispatch(getRecords());
-    dispatch(getShop());
   }, [dispatch]);
 
   // _________
-  // HANDLERS (Read admin device GPS and save as shop location)
-  // _________
-  // Reads the admin's GPS coordinates and saves them as the shop location
-  const handleSetShop = async () => {
-    setLocationError('');
-    setShopStatus('');
-    setIsLocating(true);
-    try {
-      const { location, accuracy } = await getCurrentLocation();
-      const result = await dispatch(setShopLocation({ ...location, accuracy }));
-      if (setShopLocation.fulfilled.match(result)) {
-        setShopStatus('Shop location saved.');
-      }
-    } catch (err) {
-      setLocationError(err.message);
-    } finally {
-      setIsLocating(false);
-    }
-  };
-
-  // _________
-  // RENDER (Summary banner + Admin navigation cards + Shop location box)
+  // RENDER (Summary banner + Admin navigation cards)
   // _________
   return (
     <section className="space-y-6">
@@ -145,49 +116,6 @@ const AdminDashboard = () => {
             <p className="text-xs text-slate-500 mt-1">Add and view member body measurement logs.</p>
           </div>
         </Link>
-      </div>
-
-      {/* [SECTION: Shop Location] */}
-      <div className="flat-box p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-100 text-slate-800 rounded-lg flex items-center justify-center text-base">
-              <FaMapMarkerAlt />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-slate-900">Shop Location</h3>
-              <p className="text-xs text-slate-500">Delivery distances and fees are measured from here.</p>
-            </div>
-          </div>
-
-          <p className="text-xs text-slate-700">
-            {shop ? `Set on ${new Date(shop.updatedAt).toLocaleDateString()} (±${shop.accuracy} m)` : 'Not set yet'}
-          </p>
-
-          {(locationError || isError) && (
-            <p className="p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-              {locationError || message}
-            </p>
-          )}
-          {shopStatus && (
-            <p className="p-2 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
-              {shopStatus}
-            </p>
-          )}
-
-          {/* [BUTTON: Set Shop Location] */}
-          {/* Change color: edit Tailwind class */}
-          {/* Disable button: edit disabled={} */}
-          <button
-            onClick={handleSetShop}
-            disabled={isLocating || isSaving}
-            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer disabled:bg-slate-400"
-          >
-            {isLocating ? 'Finding your location...' : 'Set shop location to where I am now'}
-          </button>
-        </div>
-
-        {shop?.location && <MapEmbed location={shop.location} height={200} title="Shop location" />}
       </div>
     </section>
   );
