@@ -15,14 +15,18 @@ import TshirtModel from './models/Tshirts.js';
 import RecordModel from './models/Records.js';
 import AdminInsightModel from './models/AdminInsight.js';
 
-dns.setServers(['8.8.8.8', '8.8.4.4']);
-
 // Server port: reads PORT env
 const PORT = process.env.PORT || 3002;
 // DB connection: reads MONGODB_URI
 const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
 const RENDER_BACKEND = process.env.render_backend || '';
 const RENDER_FRONTEND = process.env.render_frontend || '';
+
+if (process.env.DNS_SERVERS) {
+  dns.setServers(
+    process.env.DNS_SERVERS.split(',').map((s) => s.trim()).filter(Boolean)
+  );
+}
 
 if (!MONGODB_URI) {
   console.error('MONGODB_URI is missing in server/.env');
@@ -34,8 +38,13 @@ if (!MONGODB_URI) {
 }
 
 // Allow frontend URL: edit CORS
-const allowedOrigins = ['http://localhost:5173', 'http://localhost:5174'];
-if (RENDER_FRONTEND) allowedOrigins.push(RENDER_FRONTEND);
+const normalizeOrigin = (url = '') => url.trim().replace(/\/+$/, '');
+const envOrigins = [process.env.CLIENT_URL, process.env.FRONTEND_URL, RENDER_FRONTEND]
+  .filter(Boolean)
+  .flatMap((val) => val.split(','))
+  .map(normalizeOrigin)
+  .filter(Boolean);
+const allowedOrigins = Array.from(new Set(['http://localhost:5173', 'http://localhost:5174', ...envOrigins]));
 
 const app = express();
 app.use(cors({ origin: allowedOrigins }));
@@ -74,6 +83,13 @@ const sendError = (res, err) => {
     }
     return res.status(400).json({ message: `Duplicate value error (${dupFields.join(', ') || 'key'}).` });
   }
+  if (err.name === 'ValidationError') {
+    const firstMsg = Object.values(err.errors || {})[0]?.message || err.message;
+    return res.status(400).json({ message: firstMsg });
+  }
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: `Invalid ${err.path || 'ID'} format.` });
+  }
   res.status(500).json({ message: err.message });
 };
 
@@ -82,42 +98,47 @@ const sendError = (res, err) => {
 // _________
 
 // [ROUTE: POST /api/auth/login] Verify user credentials by email only
+
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const email = (req.body.email || '').trim();
-    const password = req.body.password || '';
+    // 1. find the user
+    const user = await UserModel.findOne({ email: (req.body.email || '').trim() });
 
-    const user = await UserModel.findOne({ email: exactText(email) });
-    if (!user) return res.status(401).json({ message: 'Incorrect email or password.' });
+    // 2. check the password
+    if (!user || !(await bcrypt.compare(req.body.password || '', user.password))) {
+      return res.status(401).json({ message: 'Incorrect email or password.' });
+    }
 
-    // Check password: bcrypt.compare
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ message: 'Incorrect email or password.' });
-
-    res.json({ user: publicUser(user), message: 'success' });
+    // 3. hide password and send the data
+    user.password = undefined;
+    res.json({ user, message: 'success' });
   } catch (err) {
-    sendError(res, err);
+    // 4. handle errors
+    res.status(500).json({ message: err.message });
   }
 });
 
 // [ROUTE: POST /api/auth/register] Create a new Member account with unique id
+
 app.post('/api/auth/register', async (req, res) => {
   try {
+    // 1. get and trim input
     const username = (req.body.username || '').trim();
     const email = (req.body.email || '').trim();
     const phone = (req.body.phone || '').trim();
-    const password = req.body.password || '';
+    const password = String(req.body.password || '');
 
-    const exists = await UserModel.findOne({
-      $or: [{ username: exactText(username) }, { email: exactText(email) }]
-    });
-    if (exists) return res.status(400).json({ message: 'This account or email is already registered.' });
+    if (!password.trim() || password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+    }
 
-    // Generate unique id: prevents E11000 dup key { id: null }
+    // 2. check if username or email already exists
+    if (await UserModel.findOne({ $or: [{ username }, { email }] })) {
+      return res.status(400).json({ message: 'This account or email is already registered.' });
+    }
+
+    // 3. create user with hashed password and unique id
     const id = 'U-' + Date.now();
-    // Hash password: 10 salt rounds
-    const hashedPassword = await bcrypt.hash(password, 10);
-    // Default role: edit role here
     const user = await UserModel.create({
       id,
       userId: id,
@@ -127,11 +148,14 @@ app.post('/api/auth/register', async (req, res) => {
       email,
       phone,
       role: 'Member',
-      password: hashedPassword
+      password: await bcrypt.hash(password, 10)
     });
 
-    res.json({ user: publicUser(user), message: 'Registration successful. Please log in.' });
+    // 4. hide password and send the data
+    user.password = undefined;
+    res.json({ user, message: 'Registration successful. Please log in.' });
   } catch (err) {
+    // 5. handle errors
     sendError(res, err);
   }
 });
@@ -139,36 +163,46 @@ app.post('/api/auth/register', async (req, res) => {
 // [ROUTE: POST /api/auth/verify-password] Verify old password before unlocking password renewal
 app.post('/api/auth/verify-password', async (req, res) => {
   try {
-    const { userId, oldPassword } = req.body;
-    const user = await UserModel.findById(userId);
+    // 1. find the user
+    const user = await UserModel.findById(req.body.userId);
     if (!user) return res.json({ valid: false, message: 'User not found' });
 
-    // Check old password: bcrypt.compare
-    const isMatch = await bcrypt.compare(oldPassword || '', user.password);
-    if (!isMatch) return res.json({ valid: false, message: 'Old password is incorrect' });
+    // 2. check the old password
+    if (!(await bcrypt.compare(req.body.oldPassword || '', user.password))) {
+      return res.json({ valid: false, message: 'Old password is incorrect' });
+    }
 
+    // 3. send the result
     res.json({ valid: true, message: 'Old password verified' });
   } catch (err) {
-    sendError(res, err);
+    // 4. handle errors
+    res.status(500).json({ message: err.message });
   }
 });
 
 // [ROUTE: POST /api/auth/change-password] Update password with current password check
+
+
 app.post('/api/auth/change-password', async (req, res) => {
   try {
-    const { userId, currentPassword, newPassword } = req.body;
-    const user = await UserModel.findById(userId);
+    // 1. find the user
+    const user = await UserModel.findById(req.body.userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const isMatch = await bcrypt.compare(currentPassword || '', user.password);
-    if (!isMatch) return res.status(401).json({ message: 'Current password is incorrect' });
+    // 2. check the current password
+    if (!(await bcrypt.compare(req.body.currentPassword || '', user.password))) {
+      return res.status(401).json({ message: 'Current password is incorrect' });
+    }
 
-    user.password = await bcrypt.hash(newPassword, 10);
+    // 3. hash and save the new password
+    user.password = await bcrypt.hash(req.body.newPassword, 10);
     await user.save();
 
+    // 4. send the result
     res.json({ message: 'Password updated successfully' });
   } catch (err) {
-    sendError(res, err);
+    // 5. handle errors
+    res.status(500).json({ message: err.message });
   }
 });
 
@@ -177,55 +211,70 @@ app.post('/api/auth/change-password', async (req, res) => {
 // _________
 
 // [ROUTE: PUT /api/profile/:id] Save profile changes
+
+
 app.put('/api/profile/:id', async (req, res) => {
   try {
+    // 1. find the user
     const user = await UserModel.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const { username, name, phone, picture, country, showLocation, location, selectedWorkouts, password } = req.body;
-
-    if (username && username.trim().toLowerCase() !== user.username.toLowerCase()) {
-      const taken = await UserModel.findOne({ _id: { $ne: user._id }, username: exactText(username.trim()) });
-      if (taken) return res.status(400).json({ message: 'Username is already taken' });
-      user.username = username.trim();
+    // 2. check if new username is taken
+    const username = req.body.username?.trim();
+    if (username && username.toLowerCase() !== user.username.toLowerCase()) {
+      if (await UserModel.findOne({ _id: { $ne: user._id }, username })) {
+        return res.status(400).json({ message: 'Username is already taken' });
+      }
+      user.username = username;
     }
 
-    if (name !== undefined) {
-      user.name = name;
-      user.fullName = name;
+    // 3. update profile fields
+    if (req.body.name !== undefined) {
+      user.name = req.body.name;
+      user.fullName = req.body.name;
     }
-    if (phone !== undefined) user.phone = phone;
-    if (picture !== undefined) user.picture = picture;
-    if (country !== undefined) user.country = country;
-    if (showLocation !== undefined) user.showLocation = Boolean(showLocation);
-    if (location !== undefined) {
-      user.location = location && typeof location.lat === 'number' && typeof location.lng === 'number'
-        ? { lat: location.lat, lng: location.lng }
-        : undefined;
+    if (req.body.phone !== undefined) user.phone = req.body.phone;
+    if (req.body.picture !== undefined) user.picture = req.body.picture;
+    if (req.body.country !== undefined) user.country = req.body.country;
+    if (req.body.showLocation !== undefined) user.showLocation = Boolean(req.body.showLocation);
+    if (req.body.location !== undefined) {
+      const { lat, lng } = req.body.location || {};
+      user.location = typeof lat === 'number' && typeof lng === 'number' ? { lat, lng } : undefined;
     }
-    if (Array.isArray(selectedWorkouts)) user.selectedWorkouts = selectedWorkouts;
-    if (password && password.trim().length > 0) user.password = await bcrypt.hash(password, 10);
+    if (Array.isArray(req.body.selectedWorkouts)) user.selectedWorkouts = req.body.selectedWorkouts;
 
+    // 4. hash new password if provided
+    if (req.body.password?.trim()) {
+      user.password = await bcrypt.hash(req.body.password, 10);
+    }
+
+    // 5. save, hide password, and send the data
     await user.save();
-    res.json({ user: publicUser(user), message: 'Profile updated' });
+    user.password = undefined;
+    res.json({ user, message: 'Profile updated' });
   } catch (err) {
+    // 6. handle errors
     sendError(res, err);
   }
 });
+
 
 // _________
 // USERS ROUTE (Admin Read-Only: view all users without passwords)
 // _________
 
 // [ROUTE: GET /api/users] List all registered users
+
 app.get('/api/users', async (req, res) => {
   try {
-    // Show all users: remove filter
-    // Hide password: keep -password
+    // 1. get all users without password and sort by newest
     const users = await UserModel.find().select('-password -__v').sort({ createdAt: -1 });
+
+    // 2. send the data
     res.json(users);
   } catch (err) {
-    sendError(res, err);
+    // 3. handle errors
+    res.status(500).json({ message: err.message });
   }
 });
 
@@ -234,49 +283,83 @@ app.get('/api/users', async (req, res) => {
 // _________
 
 // [ROUTE: GET /api/workouts] Fetch all workouts
+
 app.get('/api/workouts', async (req, res) => {
   try {
+    // 1. get all workouts sorted by newest
     const workouts = await WorkoutModel.find().sort({ createdAt: -1 });
+
+    // 2. send the data
     res.json(workouts);
   } catch (err) {
-    sendError(res, err);
+    // 3. handle errors
+    res.status(500).json({ message: err.message });
   }
 });
 
-// [ROUTE: POST /api/workouts] Create a new workout
 app.post('/api/workouts', async (req, res) => {
   try {
-    const { title, category, difficulty, durationMins, exercises, needsEquipment } = req.body;
-    const workout = await WorkoutModel.create({ title, category, difficulty, durationMins, exercises, needsEquipment });
+    // 1. create the workout
+    const workout = await WorkoutModel.create({
+      title: req.body.title,
+      category: req.body.category,
+      difficulty: req.body.difficulty,
+      durationMins: req.body.durationMins,
+      exercises: req.body.exercises,
+      needsEquipment: req.body.needsEquipment
+    });
+
+    // 2. send the data
     res.json({ workout, message: 'Workout added' });
   } catch (err) {
+    // 3. handle errors
     sendError(res, err);
   }
 });
 
 // [ROUTE: PUT /api/workouts/:id] Update an existing workout
+
+
+
 app.put('/api/workouts/:id', async (req, res) => {
   try {
-    const { title, category, difficulty, durationMins, exercises, needsEquipment } = req.body;
+    // 1. find and update the workout
     const workout = await WorkoutModel.findByIdAndUpdate(
       req.params.id,
-      { title, category, difficulty, durationMins, exercises, needsEquipment },
-      { returnDocument: 'after' }
+      {
+        title: req.body.title,
+        category: req.body.category,
+        difficulty: req.body.difficulty,
+        durationMins: req.body.durationMins,
+        exercises: req.body.exercises,
+        needsEquipment: req.body.needsEquipment
+      },
+      { new: true, runValidators: true }
     );
     if (!workout) return res.status(404).json({ message: 'Workout not found' });
+
+    // 2. send the data
     res.json({ workout, message: 'Workout updated' });
   } catch (err) {
+    // 3. handle errors
     sendError(res, err);
   }
 });
 
+
+
 // [ROUTE: DELETE /api/workouts/:id] Delete a workout
+
 app.delete('/api/workouts/:id', async (req, res) => {
   try {
+    // 1. find and delete the workout
     const workout = await WorkoutModel.findByIdAndDelete(req.params.id);
     if (!workout) return res.status(404).json({ message: 'Workout not found' });
+
+    // 2. send the result
     res.json({ message: 'Workout deleted' });
   } catch (err) {
+    // 3. handle errors
     sendError(res, err);
   }
 });
@@ -288,11 +371,12 @@ app.delete('/api/workouts/:id', async (req, res) => {
 // [ROUTE: GET /api/records] Fetch all records or filter by ?userId=
 app.get('/api/records', async (req, res) => {
   try {
-    // Invalid ID guard: returns 400
+    // 1. check if userId is valid
     if (req.query.userId && !mongoose.Types.ObjectId.isValid(req.query.userId)) {
       return res.status(400).json({ message: 'Invalid userId' });
     }
 
+    // 2. build filter and get records with user data
     const match = req.query.userId ? { userId: new mongoose.Types.ObjectId(req.query.userId) } : {};
     const records = await RecordModel.aggregate([
       { $match: match },
@@ -302,81 +386,108 @@ app.get('/api/records', async (req, res) => {
       { $project: { 'user.password': 0, 'user.__v': 0, __v: 0 } }
     ]);
 
+    // 3. send the data
     res.json(records);
   } catch (err) {
-    sendError(res, err);
+    // 4. handle errors
+    res.status(500).json({ message: err.message });
   }
 });
 
 // [ROUTE: POST /api/records] Calculate BMI/calories/steps and save record
+
+
 app.post('/api/records', async (req, res) => {
   try {
-    const { userId, date, height, weight, age, gender, goal = 'maintain', activity = 'moderate', fatLossFocus = false } = req.body;
-    const user = await UserModel.findById(userId).select('-password -__v');
+    // 1. find the user
+    const user = await UserModel.findById(req.body.userId).select('-password -__v');
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const h = Number(height);
-    const w = Number(weight);
-    const a = Number(age);
+    // 2. validate and calculate bmi, calories, and steps
+    const h = Number(req.body.height);
+    const w = Number(req.body.weight);
+    const a = Number(req.body.age);
+    if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(w) || w <= 0 || !Number.isFinite(a) || a <= 0) {
+      return res.status(400).json({ message: 'Height, weight, and age must be positive numbers.' });
+    }
+    const goal = req.body.goal || 'maintain';
+    const activity = req.body.activity || 'moderate';
+    const fatLossFocus = Boolean(req.body.fatLossFocus);
 
-    // Recalculate BMI: edit formula here
     const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
-    // Recalculate calories: edit formula here
-    const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
-    const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
-    const calories = Math.round(bmr * 1.4) + goalAdjustment;
-    // Recalculate steps: edit targets here
-    const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
-    const steps = baseSteps + (fatLossFocus ? 2000 : 0);
+    const bmr = 10 * w + 6.25 * h - 5 * a + (req.body.gender === 'male' ? 5 : -161);
+    const calories = Math.round(bmr * 1.4) + (goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0);
+    const steps = (activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000) + (fatLossFocus ? 2000 : 0);
 
+    // 3. save the record
     const record = await RecordModel.create({
-      userId,
-      date: date || Date.now(),
+      userId: req.body.userId,
+      date: req.body.date || Date.now(),
       height: h,
       weight: w,
       age: a,
-      gender,
+      gender: req.body.gender,
       goal,
       activity,
-      fatLossFocus: Boolean(fatLossFocus),
+      fatLossFocus,
       bmi,
       calories,
       steps
     });
 
+    // 4. send the data
     res.json({ record: { ...record.toObject(), user }, message: 'Record saved' });
   } catch (err) {
+    // 5. handle errors
     sendError(res, err);
   }
 });
 
+
 // [ROUTE: PUT /api/records/:id] Recalculate and update an existing record
+
 app.put('/api/records/:id', async (req, res) => {
   try {
-    const { date, height, weight, age, gender, goal = 'maintain', activity = 'moderate', fatLossFocus = false } = req.body;
-    const h = Number(height);
-    const w = Number(weight);
-    const a = Number(age);
+    // 1. validate and calculate bmi, calories, and steps
+    const h = Number(req.body.height);
+    const w = Number(req.body.weight);
+    const a = Number(req.body.age);
+    if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(w) || w <= 0 || !Number.isFinite(a) || a <= 0) {
+      return res.status(400).json({ message: 'Height, weight, and age must be positive numbers.' });
+    }
+    const goal = req.body.goal || 'maintain';
+    const activity = req.body.activity || 'moderate';
+    const fatLossFocus = Boolean(req.body.fatLossFocus);
 
-    // Recalculate BMI: edit formula here
     const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
-    // Recalculate calories: edit formula here
-    const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
-    const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
-    const calories = Math.round(bmr * 1.4) + goalAdjustment;
-    // Recalculate steps: edit targets here
-    const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
-    const steps = baseSteps + (fatLossFocus ? 2000 : 0);
+    const bmr = 10 * w + 6.25 * h - 5 * a + (req.body.gender === 'male' ? 5 : -161);
+    const calories = Math.round(bmr * 1.4) + (goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0);
+    const steps = (activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000) + (fatLossFocus ? 2000 : 0);
 
+    // 2. find and update the record
     const record = await RecordModel.findByIdAndUpdate(
       req.params.id,
-      { date, height: h, weight: w, age: a, gender, goal, activity, fatLossFocus: Boolean(fatLossFocus), bmi, calories, steps },
-      { returnDocument: 'after' }
+      {
+        date: req.body.date,
+        height: h,
+        weight: w,
+        age: a,
+        gender: req.body.gender,
+        goal,
+        activity,
+        fatLossFocus,
+        bmi,
+        calories,
+        steps
+      },
+      { new: true, runValidators: true }
     );
     if (!record) return res.status(404).json({ message: 'Record not found' });
 
+    // 3. send the data
     res.json({ record, message: 'Record updated' });
   } catch (err) {
+    // 4. handle errors
     sendError(res, err);
   }
 });
@@ -393,53 +504,42 @@ app.delete('/api/records/:id', async (req, res) => {
 });
 
 // _________
-// SHOP ROUTES (Read & set shop location coordinates)
-// _________
-
-// [ROUTE: GET /api/shop] Get current shop location
-app.get('/api/shop', async (req, res) => {
-  try {
-    const shop = await ShopModel.findOne();
-    res.json(shop || null);
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-// [ROUTE: PUT /api/shop] Save shop coordinates
-app.put('/api/shop', async (req, res) => {
-  try {
-    const { lat, lng, accuracy } = req.body;
-    const shop = (await ShopModel.findOne()) || new ShopModel();
-    shop.set({ location: { lat, lng }, accuracy: accuracy ?? 0 });
-    await shop.save();
-    res.json({ shop, message: 'Shop location saved' });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-// _________
-// TSHIRTS ROUTES (Full CRUD for store inventory)
+// TSHIRTS ROUTES
 // _________
 
 // [ROUTE: GET /api/tshirts] Fetch all t-shirts
 app.get('/api/tshirts', async (req, res) => {
   try {
+    // 1. get all t-shirts
     const tshirts = await TshirtModel.find().sort({ createdAt: -1 });
+
+    // 2. send the data
     res.json(tshirts);
   } catch (err) {
-    sendError(res, err);
+    // 3. handle error
+    res.status(500).json({ message: err.message });
   }
 });
 
 // [ROUTE: POST /api/tshirts] Add a new t-shirt
 app.post('/api/tshirts', async (req, res) => {
   try {
-    const { title, price, stock, color, image, desc, isAvailable, releaseDate } = req.body;
-    const tshirt = await TshirtModel.create({ title, price, stock, color, image, desc, isAvailable, releaseDate });
+    // 1. save the t-shirt
+    const tshirt = await TshirtModel.create({
+      title: req.body.title,
+      price: req.body.price,
+      stock: req.body.stock,
+      color: req.body.color,
+      image: req.body.image,
+      desc: req.body.desc,
+      isAvailable: req.body.isAvailable,
+      releaseDate: req.body.releaseDate
+    });
+
+    // 2. send the data
     res.json({ tshirt, message: 'T-shirt added' });
   } catch (err) {
+    // 3. handle error
     sendError(res, err);
   }
 });
@@ -447,15 +547,27 @@ app.post('/api/tshirts', async (req, res) => {
 // [ROUTE: PUT /api/tshirts/:id] Update an existing t-shirt
 app.put('/api/tshirts/:id', async (req, res) => {
   try {
-    const { title, price, stock, color, image, desc, isAvailable, releaseDate } = req.body;
+    // 1. update the t-shirt
     const tshirt = await TshirtModel.findByIdAndUpdate(
       req.params.id,
-      { title, price, stock, color, image, desc, isAvailable, releaseDate },
-      { returnDocument: 'after' }
+      {
+        title: req.body.title,
+        price: req.body.price,
+        stock: req.body.stock,
+        color: req.body.color,
+        image: req.body.image,
+        desc: req.body.desc,
+        isAvailable: req.body.isAvailable,
+        releaseDate: req.body.releaseDate
+      },
+      { new: true, runValidators: true }
     );
     if (!tshirt) return res.status(404).json({ message: 'T-shirt not found' });
+
+    // 2. send the data
     res.json({ tshirt, message: 'T-shirt updated' });
   } catch (err) {
+    // 3. handle error
     sendError(res, err);
   }
 });
@@ -463,26 +575,31 @@ app.put('/api/tshirts/:id', async (req, res) => {
 // [ROUTE: DELETE /api/tshirts/:id] Delete a t-shirt
 app.delete('/api/tshirts/:id', async (req, res) => {
   try {
+    // 1. delete the t-shirt
     const tshirt = await TshirtModel.findByIdAndDelete(req.params.id);
     if (!tshirt) return res.status(404).json({ message: 'T-shirt not found' });
+
+    // 2. send the data
     res.json({ message: 'T-shirt deleted' });
   } catch (err) {
+    // 3. handle error
     sendError(res, err);
   }
 });
 
 // _________
-// BILLS ROUTES (Read-Only for Admin; Create on member checkout with server totals)
+// BILLS ROUTES
 // _________
 
 // [ROUTE: GET /api/bills] Fetch all bills or filter by ?userId=
 app.get('/api/bills', async (req, res) => {
   try {
-    // Invalid ID guard: returns 400
+    // 1. check the userId
     if (req.query.userId && !mongoose.Types.ObjectId.isValid(req.query.userId)) {
       return res.status(400).json({ message: 'Invalid userId' });
     }
 
+    // 2. get bills with user data
     const match = req.query.userId ? { userId: new mongoose.Types.ObjectId(req.query.userId) } : {};
     const bills = await BillModel.aggregate([
       { $match: match },
@@ -492,39 +609,49 @@ app.get('/api/bills', async (req, res) => {
       { $project: { 'user.password': 0, 'user.__v': 0, __v: 0 } }
     ]);
 
+    // 3. send the data
     res.json(bills);
   } catch (err) {
-    sendError(res, err);
+    // 4. handle error
+    res.status(500).json({ message: err.message });
   }
 });
 
-// [ROUTE: POST /api/bills] Checkout: verify stock, calculate total (no tax, no delivery), create bill
+// [ROUTE: POST /api/bills] Create a new bill
 app.post('/api/bills', async (req, res) => {
   try {
-    const { userId, items } = req.body;
-    const user = await UserModel.findById(userId);
+    // 1. find the user
+    const user = await UserModel.findById(req.body.userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
+    // 2. validate quantities, check stock, and build items
+    const items = Array.isArray(req.body.items) ? req.body.items : [];
+    if (items.length === 0) {
+      return res.status(400).json({ message: 'Order must include at least one item.' });
+    }
     const billItems = [];
-    for (const { tshirtId, qty } of items || []) {
+    for (const { tshirtId, qty } of items) {
+      const parsedQty = Number(qty);
+      if (!Number.isInteger(parsedQty) || parsedQty <= 0) {
+        return res.status(400).json({ message: 'Item quantity must be a positive whole number.' });
+      }
       const shirt = await TshirtModel.findById(tshirtId);
       if (!shirt || !shirt.isAvailable) {
         return res.status(400).json({ message: 'One of the t-shirts is no longer available' });
       }
-      if (shirt.stock < qty) {
+      if (shirt.stock < parsedQty) {
         return res.status(400).json({ message: `Only ${shirt.stock} left of ${shirt.title}` });
       }
-      billItems.push({ tshirtId: shirt._id, title: shirt.title, price: shirt.price, qty });
+      billItems.push({ tshirtId: shirt._id, title: shirt.title, price: shirt.price, qty: parsedQty });
     }
 
-    // Recalculate bill total: edit here
+    // 3. calculate total and reduce stock
     const total = Number(billItems.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
-
-    // Reduce stock: decrements by qty
     for (const item of billItems) {
       await TshirtModel.updateOne({ _id: item.tshirtId, stock: { $gte: item.qty } }, { $inc: { stock: -item.qty } });
     }
 
+    // 4. save and send the data
     const bill = await BillModel.create({
       userId: user._id,
       customerName: user.name || user.username,
@@ -538,9 +665,9 @@ app.post('/api/bills', async (req, res) => {
       distanceKm: 0,
       isPaid: true
     });
-
     res.json({ bill, message: 'Order completed' });
   } catch (err) {
+    // 5. handle error
     sendError(res, err);
   }
 });
@@ -549,26 +676,28 @@ app.post('/api/bills', async (req, res) => {
 // ADMIN INSIGHTS
 // _________
 
-// [ROUTE: GET /api/admin/insights] Fetch all saved weekly summaries
+// [ROUTE: GET /api/admin/insights] Fetch all saved insights
 app.get('/api/admin/insights', async (req, res) => {
   try {
+    // 1. get all insights
     const insights = await AdminInsightModel.find().sort({ generatedAt: -1 });
+
+    // 2. send the data
     res.json(insights);
   } catch (err) {
-    sendError(res, err);
+    // 3. handle error
+    res.status(500).json({ message: err.message });
   }
 });
 
-// [ROUTE: POST /api/admin/insights] Generate live snapshot from bills and users
+// [ROUTE: POST /api/admin/insights] Generate live snapshot
 app.post('/api/admin/insights', async (req, res) => {
   try {
-    const { generatedBy = 'Admin', periodLabel } = req.body || {};
-
-    // Count totals: bills and users
+    // 1. count bills and users
     const totalBills = await BillModel.countDocuments();
     const totalUsers = await UserModel.countDocuments();
 
-    // Group countries: empty becomes Unknown
+    // 2. group users by country
     const countryGroups = await UserModel.aggregate([
       {
         $project: {
@@ -585,20 +714,18 @@ app.post('/api/admin/insights', async (req, res) => {
       { $sort: { count: -1, _id: 1 } }
     ]);
 
-    const countries = countryGroups.map((g) => ({ country: g._id, count: g.count }));
-    const label = (periodLabel || '').trim() || `Insight Summary (${new Date().toLocaleDateString()})`;
-
+    // 3. save and send the data
     const insight = await AdminInsightModel.create({
       totalBills,
       totalUsers,
-      countries,
-      periodLabel: label,
-      generatedBy,
+      countries: countryGroups.map((g) => ({ country: g._id, count: g.count })),
+      periodLabel: (req.body?.periodLabel || '').trim() || `Insight Summary (${new Date().toLocaleDateString()})`,
+      generatedBy: req.body?.generatedBy || 'Admin',
       generatedAt: new Date()
     });
-
     res.json({ insight, message: 'Insight created' });
   } catch (err) {
+    // 4. handle error
     sendError(res, err);
   }
 });
@@ -607,6 +734,7 @@ app.post('/api/admin/insights', async (req, res) => {
 // START SERVER
 // _________
 app.listen(PORT, () => {
+  // 1. start server
   console.log(`FitPulse server running on port ${PORT}`);
   if (RENDER_BACKEND) console.log(`Render backend URL: ${RENDER_BACKEND}`);
 });
