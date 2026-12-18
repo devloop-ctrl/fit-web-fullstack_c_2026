@@ -9,7 +9,6 @@ import { ProfileValidation } from '../validations/ProfileValidation';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
 import Avatar from './Avatar';
 import MapEmbed from './MapEmbed';
-import InlineError from './ErrorMessage';
 import { getCurrentLocation, detectCountry } from '../utils/location';
 
 // Renders the user profile, optional map, password renewal, bills, and workouts
@@ -303,7 +302,9 @@ const Profile = () => {
               </label>
 
               {locating && <p className="text-slate-500">Detecting your location...</p>}
-              {locationError && <InlineError message={locationError} />}
+              {locationError && (
+            <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{locationError}</div>
+          )}
 
               {showLocation && (
                 <div className="space-y-2">
@@ -350,7 +351,9 @@ const Profile = () => {
               onSubmit={handleProfileSubmit}
             >
               <Form noValidate className="p-4 space-y-3">
-                {isError && <InlineError message={message} />}
+                {isError && message && (
+          <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+        )}
                 {noChangeMessage && (
                   <p className="p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
                     {noChangeMessage}
@@ -431,7 +434,9 @@ const Profile = () => {
             >
               {({ values, handleChange }) => (
                 <Form noValidate className="p-4 space-y-3">
-                  {passwordError && <InlineError message={passwordError} />}
+                  {passwordError && (
+          <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{passwordError}</div>
+        )}
                   {passwordSuccess && (
                     <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
                       {passwordSuccess}

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { updateCartQty, removeFromCart, createBill, getTshirts } from '../features/StoreSlice';
-import InlineError from './ErrorMessage';
 
 // Renders the shopping cart items, total, and checkout button
 const Cart = () => {
@@ -53,7 +52,9 @@ const Cart = () => {
         </Link>
       </div>
 
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
       {orderMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{orderMessage}</p>
       )}

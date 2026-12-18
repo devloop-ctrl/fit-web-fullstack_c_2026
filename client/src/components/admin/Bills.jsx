@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { getBills } from '../../features/StoreSlice';
-import InlineError from '../ErrorMessage';
 
 // Renders the admin read-only table of all customer invoices
 const AdminBills = () => {
@@ -43,7 +42,9 @@ const AdminBills = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
 
       {/* [SEARCH: Active Filter Banner] */}
       {query && (

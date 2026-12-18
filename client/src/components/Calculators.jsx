@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
-import InlineError from './ErrorMessage';
 
 // Renders live BMI, calorie, and step calculators plus measurement history
 const Calculators = () => {
@@ -195,7 +194,9 @@ const Calculators = () => {
         </div>
       </div>
 
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}

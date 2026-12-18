@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getTshirts, addTshirt, updateTshirt, deleteTshirt, resetStoreStatus } from '../../features/StoreSlice';
-import InlineError from '../ErrorMessage';
 
 // Renders the admin t-shirt inventory CRUD management page
 const AdminTshirts = () => {
@@ -100,7 +99,9 @@ const AdminTshirts = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}

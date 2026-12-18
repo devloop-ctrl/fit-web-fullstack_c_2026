@@ -68,7 +68,11 @@ const publicUser = (user) => ({
 // Sends simple error JSON responses
 const sendError = (res, err) => {
   if (err.code === 11000) {
-    return res.status(400).json({ message: 'This account or email is already registered.' });
+    const dupFields = Object.keys(err.keyPattern || {});
+    if (dupFields.includes('email') || dupFields.includes('username')) {
+      return res.status(400).json({ message: 'This account or email is already registered.' });
+    }
+    return res.status(400).json({ message: `Duplicate value error (${dupFields.join(', ') || 'key'}).` });
   }
   res.status(500).json({ message: err.message });
 };

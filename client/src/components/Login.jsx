@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { login, resetStatus } from '../features/UserSlice';
 import { LoginValidation } from '../validations/LoginValidation';
-import InlineError from './ErrorMessage';
 
 // Renders the login page (email only) and handles role-based redirect after sign in
 const Login = () => {
@@ -61,7 +60,9 @@ const Login = () => {
             </p>
           )}
 
-          {isError && <InlineError message={message} />}
+          {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
 
           <div>
             <label htmlFor="email" className="block text-xs font-medium text-slate-700 mb-1">

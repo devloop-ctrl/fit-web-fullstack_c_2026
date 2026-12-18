@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
-import InlineError from './ErrorMessage';
 
 // Renders the t-shirt catalog with keyword search and add-to-cart actions
 const Store = () => {
@@ -75,7 +74,9 @@ const Store = () => {
         </div>
       )}
 
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
       {addedMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{addedMessage}</p>
       )}

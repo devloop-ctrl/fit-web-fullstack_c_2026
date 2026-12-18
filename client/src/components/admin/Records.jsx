@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord, resetFitnessStatus } from '../../features/FitnessSlice';
 import { getUsers } from '../../features/UserSlice';
-import InlineError from '../ErrorMessage';
 
 // Renders the admin measurement records list and inline add-record form
 const AdminRecords = () => {
@@ -90,7 +89,9 @@ const AdminRecords = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}

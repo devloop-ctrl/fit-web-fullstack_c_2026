@@ -3,7 +3,6 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { getWorkouts, setWorkoutCategory } from '../features/FitnessSlice';
 import { updateProfile } from '../features/UserSlice';
-import InlineError from './ErrorMessage';
 
 // Renders workout routines with category and keyword filtering
 const Workouts = () => {
@@ -115,7 +114,9 @@ const Workouts = () => {
         </div>
       )}
 
-      {isError && <InlineError message={message} />}
+      {isError && message && (
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+      )}
       {selectedTitle && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
           Selected workout plan: <b>{selectedTitle}</b>
