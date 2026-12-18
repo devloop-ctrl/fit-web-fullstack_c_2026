@@ -1,0 +1,52 @@
+=== FitPulse (fit-web-fullstack_c_2026) - Portable Automated Test Commands ===
+Works on ANY laptop/PC (Windows PowerShell, CMD, macOS, or Linux).
+Open your terminal inside the project root folder (fit-web-fullstack_c_2026) — no hardcoded paths needed.
+
+====================================================================
+1. QUICK START: RUN ALL AUTOMATED UNIT TESTS (ONE-SHOT)
+====================================================================
+cd client
+npm run test:run
+
+====================================================================
+2. RUN AUTOMATED TESTS IN WATCH MODE (LIVE RE-RUN ON SAVE)
+====================================================================
+cd client
+npm test
+
+====================================================================
+3. RUN INDIVIDUAL TEST FILES (from client/ folder)
+====================================================================
+npx vitest run src/components/__test__/Login.test.jsx
+npx vitest run src/components/__test__/Registration.test.jsx
+npx vitest run src/components/__test__/Profile.test.jsx
+npx vitest run src/components/__test__/Calculators.test.jsx
+
+====================================================================
+4. FULL AUTOMATED VERIFICATION SUITE (TESTS + LINT + BUILD + SERVER CHECK)
+====================================================================
+=== Step 1: Go to client folder ===
+cd client
+
+=== Step 2: Run all Vitest unit tests (16 tests across 4 files) ===
+npm run test:run
+
+=== Step 3: Run ESLint code check ===
+npm run lint
+
+=== Step 4: Run Vite production build check ===
+npm run build
+
+=== Step 5: Check server syntax ===
+cd ../server
+node --check index.js
+cd ..
+
+====================================================================
+5. ONE-LINE FULL AUTO-TEST COMMAND (run from project root)
+====================================================================
+--- Windows PowerShell ---
+cd client; npm run test:run; npm run lint; npm run build; cd ../server; node --check index.js; cd ..
+
+--- Windows CMD / Git Bash / macOS / Linux ---
+cd client && npm run test:run && npm run lint && npm run build && cd ../server && node --check index.js && cd ..

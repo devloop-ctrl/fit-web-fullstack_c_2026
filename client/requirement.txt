@@ -1,0 +1,93 @@
+=== FitPulse (fit-web-fullstack_c_2026) - Portable Requirements & Setup ===
+Works on ANY laptop/PC (Windows PowerShell, CMD, macOS, or Linux).
+Open your terminal inside the project root folder (fit-web-fullstack_c_2026) and run each step in order.
+
+====================================================================
+PART 1: ALL REQUIRED LIBRARIES (FOR REFERENCE)
+====================================================================
+
+--- Client Dependencies (client/package.json) ---
+@reduxjs/toolkit@^2.13.0
+axios@^1.21.0
+formik@^2.4.9
+react@^19.2.8
+react-dom@^19.2.8
+react-icons@^5.7.0
+react-redux@^9.3.1
+react-router-dom@^7.18.5
+yup@^1.7.1
+
+--- Client Dev & Testing Dependencies (client/package.json) ---
+@eslint/js@^10.0.1
+@tailwindcss/vite@^4.3.5
+@testing-library/jest-dom@^8.0.0
+@testing-library/react@^16.3.3
+@testing-library/user-event@^14.6.15
+@types/react@^19.2.18
+@types/react-dom@^19.2.7
+@vitejs/plugin-react@^6.1.1
+eslint@^10.10.0
+eslint-plugin-react-hooks@^7.1.1
+eslint-plugin-react-refresh@^0.5.6
+globals@^17.12.0
+jsdom@^29.1.1
+tailwindcss@^4.3.5
+vite@^8.3.0
+vitest@^5.1.2
+
+--- Server Dependencies (server/package.json) ---
+bcrypt@^6.0.0
+cors@^2.8.6
+dotenv@^18.0.8
+express@^5.3.0
+mongoose@^9.11.2
+nodemon@^3.1.14
+
+====================================================================
+PART 2: STEP-BY-STEP TERMINAL COMMANDS (IN ORDER - ANY PC/LAPTOP)
+====================================================================
+
+=== Step 1: Verify Node.js (v18+ or v22 recommended) and npm ===
+node -v
+npm -v
+
+=== Step 2: Open terminal in the project root folder ===
+--- (If cloning fresh on a new laptop, run: git clone <your-repo-url> && cd fit-web-fullstack_c_2026) ---
+
+=== Step 3: Install all Server libraries ===
+cd server
+npm install
+
+=== (Optional) Manual install command for Server libraries ===
+npm install bcrypt cors dotenv express mongoose nodemon
+
+=== Step 4: Return to project root and install all Client libraries ===
+cd ..
+cd client
+npm install
+
+=== (Optional) Manual install commands for Client libraries ===
+npm install @reduxjs/toolkit axios formik react react-dom react-icons react-redux react-router-dom yup
+npm install -D @eslint/js @tailwindcss/vite @testing-library/jest-dom @testing-library/react @testing-library/user-event @types/react @types/react-dom @vitejs/plugin-react eslint eslint-plugin-react-hooks eslint-plugin-react-refresh globals jsdom tailwindcss vite vitest
+
+=== Step 5: Setup environment files (first time on a new laptop) ===
+--- Copy server/.env.example -> server/.env and set PORT=3003 and MONGODB_URI=<your_mongodb_uri> ---
+--- Copy client/.env.example -> client/.env and set VITE_API_URL=http://localhost:3003 ---
+cd ..
+
+=== Step 6: Start the Backend Server (Terminal 1 - from project root) ===
+cd server
+npm run dev
+
+=== Step 7: Start the Frontend Client (Terminal 2 - from project root) ===
+cd client
+npm run dev
+
+=== Step 8: Open the app in your browser ===
+Frontend: http://localhost:5173
+Backend:  http://localhost:3003
+
+====================================================================
+PART 3: ONE-COMMAND SETUP & START (PowerShell - run from project root)
+====================================================================
+cd server; npm install; cd ../client; npm install; cd ..; Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd server; npm run dev"; Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd client; npm run dev"
