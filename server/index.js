@@ -19,8 +19,8 @@ import AdminInsightModel from './models/AdminInsight.js';
 const PORT = process.env.PORT || 3002;
 // DB connection: reads MONGODB_URI
 const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
-const RENDER_BACKEND = process.env.render_backend || '';
-const RENDER_FRONTEND = process.env.render_frontend || '';
+const RENDER_BACKEND = process.env.render_backend || process.env.RENDER_BACKEND || '';
+const RENDER_FRONTEND = process.env.render_frontend || process.env.RENDER_FRONTEND || '';
 
 if (process.env.DNS_SERVERS) {
   dns.setServers(
@@ -47,7 +47,18 @@ const envOrigins = [process.env.CLIENT_URL, process.env.FRONTEND_URL, RENDER_FRO
 const allowedOrigins = Array.from(new Set(['http://localhost:5173', 'http://localhost:5174', ...envOrigins]));
 
 const app = express();
-app.use(cors({ origin: allowedOrigins }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const cleanOrigin = normalizeOrigin(origin);
+      if (allowedOrigins.includes(cleanOrigin) || /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(cleanOrigin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    }
+  })
+);
 // Body size limit: edit limit
 app.use(express.json({ limit: '200kb' }));
 

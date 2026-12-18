@@ -8,7 +8,6 @@ services:
         required: false
     environment:
       - PORT=${PORT:-3002}
-      - MONGODB_URI=${MONGODB_URI:-}
     restart: unless-stopped
 
   client:

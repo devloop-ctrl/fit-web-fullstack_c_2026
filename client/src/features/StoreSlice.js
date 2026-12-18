@@ -3,7 +3,7 @@ import axios from 'axios';
 import { logout } from './UserSlice';
 
 // API endpoint: change URL here
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const API = (import.meta.env.VITE_API_URL || 'http://localhost:3002').trim().replace(/\/+$/, '');
 
 // _________
 // INITIAL STATE (T-shirts catalog, cart items, bills, and status flags)
