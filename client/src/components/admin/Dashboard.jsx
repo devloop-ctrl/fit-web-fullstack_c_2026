@@ -122,3 +122,15 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Dashboard.jsx (/admin)
+  =============================================================================
+  - client/src/App.jsx                   : Defines the /admin route (Admin only).
+  - client/src/components/Login.jsx      : Redirects Admin users here after login.
+  - client/src/features/UserSlice.js     : Dispatches getUsers().
+  - client/src/features/FitnessSlice.js  : Dispatches getWorkouts() & getRecords().
+  - client/src/features/StoreSlice.js    : Dispatches getBills() & getTshirts().
+  - Links to admin sections              : /admin/bills, /admin/users, /admin/tshirts, /admin/workouts, /admin/records, /admin/insights.
+*/

@@ -586,7 +586,7 @@ app.post('/api/admin/insights', async (req, res) => {
     ]);
 
     const countries = countryGroups.map((g) => ({ country: g._id, count: g.count }));
-    const label = (periodLabel || '').trim() || `Weekly Summary (${new Date().toLocaleDateString()})`;
+    const label = (periodLabel || '').trim() || `Insight Summary (${new Date().toLocaleDateString()})`;
 
     const insight = await AdminInsightModel.create({
       totalBills,
@@ -597,7 +597,7 @@ app.post('/api/admin/insights', async (req, res) => {
       generatedAt: new Date()
     });
 
-    res.json({ insight, message: 'Weekly insight created' });
+    res.json({ insight, message: 'Insight created' });
   } catch (err) {
     sendError(res, err);
   }

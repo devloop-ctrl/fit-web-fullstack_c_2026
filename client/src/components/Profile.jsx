@@ -677,3 +677,76 @@ const Profile = () => {
 };
 
 export default Profile;
+
+/*
+  =============================================================================
+  EDIT GUIDE, CONNECTED FILES & READY MAP FUNCTION FOR Profile (/profile)
+  =============================================================================
+
+  1) How to add/toggle an Edit button in Profile.jsx:
+     - The "Edit Profile" form already exists (lines 334 - 420) and submits via handleProfileSubmit -> updateProfile (PUT /api/profile/:id).
+     - To show/hide it with an Edit button:
+       * Add state: const [isEditing, setIsEditing] = useState(false);
+       * Add a button in Account Overview (around line 247):
+           <button type="button" onClick={() => setIsEditing((prev) => !prev)}>
+             {isEditing ? 'Close Edit' : 'Edit Profile'}
+           </button>
+       * Wrap the Edit Profile box (line 335) with: {isEditing && ( ... )}
+       * Inside handleProfileSubmit (line 99), call setIsEditing(false) after updateProfile succeeds.
+     - To add a new editable field:
+       * Add it to Formik initialValues (lines 344 - 349) and add a <Field name="..." />.
+       * Add its validation rule in client/src/validations/ProfileValidation.js.
+       * Make sure server/index.js (PUT /api/profile/:id, lines 180 - 214) and server/models/Users.js accept/save it.
+
+  2) Connected pages & files:
+     - client/src/App.jsx                              : Defines the /profile route (protected for logged-in users).
+     - client/src/components/Header.jsx                : Navigation link to /profile.
+     - client/src/features/UserSlice.js                : Redux actions (updateProfile, verifyPassword, changePassword, resetStatus).
+     - client/src/features/StoreSlice.js               : Loads member bills (getBills).
+     - client/src/features/FitnessSlice.js             : Loads available workouts for replacement (getWorkouts).
+     - client/src/validations/ProfileValidation.js     : Yup schema for Edit Profile form.
+     - client/src/validations/ChangePasswordValidation.js : Yup schema for Renew Password form.
+     - client/src/components/Avatar.jsx                : Renders the user's avatar.
+     - client/src/components/MapEmbed.jsx              : Renders the interactive location map iframe.
+     - client/src/utils/location.js                    : GPS helper (getCurrentLocation) & reverse geocoding (detectCountry).
+     - server/index.js                                 : API routes PUT /api/profile/:id, POST /api/auth/verify-password, POST /api/auth/change-password.
+     - server/models/Users.js                          : MongoDB schema for users (including showLocation, country, location, selectedWorkouts).
+
+  3) Ready-to-use Map Activation Function (uncomment and place inside Profile component):
+  -----------------------------------------------------------------------------
+  // Activates GPS location, saves it to the user's profile, and enables the map
+  // const activateProfileMap = async () => {
+  //   setLocationError('');
+  //   setLocating(true);
+  //   try {
+  //     const { location: coords } = await getCurrentLocation();
+  //     const detectedCountry = await detectCountry(coords);
+  //     setShowLocation(true);
+  //     setLocation(coords);
+  //     setCountry(detectedCountry);
+  //     await dispatch(
+  //       updateProfile({
+  //         _id: user._id,
+  //         showLocation: true,
+  //         country: detectedCountry,
+  //         location: coords
+  //       })
+  //     );
+  //     setStatusMessage(detectedCountry ? `Map activated (${detectedCountry}).` : 'Map activated.');
+  //   } catch (err) {
+  //     setLocationError(err.message || 'Unable to activate map.');
+  //   } finally {
+  //     setLocating(false);
+  //   }
+  // };
+  //
+  // Call it from a button in JSX:
+  // <button type="button" onClick={activateProfileMap} className="px-3 py-1.5 bg-slate-900 text-white text-xs flat-btn">
+  //   Activate Map
+  // </button>
+  //
+  // Render the active map anywhere in JSX:
+  // {(location || user?.location) && (
+  //   <MapEmbed location={location || user.location} height={220} title="My Location Map" />
+  // )}
+*/

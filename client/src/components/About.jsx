@@ -81,3 +81,12 @@ const About = () => (
 );
 
 export default About;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR About.jsx (/about)
+  =============================================================================
+  - client/src/App.jsx               : Defines the public /about route.
+  - client/src/components/Header.jsx : Navigation link to /about.
+  - client/src/components/Home.jsx   : Links to /about from the landing page.
+*/

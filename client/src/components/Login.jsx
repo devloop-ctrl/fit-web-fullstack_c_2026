@@ -109,3 +109,16 @@ const Login = () => {
 };
 
 export default Login;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Login.jsx (/login)
+  =============================================================================
+  - client/src/App.jsx                        : Defines the /login route.
+  - client/src/features/UserSlice.js          : Dispatches login() and resetStatus().
+  - client/src/validations/LoginValidation.js : Yup validation schema for email & password.
+  - client/src/components/Registration.jsx    : Linked via "Register" (/register) and receives successMessage state.
+  - client/src/components/Calculators.jsx     : Redirect target for Member users after login (/calculators).
+  - client/src/components/admin/Dashboard.jsx : Redirect target for Admin users after login (/admin).
+  - server/index.js                           : API route POST /api/auth/login.
+*/

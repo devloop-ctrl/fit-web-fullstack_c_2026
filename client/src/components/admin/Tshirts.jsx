@@ -255,3 +255,15 @@ const AdminTshirts = () => {
 };
 
 export default AdminTshirts;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Tshirts.jsx (/admin/tshirts)
+  =============================================================================
+  - client/src/App.jsx                : Defines the /admin/tshirts route (Admin only).
+  - client/src/components/Header.jsx  : Navigation link to /admin/tshirts.
+  - client/src/components/Store.jsx   : Member store page that displays these t-shirts.
+  - client/src/features/StoreSlice.js : Dispatches getTshirts, addTshirt, updateTshirt, deleteTshirt, resetStoreStatus.
+  - server/index.js                   : API routes GET/POST /api/tshirts & PUT/DELETE /api/tshirts/:id.
+  - server/models/Tshirts.js          : MongoDB schema for tshirts.
+*/

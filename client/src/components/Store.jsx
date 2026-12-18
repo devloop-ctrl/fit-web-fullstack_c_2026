@@ -128,3 +128,16 @@ const Store = () => {
 };
 
 export default Store;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Store.jsx (/store)
+  =============================================================================
+  - client/src/App.jsx                       : Defines the /store route (Member only).
+  - client/src/components/Header.jsx         : Navigation link & navbar ?q= search bar.
+  - client/src/components/Cart.jsx           : Linked via "View Cart" (/cart) and shares cart state.
+  - client/src/features/StoreSlice.js        : Dispatches getTshirts() & addToCart(), reads state.store.
+  - client/src/components/admin/Tshirts.jsx  : Admin page that manages the same tshirts collection.
+  - server/index.js                          : API route GET /api/tshirts.
+  - server/models/Tshirts.js                 : MongoDB schema for tshirts.
+*/

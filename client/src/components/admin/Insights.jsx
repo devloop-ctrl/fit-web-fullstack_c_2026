@@ -30,7 +30,7 @@ const AdminInsights = () => {
       })
     );
     if (generateAdminInsight.fulfilled.match(result)) {
-      setStatusMessage('Weekly insight generated successfully.');
+      setStatusMessage('Insight generated successfully.');
     }
   };
 
@@ -51,7 +51,7 @@ const AdminInsights = () => {
         <div className="p-3 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 bg-slate-50">
           <div>
             <span className="font-bold text-xs text-slate-800">Admin Summary Insight ({insights.length})</span>
-            <p className="text-[11px] text-slate-500">Weekly snapshots of total bills, members, and member countries.</p>
+            <p className="text-[11px] text-slate-500">Live snapshots of total bills, members, and member countries.</p>
           </div>
 
           {/* [BUTTON: insight-admin] */}
@@ -64,7 +64,7 @@ const AdminInsights = () => {
             disabled={isSaving}
             className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer disabled:bg-slate-400"
           >
-            {isSaving ? 'Generating...' : 'Generate Weekly Insight'}
+            {isSaving ? 'Generating...' : 'GIVE ME INSIGHT'}
           </button>
         </div>
 
@@ -93,7 +93,7 @@ const AdminInsights = () => {
               {insights.map((item) => (
                 <tr key={item._id} className="hover:bg-slate-50">
                   <td className="px-4 py-2 font-medium text-slate-900 whitespace-nowrap">
-                    {item.periodLabel || 'Weekly Summary'}
+                    {item.periodLabel || 'Insight Summary'}
                     <span className="block text-[10px] text-slate-400">
                       {item.generatedAt ? new Date(item.generatedAt).toLocaleDateString() : '-'}
                     </span>
@@ -117,3 +117,14 @@ const AdminInsights = () => {
 };
 
 export default AdminInsights;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Insights.jsx (/admin/insights)
+  =============================================================================
+  - client/src/App.jsx                 : Defines the /admin/insights route (Admin only).
+  - client/src/components/Header.jsx   : Navigation link to /admin/insights.
+  - client/src/features/UserSlice.js   : Dispatches fetchAdminInsights() & generateAdminInsight().
+  - server/index.js                    : API routes GET/POST /api/admin/insights (aggregates bills & users).
+  - server/models/AdminInsight.js      : MongoDB schema for admin_insights.
+*/

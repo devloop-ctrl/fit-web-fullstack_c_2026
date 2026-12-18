@@ -14,3 +14,11 @@ const MapEmbed = ({ location, height = 180, title = 'Map' }) => (
 );
 
 export default MapEmbed;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR MapEmbed.jsx
+  =============================================================================
+  - client/src/components/Profile.jsx : Embeds this map component when showLocation is enabled.
+  - client/src/utils/location.js      : Provides mapUrl(location) to build the Google Maps iframe URL.
+*/

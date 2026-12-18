@@ -215,3 +215,15 @@ const AdminWorkouts = () => {
 };
 
 export default AdminWorkouts;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Workouts.jsx (/admin/workouts)
+  =============================================================================
+  - client/src/App.jsx                  : Defines the /admin/workouts route (Admin only).
+  - client/src/components/Header.jsx    : Navigation link to /admin/workouts.
+  - client/src/components/Workouts.jsx  : Member workouts page that displays these workouts.
+  - client/src/features/FitnessSlice.js : Dispatches getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetFitnessStatus.
+  - server/index.js                     : API routes GET/POST /api/workouts & PUT/DELETE /api/workouts/:id.
+  - server/models/Workouts.js           : MongoDB schema for workouts.
+*/

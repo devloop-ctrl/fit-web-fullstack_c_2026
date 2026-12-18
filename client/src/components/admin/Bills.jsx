@@ -120,3 +120,15 @@ const AdminBills = () => {
 };
 
 export default AdminBills;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Bills.jsx (/admin/bills)
+  =============================================================================
+  - client/src/App.jsx                   : Defines the /admin/bills route (Admin only).
+  - client/src/components/Header.jsx     : Navigation link & navbar ?q= search bar.
+  - client/src/components/Cart.jsx       : Member checkout page that creates bills.
+  - client/src/features/StoreSlice.js    : Dispatches getBills(), reads state.store.bills.
+  - server/index.js                      : API route GET /api/bills.
+  - server/models/Bills.js               : MongoDB schema for bills.
+*/

@@ -109,3 +109,17 @@ const Cart = () => {
 };
 
 export default Cart;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Cart.jsx (/cart)
+  =============================================================================
+  - client/src/App.jsx                    : Defines the /cart route (Member only).
+  - client/src/components/Store.jsx       : Adds items to cart & links to /cart.
+  - client/src/components/Profile.jsx     : Displays the member's completed bills/orders.
+  - client/src/components/admin/Bills.jsx : Admin view of all created bills.
+  - client/src/features/StoreSlice.js     : Dispatches updateCartQty(), removeFromCart(), createBill(), getTshirts().
+  - client/src/features/UserSlice.js      : Reads logged-in user (user._id).
+  - server/index.js                       : API route POST /api/bills (reduces tshirt stock & creates bill).
+  - server/models/Bills.js                : MongoDB schema for bills.
+*/

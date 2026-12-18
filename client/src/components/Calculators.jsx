@@ -21,6 +21,7 @@ const Calculators = () => {
   const [activity, setActivity] = useState('moderate');
   const [fatLossFocus, setFatLossFocus] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [duplicateError, setDuplicateError] = useState('');
 
   // _________
   // EFFECTS (Load this member's saved measurement records)
@@ -56,6 +57,27 @@ const Calculators = () => {
   // Saves the current measurement inputs to the user's account
   const handleSave = async () => {
     setStatusMessage('');
+    setDuplicateError('');
+
+    // Prevent saving the exact same inputs on the same date
+    const isDuplicate = records.some((r) => {
+      const rDate = r.date ? new Date(r.date).toISOString().split('T')[0] : '';
+      return (
+        rDate === date &&
+        Number(r.height) === h &&
+        Number(r.weight) === w &&
+        Number(r.age) === a &&
+        r.gender === gender &&
+        r.goal === goal &&
+        r.activity === activity &&
+        Boolean(r.fatLossFocus) === Boolean(fatLossFocus)
+      );
+    });
+    if (isDuplicate) {
+      setDuplicateError('Duplicate entry is not allowed: the same inputs already exist for this date.');
+      return;
+    }
+
     const result = await dispatch(
       addRecord({
         userId: user._id,
@@ -197,6 +219,9 @@ const Calculators = () => {
       {isError && message && (
         <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
       )}
+      {duplicateError && (
+        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{duplicateError}</p>
+      )}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
@@ -285,3 +310,33 @@ const Calculators = () => {
 };
 
 export default Calculators;
+
+/*
+  =============================================================================
+  EDIT GUIDE & RELATED FILES FOR Calculators (/calculators)
+  =============================================================================
+
+  1) Modify "My Measurement History" table columns (lines 233 - 281):
+     - Edit column headers in <thead> (lines 241 - 250).
+     - Edit data cells in <tbody> inside records.map (lines 262 - 278) to match the header order.
+     - Update colSpan="6" (lines 254 & 259) to match the new number of columns.
+
+  2) Add an Edit button for saved records:
+     - Backend is ready: PUT /api/records/:id in server/index.js (lines 353 - 382).
+     - In client/src/features/FitnessSlice.js: add an updateRecord thunk calling PUT /api/records/:id and handle its pending/fulfilled/rejected cases in extraReducers.
+     - In this file (Calculators.jsx):
+       * Add state to track the record being edited: const [editingId, setEditingId] = useState(null);
+       * Add an Edit button next to Delete (lines 271 - 276) that populates the inputs (date, height, weight, age, gender, goal, activity, fatLossFocus) and sets editingId = record._id.
+       * In handleSave (line 57): if editingId is set, dispatch updateRecord and reset editingId; otherwise dispatch addRecord as usual.
+       * Change the submit button label while editing and add a Cancel button to clear editingId.
+
+  3) Connected pages & files:
+     - client/src/App.jsx                  : Defines the /calculators route and Member-only guard.
+     - client/src/components/Header.jsx    : Navigation link to /calculators.
+     - client/src/components/Login.jsx     : Redirects members to /calculators after login.
+     - client/src/features/FitnessSlice.js : Redux state (records) & API thunks (getRecords, addRecord, deleteRecord).
+     - client/src/features/UserSlice.js    : Reads the logged-in user (user._id).
+     - server/index.js                     : API routes for measurement records (/api/records).
+     - server/models/Records.js            : MongoDB schema for the records collection.
+     - client/src/components/admin/Records.jsx & Dashboard.jsx : Share the same records collection/state for admins.
+*/

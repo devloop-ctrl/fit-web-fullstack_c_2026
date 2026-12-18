@@ -6,3 +6,10 @@ const Footer = () => (
 );
 
 export default Footer;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Footer.jsx
+  =============================================================================
+  - client/src/App.jsx : Rendered globally at the bottom of all routes.
+*/

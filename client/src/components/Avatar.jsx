@@ -25,3 +25,12 @@ const Avatar = ({ user, size = 32 }) => {
 };
 
 export default Avatar;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Avatar.jsx
+  =============================================================================
+  - client/src/components/Header.jsx      : Displays the logged-in user's avatar in the navbar.
+  - client/src/components/Profile.jsx     : Displays the user's avatar in Account Overview.
+  - client/src/components/admin/Users.jsx : Displays each registered user's avatar in the admin table.
+*/

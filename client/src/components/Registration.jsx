@@ -128,3 +128,15 @@ const Registration = () => {
 };
 
 export default Registration;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Registration.jsx (/register)
+  =============================================================================
+  - client/src/App.jsx                               : Defines the /register route.
+  - client/src/features/UserSlice.js                 : Dispatches register() and resetStatus().
+  - client/src/validations/RegistrationValidation.js : Yup validation schema for registration fields & password.
+  - client/src/components/Login.jsx                  : Redirect target after successful registration (/login).
+  - server/index.js                                  : API route POST /api/auth/register.
+  - server/models/Users.js                           : MongoDB schema for users.
+*/

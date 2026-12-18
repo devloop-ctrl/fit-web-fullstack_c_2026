@@ -81,3 +81,13 @@ const Home = () => (
 );
 
 export default Home;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Home.jsx (/)
+  =============================================================================
+  - client/src/App.jsx                   : Defines the public / route (redirects logged-in users).
+  - client/src/components/Login.jsx      : Linked via "Sign In" button (/login).
+  - client/src/components/Registration.jsx : Linked via "Register" button (/register).
+  - client/src/components/About.jsx      : Linked via "About" button (/about).
+*/

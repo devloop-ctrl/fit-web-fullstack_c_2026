@@ -238,3 +238,14 @@ const Header = () => {
 };
 
 export default Header;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Header.jsx
+  =============================================================================
+  - client/src/App.jsx               : Rendered globally at the top of all routes.
+  - client/src/features/UserSlice.js : Reads logged-in user and dispatches logout().
+  - client/src/features/StoreSlice.js: Reads cart item count for the cart badge.
+  - client/src/components/Avatar.jsx : Displays the logged-in user's avatar.
+  - Navigates to                     : /, /about, /login, /register, /calculators, /workouts, /store, /cart, /profile, /admin, /admin/bills, /admin/users, /admin/tshirts, /admin/workouts, /admin/records, /admin/insights.
+*/

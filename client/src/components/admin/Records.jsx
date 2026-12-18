@@ -220,3 +220,16 @@ const AdminRecords = () => {
 };
 
 export default AdminRecords;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Records.jsx (/admin/records)
+  =============================================================================
+  - client/src/App.jsx                    : Defines the /admin/records route (Admin only).
+  - client/src/components/Header.jsx      : Navigation link to /admin/records.
+  - client/src/components/Calculators.jsx : Member page that creates/views the same measurement records.
+  - client/src/features/FitnessSlice.js   : Dispatches getRecords, addRecord, deleteRecord, resetFitnessStatus.
+  - client/src/features/UserSlice.js      : Dispatches getUsers() to populate the members dropdown.
+  - server/index.js                       : API routes GET/POST /api/records & DELETE /api/records/:id.
+  - server/models/Records.js              : MongoDB schema for records.
+*/

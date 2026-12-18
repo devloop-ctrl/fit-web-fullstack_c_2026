@@ -80,3 +80,15 @@ const AdminUsers = () => {
 };
 
 export default AdminUsers;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR admin/Users.jsx (/admin/users)
+  =============================================================================
+  - client/src/App.jsx               : Defines the /admin/users route (Admin only).
+  - client/src/components/Header.jsx : Navigation link to /admin/users.
+  - client/src/components/Avatar.jsx : Renders each user's avatar.
+  - client/src/features/UserSlice.js : Dispatches getUsers(), reads state.user.users.
+  - server/index.js                  : API route GET /api/users.
+  - server/models/Users.js           : MongoDB schema for users.
+*/

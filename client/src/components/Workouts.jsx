@@ -171,3 +171,17 @@ const Workouts = () => {
 };
 
 export default Workouts;
+
+/*
+  =============================================================================
+  CONNECTED PAGES & FILES FOR Workouts.jsx (/workouts)
+  =============================================================================
+  - client/src/App.jsx                       : Defines the /workouts route (Member only).
+  - client/src/components/Header.jsx         : Navigation link & navbar ?q= search bar.
+  - client/src/components/Profile.jsx        : Displays & manages the member's saved selectedWorkouts.
+  - client/src/components/admin/Workouts.jsx : Admin page that manages the same workouts collection.
+  - client/src/features/FitnessSlice.js      : Dispatches getWorkouts() & setWorkoutCategory().
+  - client/src/features/UserSlice.js         : Dispatches updateProfile() to save selected workouts.
+  - server/index.js                          : API routes GET /api/workouts & PUT /api/profile/:id.
+  - server/models/Workouts.js                : MongoDB schema for workouts.
+*/
