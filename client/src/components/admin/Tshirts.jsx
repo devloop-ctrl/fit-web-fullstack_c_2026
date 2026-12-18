@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getTshirts, addTshirt, updateTshirt, deleteTshirt, resetStoreStatus } from '../../features/StoreSlice';
+import InlineError from '../ErrorMessage';
 
 // Renders the admin t-shirt inventory CRUD management page
 const AdminTshirts = () => {
@@ -99,9 +100,7 @@ const AdminTshirts = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
@@ -178,14 +177,14 @@ const AdminTshirts = () => {
           </div>
 
           <div className="flex justify-end gap-2">
-            {/* [BUTTON: Cancel] */}
-            <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
+            {/* [BUTTON: cancel-tshirts-admin] */}
+            <button id="cancel-tshirts-admin" type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
               Cancel
             </button>
-            {/* [BUTTON: Save T-Shirt] */}
+            {/* [BUTTON: save-tshirts-admin] */}
             {/* Change color: edit Tailwind class */}
             {/* Disable button: edit disabled={} */}
-            <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
+            <button id="save-tshirts-admin" data-testid="save-tshirts-admin" type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
           </div>
@@ -196,9 +195,9 @@ const AdminTshirts = () => {
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">T-Shirts ({tshirts.length})</span>
-          {/* [BUTTON: + Add T-Shirt] */}
+          {/* [BUTTON: add-tshirts-admin] */}
           {/* Change color: edit Tailwind class */}
-          <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
+          <button id="add-tshirts-admin" data-testid="add-tshirts-admin" onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add T-Shirt
           </button>
         </div>
@@ -239,10 +238,10 @@ const AdminTshirts = () => {
                     {tshirt.releaseDate ? new Date(tshirt.releaseDate).toLocaleDateString() : '-'}
                   </td>
                   <td className="px-4 py-2 text-right space-x-2">
-                    {/* [BUTTON: Edit T-Shirt] */}
-                    <button onClick={() => handleEdit(tshirt)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
-                    {/* [BUTTON: Delete T-Shirt] */}
-                    <button onClick={() => handleDelete(tshirt._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                    {/* [BUTTON: edit-tshirts-admin] */}
+                    <button id={`edit-tshirts-admin-${tshirt._id}`} onClick={() => handleEdit(tshirt)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
+                    {/* [BUTTON: delete-tshirts-admin] */}
+                    <button id={`delete-tshirts-admin-${tshirt._id}`} onClick={() => handleDelete(tshirt._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>
               ))}

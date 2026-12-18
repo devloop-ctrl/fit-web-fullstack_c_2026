@@ -9,6 +9,7 @@ import { ProfileValidation } from '../validations/ProfileValidation';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
 import Avatar from './Avatar';
 import MapEmbed from './MapEmbed';
+import InlineError from './ErrorMessage';
 import { getCurrentLocation, detectCountry } from '../utils/location';
 
 // Renders the user profile, optional map, password renewal, bills, and workouts
@@ -302,9 +303,7 @@ const Profile = () => {
               </label>
 
               {locating && <p className="text-slate-500">Detecting your location...</p>}
-              {locationError && (
-                <p className="p-2 bg-red-50 border border-red-200 rounded text-red-700">{locationError}</p>
-              )}
+              {locationError && <InlineError message={locationError} />}
 
               {showLocation && (
                 <div className="space-y-2">
@@ -351,11 +350,7 @@ const Profile = () => {
               onSubmit={handleProfileSubmit}
             >
               <Form noValidate className="p-4 space-y-3">
-                {isError && (
-                  <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                    {message}
-                  </p>
-                )}
+                {isError && <InlineError message={message} />}
                 {noChangeMessage && (
                   <p className="p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
                     {noChangeMessage}
@@ -405,10 +400,12 @@ const Profile = () => {
                   <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
                 </div>
 
-                {/* [BUTTON: Save Profile] */}
+                {/* [BUTTON: save-profile] */}
                 {/* Change color: edit Tailwind class */}
                 {/* Disable button: edit disabled={} */}
                 <button
+                  id="save-profile"
+                  data-testid="save-profile"
                   type="submit"
                   disabled={isSaving}
                   className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
@@ -434,11 +431,7 @@ const Profile = () => {
             >
               {({ values, handleChange }) => (
                 <Form noValidate className="p-4 space-y-3">
-                  {passwordError && (
-                    <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                      {passwordError}
-                    </p>
-                  )}
+                  {passwordError && <InlineError message={passwordError} />}
                   {passwordSuccess && (
                     <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
                       {passwordSuccess}
@@ -461,8 +454,10 @@ const Profile = () => {
                         }}
                         className="w-full px-3 py-2 text-xs flat-input"
                       />
-                      {/* [BUTTON: Check Old Password] */}
+                      {/* [BUTTON: check-password-profile] */}
                       <button
+                        id="check-password-profile"
+                        data-testid="check-password-profile"
                         type="button"
                         onClick={() => handleCheckOldPassword(values.currentPassword)}
                         disabled={checkingPassword}
@@ -502,9 +497,11 @@ const Profile = () => {
                     <ErrorMessage name="confirmPassword" component="p" className="text-[11px] text-red-600 mt-1" />
                   </div>
 
-                  {/* [BUTTON: Update Password] */}
+                  {/* [BUTTON: update-password-profile] */}
                   {/* Disable button: edit disabled={} */}
                   <button
+                    id="update-password-profile"
+                    data-testid="update-password-profile"
                     type="submit"
                     disabled={!passwordVerified || isSaving}
                     className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer disabled:bg-slate-400 disabled:cursor-not-allowed"
@@ -608,9 +605,11 @@ const Profile = () => {
                     )}
                   </div>
 
-                  {/* [BUTTON: Delete Workout] */}
+                  {/* [BUTTON: replace-workout-profile & delete-workout-profile] */}
                   <div className="flex items-center gap-2 shrink-0">
                     <button
+                      id={`replace-workout-profile-${workout._id}`}
+                      data-testid="replace-workout-profile"
                       type="button"
                       onClick={() => handleStartReplace(workout)}
                       className="px-2.5 py-1 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs flat-btn cursor-pointer"
@@ -618,6 +617,8 @@ const Profile = () => {
                       Replace
                     </button>
                     <button
+                      id={`delete-workout-profile-${workout._id}`}
+                      data-testid="delete-workout-profile"
                       type="button"
                       onClick={() => handleDeleteWorkout(workout._id)}
                       className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-xs flat-btn cursor-pointer"
@@ -641,14 +642,18 @@ const Profile = () => {
                         </option>
                       ))}
                     </select>
+                    {/* [BUTTON: confirm-replace-profile] */}
                     <button
+                      id="confirm-replace-profile"
                       type="button"
                       onClick={() => handleConfirmReplace(workout._id)}
                       className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"
                     >
                       Confirm Replace
                     </button>
+                    {/* [BUTTON: cancel-profile] */}
                     <button
+                      id="cancel-profile"
                       type="button"
                       onClick={() => setReplacingId(null)}
                       className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer"

@@ -1,6 +1,6 @@
 import * as yup from 'yup';
 
 export const LoginValidation = yup.object().shape({
-  username: yup.string().trim().required('Username or email is required'),
+  email: yup.string().trim().required('Email is required').email('Enter a valid email'),
   password: yup.string().required('Password is required').min(6, 'Password must be at least 6 characters')
 });

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { getBills } from '../../features/StoreSlice';
+import InlineError from '../ErrorMessage';
 
 // Renders the admin read-only table of all customer invoices
 const AdminBills = () => {
@@ -42,16 +43,14 @@ const AdminBills = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
 
       {/* [SEARCH: Active Filter Banner] */}
       {query && (
         <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
           <span>Showing results for: <b>{searchParams.get('q')}</b></span>
-          {/* [BUTTON: Clear Search] */}
-          <button onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
+          {/* [BUTTON: clear-search-bills] */}
+          <button id="clear-search-bills" onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
             Clear search
           </button>
         </div>

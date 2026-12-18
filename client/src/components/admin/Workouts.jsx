@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getWorkouts, addWorkout, updateWorkout, deleteWorkout, resetFitnessStatus } from '../../features/FitnessSlice';
+import InlineError from '../ErrorMessage';
 
 // Renders the admin workouts CRUD management page
 const AdminWorkouts = () => {
@@ -83,9 +84,7 @@ const AdminWorkouts = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
@@ -143,14 +142,14 @@ const AdminWorkouts = () => {
           </label>
 
           <div className="flex justify-end gap-2">
-            {/* [BUTTON: Cancel] */}
-            <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
+            {/* [BUTTON: cancel-workouts-admin] */}
+            <button id="cancel-workouts-admin" type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
               Cancel
             </button>
-            {/* [BUTTON: Save Workout] */}
+            {/* [BUTTON: save-workouts-admin] */}
             {/* Change color: edit Tailwind class */}
             {/* Disable button: edit disabled={} */}
-            <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
+            <button id="save-workouts-admin" data-testid="save-workouts-admin" type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
           </div>
@@ -161,9 +160,9 @@ const AdminWorkouts = () => {
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Workouts ({workouts.length})</span>
-          {/* [BUTTON: + Add Workout] */}
+          {/* [BUTTON: add-workouts-admin] */}
           {/* Change color: edit Tailwind class */}
-          <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
+          <button id="add-workouts-admin" data-testid="add-workouts-admin" onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add Workout
           </button>
         </div>
@@ -199,10 +198,10 @@ const AdminWorkouts = () => {
                   <td className="px-4 py-2">{workout.durationMins} mins</td>
                   <td className="px-4 py-2">{workout.needsEquipment ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-2 text-right space-x-2">
-                    {/* [BUTTON: Edit Workout] */}
-                    <button onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
-                    {/* [BUTTON: Delete Workout] */}
-                    <button onClick={() => handleDelete(workout._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                    {/* [BUTTON: edit-workouts-admin] */}
+                    <button id={`edit-workouts-admin-${workout._id}`} onClick={() => handleEdit(workout)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
+                    {/* [BUTTON: delete-workouts-admin] */}
+                    <button id={`delete-workouts-admin-${workout._id}`} onClick={() => handleDelete(workout._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>
               ))}

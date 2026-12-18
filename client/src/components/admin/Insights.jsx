@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { fetchAdminInsights, generateAdminInsight } from '../../features/UserSlice';
+import InlineError from '../ErrorMessage';
 
 // Renders the admin weekly summary insight snapshots and generator button
 const AdminInsights = () => {
@@ -39,9 +40,7 @@ const AdminInsights = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
@@ -54,10 +53,12 @@ const AdminInsights = () => {
             <p className="text-[11px] text-slate-500">Weekly snapshots of total bills, members, and member countries.</p>
           </div>
 
-          {/* [BUTTON: Generate Weekly Insight] */}
+          {/* [BUTTON: insight-admin] */}
           {/* Change color: edit Tailwind class */}
           {/* Disable button: edit disabled={} */}
           <button
+            id="insight-admin"
+            data-testid="insight-admin"
             onClick={handleGenerateInsight}
             disabled={isSaving}
             className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer disabled:bg-slate-400"

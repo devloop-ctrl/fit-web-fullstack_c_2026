@@ -67,6 +67,9 @@ const publicUser = (user) => ({
 
 // Sends simple error JSON responses
 const sendError = (res, err) => {
+  if (err.code === 11000) {
+    return res.status(400).json({ message: 'This account or email is already registered.' });
+  }
   res.status(500).json({ message: err.message });
 };
 
@@ -74,20 +77,18 @@ const sendError = (res, err) => {
 // AUTH ROUTES (Login, Register, Verify Password, Change Password)
 // _________
 
-// [ROUTE: POST /api/auth/login] Verify user credentials
+// [ROUTE: POST /api/auth/login] Verify user credentials by email only
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const username = (req.body.username || '').trim();
+    const email = (req.body.email || '').trim();
     const password = req.body.password || '';
 
-    const user = await UserModel.findOne({
-      $or: [{ username: exactText(username) }, { email: exactText(username) }]
-    });
-    if (!user) return res.status(401).json({ message: 'Invalid username or password' });
+    const user = await UserModel.findOne({ email: exactText(email) });
+    if (!user) return res.status(401).json({ message: 'Incorrect email or password.' });
 
     // Check password: bcrypt.compare
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ message: 'Invalid username or password' });
+    if (!isMatch) return res.status(401).json({ message: 'Incorrect email or password.' });
 
     res.json({ user: publicUser(user), message: 'success' });
   } catch (err) {
@@ -95,7 +96,7 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// [ROUTE: POST /api/auth/register] Create a new Member account
+// [ROUTE: POST /api/auth/register] Create a new Member account with unique id
 app.post('/api/auth/register', async (req, res) => {
   try {
     const username = (req.body.username || '').trim();
@@ -106,12 +107,16 @@ app.post('/api/auth/register', async (req, res) => {
     const exists = await UserModel.findOne({
       $or: [{ username: exactText(username) }, { email: exactText(email) }]
     });
-    if (exists) return res.status(400).json({ message: 'Username or email is already registered' });
+    if (exists) return res.status(400).json({ message: 'This account or email is already registered.' });
 
+    // Generate unique id: prevents E11000 dup key { id: null }
+    const id = 'U-' + Date.now();
     // Hash password: 10 salt rounds
     const hashedPassword = await bcrypt.hash(password, 10);
     // Default role: edit role here
     const user = await UserModel.create({
+      id,
+      userId: id,
       username,
       name: username,
       fullName: username,

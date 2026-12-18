@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getUsers } from '../../features/UserSlice';
 import Avatar from '../Avatar';
+import InlineError from '../ErrorMessage';
 
 // Renders the admin read-only table of all registered users
 const AdminUsers = () => {
@@ -20,9 +21,7 @@ const AdminUsers = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
 
       {/* [TABLE: Read-Only Users] */}
       {/* Read-only table: no edit/delete */}

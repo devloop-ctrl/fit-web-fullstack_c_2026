@@ -179,43 +179,52 @@ const StoreSlice = createSlice({
   // _________
   extraReducers: (builder) => {
     builder
+      // Reset store on logout (Header.jsx)
       .addCase(logout, () => initialState)
+      // Load tshirts loading (Store.jsx)
       .addCase(getTshirts.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.message = '';
       })
+      // Store tshirts list (Store.jsx)
       .addCase(getTshirts.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.tshirts = action.payload;
       })
+      // Load tshirts error (Store.jsx)
       .addCase(getTshirts.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Add tshirt loading (admin/Tshirts.jsx)
       .addCase(addTshirt.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Prepend new tshirt (admin/Tshirts.jsx)
       .addCase(addTshirt.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
         state.tshirts.unshift(action.payload.tshirt);
         state.message = action.payload.message || 'T-shirt added';
       })
+      // Add tshirt error (admin/Tshirts.jsx)
       .addCase(addTshirt.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Update tshirt loading (admin/Tshirts.jsx)
       .addCase(updateTshirt.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Replace edited tshirt (admin/Tshirts.jsx)
       .addCase(updateTshirt.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
@@ -223,58 +232,70 @@ const StoreSlice = createSlice({
         if (index !== -1) state.tshirts[index] = action.payload.tshirt;
         state.message = action.payload.message || 'T-shirt updated';
       })
+      // Update tshirt error (admin/Tshirts.jsx)
       .addCase(updateTshirt.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Remove deleted tshirt (admin/Tshirts.jsx)
       .addCase(deleteTshirt.fulfilled, (state, action) => {
         state.tshirts = state.tshirts.filter((t) => t._id !== action.payload);
         state.message = 'T-shirt deleted';
       })
+      // Delete tshirt error (admin/Tshirts.jsx)
       .addCase(deleteTshirt.rejected, (state, action) => {
         state.isError = true;
         state.message = action.payload;
       })
+      // Store shop location (admin/Dashboard.jsx)
       .addCase(getShop.fulfilled, (state, action) => {
         state.shop = action.payload;
       })
+      // Save shop loading (admin/Dashboard.jsx)
       .addCase(setShopLocation.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Store updated shop (admin/Dashboard.jsx)
       .addCase(setShopLocation.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
         state.shop = action.payload.shop;
         state.message = action.payload.message || 'Shop location saved';
       })
+      // Save shop error (admin/Dashboard.jsx)
       .addCase(setShopLocation.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Load bills loading (Profile.jsx)
       .addCase(getBills.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.message = '';
       })
+      // Store bills list (Profile.jsx)
       .addCase(getBills.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.bills = action.payload;
       })
+      // Load bills error (Profile.jsx)
       .addCase(getBills.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Checkout loading (Cart.jsx)
       .addCase(createBill.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Clear cart & save bill (Cart.jsx)
       .addCase(createBill.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
@@ -282,6 +303,7 @@ const StoreSlice = createSlice({
         state.bills.unshift(action.payload.bill);
         state.message = action.payload.message || 'Order completed';
       })
+      // Checkout error (Cart.jsx)
       .addCase(createBill.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;

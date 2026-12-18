@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
+import InlineError from './ErrorMessage';
 
 // Renders live BMI, calorie, and step calculators plus measurement history
 const Calculators = () => {
@@ -194,9 +195,7 @@ const Calculators = () => {
         </div>
       </div>
 
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
@@ -215,10 +214,12 @@ const Calculators = () => {
               className="px-2 py-1 text-xs flat-input"
             />
           </label>
-          {/* [BUTTON: Save Record] */}
+          {/* [BUTTON: save-calculators] */}
           {/* Change color: edit Tailwind class */}
           {/* Disable button: edit disabled={} */}
           <button
+            id="save-calculators"
+            data-testid="save-calculators"
             onClick={handleSave}
             disabled={isSaving}
             className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer"
@@ -267,8 +268,8 @@ const Calculators = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
-                    {/* [BUTTON: Delete Record] */}
-                    <button onClick={() => handleDelete(record._id)} className="text-red-500 hover:text-red-700 cursor-pointer">
+                    {/* [BUTTON: delete-calculators] */}
+                    <button id={`delete-calculators-${record._id}`} data-testid="delete-calculators" onClick={() => handleDelete(record._id)} className="text-red-500 hover:text-red-700 cursor-pointer">
                       Delete
                     </button>
                   </td>

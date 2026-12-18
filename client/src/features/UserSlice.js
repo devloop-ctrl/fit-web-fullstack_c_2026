@@ -43,11 +43,11 @@ const initialState = {
 // _________
 // ASYNC THUNKS (API calls for auth, profile, password, and admin users list)
 // _________
-// Used in: Login.jsx -> Log In form
+// Used in: Login.jsx -> Log In form (sends { email, password })
 // API endpoint: login POST
-export const login = createAsyncThunk('user/login', async (credentials, { rejectWithValue }) => {
+export const login = createAsyncThunk('user/login', async ({ email, password }, { rejectWithValue }) => {
   try {
-    const res = await axios.post(`${API}/api/auth/login`, credentials);
+    const res = await axios.post(`${API}/api/auth/login`, { email, password });
     return res.data;
   } catch (err) {
     // Error message: edit fallback text
@@ -172,13 +172,14 @@ const UserSlice = createSlice({
   // _________
   extraReducers: (builder) => {
     builder
+      // Login loading (Login.jsx)
       .addCase(login.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.isSuccess = false;
         state.message = '';
       })
-      // Login state: saves to localStorage
+      // Save user after login (Login.jsx)
       .addCase(login.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
@@ -186,33 +187,39 @@ const UserSlice = createSlice({
         state.message = action.payload.message || 'success';
         saveUser(action.payload.user);
       })
+      // Login error (Login.jsx)
       .addCase(login.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Register loading (Registration.jsx)
       .addCase(register.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.isSuccess = false;
         state.message = '';
       })
+      // Register success (Registration.jsx)
       .addCase(register.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.message = action.payload.message || 'Registration successful. Please log in.';
       })
+      // Register error (Registration.jsx)
       .addCase(register.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Save profile loading (Profile.jsx)
       .addCase(updateProfile.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.isSuccess = false;
         state.message = '';
       })
+      // Save updated profile (Profile.jsx)
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
@@ -220,70 +227,81 @@ const UserSlice = createSlice({
         state.message = action.payload.message || 'Profile updated';
         saveUser(action.payload.user);
       })
+      // Profile update error (Profile.jsx)
       .addCase(updateProfile.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Change password loading (Profile.jsx)
       .addCase(changePassword.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.isSuccess = false;
         state.message = '';
       })
+      // Password updated (Profile.jsx)
       .addCase(changePassword.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
         state.message = action.payload.message || 'Password updated';
       })
+      // Password update error (Profile.jsx)
       .addCase(changePassword.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Load users loading (admin/Users.jsx)
       .addCase(getUsers.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.message = '';
       })
+      // Store users list (admin/Users.jsx)
       .addCase(getUsers.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.users = action.payload;
       })
+      // Load users error (admin/Users.jsx)
       .addCase(getUsers.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
-      // Fetch insights: loads saved list
+      // Load insights loading (admin/Insights.jsx)
       .addCase(fetchAdminInsights.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.message = '';
       })
+      // Store insights list (admin/Insights.jsx)
       .addCase(fetchAdminInsights.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.insights = action.payload;
       })
+      // Load insights error (admin/Insights.jsx)
       .addCase(fetchAdminInsights.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
-      // Generate insight: prepends new record
+      // Generate insight loading (admin/Insights.jsx)
       .addCase(generateAdminInsight.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Save weekly insight (admin/Insights.jsx)
       .addCase(generateAdminInsight.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
         state.insights.unshift(action.payload.insight);
         state.message = action.payload.message || 'Weekly insight created';
       })
+      // Generate insight error (admin/Insights.jsx)
       .addCase(generateAdminInsight.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;

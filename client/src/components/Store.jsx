@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
+import InlineError from './ErrorMessage';
 
 // Renders the t-shirt catalog with keyword search and add-to-cart actions
 const Store = () => {
@@ -67,16 +68,14 @@ const Store = () => {
       {query && (
         <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
           <span>Showing results for: <b>{searchParams.get('q')}</b></span>
-          {/* [BUTTON: Clear Search] */}
-          <button onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
+          {/* [BUTTON: clear-search-store] */}
+          <button id="clear-search-store" onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
             Clear search
           </button>
         </div>
       )}
 
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {addedMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{addedMessage}</p>
       )}
@@ -107,10 +106,12 @@ const Store = () => {
 
             <div className="p-3 border-t border-slate-100 flex items-center justify-between">
               <span className="font-bold text-sm text-slate-900">${Number(shirt.price).toFixed(2)}</span>
-              {/* [BUTTON: Add to Cart] */}
+              {/* [BUTTON: add-cart-store] */}
               {/* Change color: edit Tailwind class */}
               {/* Disable button: edit disabled={} */}
               <button
+                id={`add-cart-store-${shirt._id}`}
+                data-testid="add-cart-store"
                 onClick={() => handleAddToCart(shirt)}
                 disabled={inCart(shirt) >= Math.min(10, shirt.stock || 0)}
                 className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer disabled:bg-slate-400 disabled:cursor-not-allowed"

@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { getWorkouts, setWorkoutCategory } from '../features/FitnessSlice';
 import { updateProfile } from '../features/UserSlice';
+import InlineError from './ErrorMessage';
 
 // Renders workout routines with category and keyword filtering
 const Workouts = () => {
@@ -70,27 +71,31 @@ const Workouts = () => {
           <p className="text-xs text-slate-500">Select a muscle group to view the exercise routine.</p>
         </div>
 
-        {/* [BUTTONS: Category Filter] */}
+        {/* [BUTTONS: filter-*-workouts] */}
         <div className="flex gap-1 flex-wrap">
           <button
+            id="filter-all-workouts"
             onClick={() => dispatch(setWorkoutCategory('all'))}
             className={`px-3 py-1 text-xs font-medium flat-btn cursor-pointer ${category === 'all' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}`}
           >
             All
           </button>
           <button
+            id="filter-upper-workouts"
             onClick={() => dispatch(setWorkoutCategory('Upper Body'))}
             className={`px-3 py-1 text-xs font-medium flat-btn cursor-pointer ${category === 'Upper Body' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}`}
           >
             Upper Body
           </button>
           <button
+            id="filter-lower-workouts"
             onClick={() => dispatch(setWorkoutCategory('Lower Body'))}
             className={`px-3 py-1 text-xs font-medium flat-btn cursor-pointer ${category === 'Lower Body' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}`}
           >
             Lower Body
           </button>
           <button
+            id="filter-cardio-workouts"
             onClick={() => dispatch(setWorkoutCategory('Cardio'))}
             className={`px-3 py-1 text-xs font-medium flat-btn cursor-pointer ${category === 'Cardio' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}`}
           >
@@ -103,16 +108,14 @@ const Workouts = () => {
       {query && (
         <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
           <span>Showing results for: <b>{searchParams.get('q')}</b></span>
-          {/* [BUTTON: Clear Search] */}
-          <button onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
+          {/* [BUTTON: clear-search-workouts] */}
+          <button id="clear-search-workouts" onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
             Clear search
           </button>
         </div>
       )}
 
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {selectedTitle && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
           Selected workout plan: <b>{selectedTitle}</b>
@@ -148,9 +151,11 @@ const Workouts = () => {
                   <span className="ml-2 px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px]">Equipment</span>
                 )}
               </span>
-              {/* [BUTTON: Select Workout] */}
+              {/* [BUTTON: select-workouts] */}
               {/* Change color: edit Tailwind class */}
               <button
+                id={`select-workouts-${w._id}`}
+                data-testid="select-workouts"
                 onClick={() => handleSelectWorkout(w)}
                 className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"
               >

@@ -92,8 +92,9 @@ const Header = () => {
                   aria-label="Search bills"
                   className="w-24 sm:w-32 md:w-36 px-2 py-1 text-xs rounded bg-slate-800 border border-slate-700 text-white placeholder-slate-400 outline-none"
                 />
-                {/* [BUTTON: Search Submit] */}
+                {/* [BUTTON: search-header] */}
                 <button
+                  id="search-header"
                   type="submit"
                   title="Search"
                   className="ml-1 px-2 py-1.5 bg-amber-500 hover:bg-amber-400 text-black text-xs flat-btn cursor-pointer shrink-0"
@@ -108,8 +109,8 @@ const Header = () => {
                 {user.username}{user.showLocation && user.country ? ` (${user.country})` : ''}
               </span>
             </Link>
-            {/* [BUTTON: Logout] */}
-            <button onClick={handleLogout} title="Sign Out" className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flat-btn cursor-pointer inline-flex items-center">
+            {/* [BUTTON: logout-header] */}
+            <button id="logout-header" onClick={handleLogout} title="Sign Out" className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flat-btn cursor-pointer inline-flex items-center">
               <FaSignOutAlt />
               <span className="hidden lg:inline ml-1.5">Logout</span>
             </button>
@@ -167,8 +168,9 @@ const Header = () => {
                   aria-label="Search"
                   className="w-24 sm:w-32 md:w-36 px-2 py-1 text-xs flat-input"
                 />
-                {/* [BUTTON: Search Submit] */}
+                {/* [BUTTON: search-header] */}
                 <button
+                  id="search-header"
                   type="submit"
                   title="Search"
                   className="ml-1 px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer shrink-0"
@@ -192,8 +194,8 @@ const Header = () => {
               </span>
             </Link>
 
-            {/* [BUTTON: Logout] */}
-            <button onClick={handleLogout} title="Logout" className="text-xs text-red-600 hover:text-red-800 p-1.5 rounded hover:bg-red-50 cursor-pointer">
+            {/* [BUTTON: logout-header] */}
+            <button id="logout-header" onClick={handleLogout} title="Logout" className="text-xs text-red-600 hover:text-red-800 p-1.5 rounded hover:bg-red-50 cursor-pointer">
               <FaSignOutAlt />
             </button>
           </div>

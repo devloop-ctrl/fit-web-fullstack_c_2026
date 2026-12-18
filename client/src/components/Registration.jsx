@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { register, resetStatus } from '../features/UserSlice';
 import { RegistrationValidation } from '../validations/RegistrationValidation';
+import InlineError from './ErrorMessage';
 
 // Renders the registration page for creating a new member account
 const Registration = () => {
@@ -59,11 +60,7 @@ const Registration = () => {
         onSubmit={handleRegister}
       >
         <Form noValidate className="p-5 space-y-2.5">
-          {isError && (
-            <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-              {message}
-            </p>
-          )}
+          {isError && <InlineError message={message} />}
 
           <div>
             <label htmlFor="username" className="block text-xs font-medium text-slate-700 mb-1">
@@ -106,10 +103,12 @@ const Registration = () => {
             </div>
           </div>
 
-          {/* [BUTTON: Create Account] */}
+          {/* [BUTTON: register-registration] */}
           {/* Change color: edit Tailwind class */}
           {/* Disable button: edit disabled={} */}
           <button
+            id="register-registration"
+            data-testid="register-registration"
             type="submit"
             disabled={isLoading}
             className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"

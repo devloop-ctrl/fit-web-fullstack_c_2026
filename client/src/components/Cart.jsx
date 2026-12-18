@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { updateCartQty, removeFromCart, createBill, getTshirts } from '../features/StoreSlice';
+import InlineError from './ErrorMessage';
 
 // Renders the shopping cart items, total, and checkout button
 const Cart = () => {
@@ -52,9 +53,7 @@ const Cart = () => {
         </Link>
       </div>
 
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {orderMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{orderMessage}</p>
       )}
@@ -71,12 +70,12 @@ const Cart = () => {
               <p className="font-bold text-slate-900">{item.title}</p>
               <p className="text-slate-500 font-mono">${(item.price * item.qty).toFixed(2)}</p>
             </div>
-            {/* [BUTTONS: Cart Item Qty & Remove] */}
+            {/* [BUTTONS: qty-minus-cart, qty-plus-cart, remove-cart] */}
             <div className="flex items-center gap-2">
-              <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} className="w-6 h-6 border border-slate-200 hover:bg-slate-100 cursor-pointer">-</button>
+              <button id={`qty-minus-cart-${item._id}`} data-testid="qty-minus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} className="w-6 h-6 border border-slate-200 hover:bg-slate-100 cursor-pointer">-</button>
               <span className="w-5 text-center font-mono">{item.qty}</span>
-              <button onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} className="w-6 h-6 border border-slate-200 hover:bg-slate-100 cursor-pointer">+</button>
-              <button onClick={() => dispatch(removeFromCart(item._id))} className="ml-2 text-red-600 hover:text-red-800 cursor-pointer">Remove</button>
+              <button id={`qty-plus-cart-${item._id}`} data-testid="qty-plus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} className="w-6 h-6 border border-slate-200 hover:bg-slate-100 cursor-pointer">+</button>
+              <button id={`remove-cart-${item._id}`} data-testid="remove-cart" onClick={() => dispatch(removeFromCart(item._id))} className="ml-2 text-red-600 hover:text-red-800 cursor-pointer">Remove</button>
             </div>
           </div>
         ))}
@@ -90,10 +89,12 @@ const Cart = () => {
             <span>${total.toFixed(2)}</span>
           </div>
 
-          {/* [BUTTON: Complete Order] */}
+          {/* [BUTTON: checkout-cart] */}
           {/* Change color: edit Tailwind class */}
           {/* Disable button: edit disabled={} */}
           <button
+            id="checkout-cart"
+            data-testid="checkout-cart"
             onClick={handleCheckout}
             disabled={isSaving}
             className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs flat-btn cursor-pointer disabled:bg-slate-400"

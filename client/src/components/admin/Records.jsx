@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord, resetFitnessStatus } from '../../features/FitnessSlice';
 import { getUsers } from '../../features/UserSlice';
+import InlineError from '../ErrorMessage';
 
 // Renders the admin measurement records list and inline add-record form
 const AdminRecords = () => {
@@ -89,9 +90,7 @@ const AdminRecords = () => {
   // _________
   return (
     <section className="space-y-4">
-      {isError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</p>
-      )}
+      {isError && <InlineError message={message} />}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
@@ -138,14 +137,14 @@ const AdminRecords = () => {
           </label>
 
           <div className="flex justify-end gap-2">
-            {/* [BUTTON: Cancel] */}
-            <button type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
+            {/* [BUTTON: cancel-records-admin] */}
+            <button id="cancel-records-admin" type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
               Cancel
             </button>
-            {/* [BUTTON: Save Record] */}
+            {/* [BUTTON: save-records-admin] */}
             {/* Change color: edit Tailwind class */}
             {/* Disable button: edit disabled={} */}
-            <button type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
+            <button id="save-records-admin" data-testid="save-records-admin" type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
               {isSaving ? 'Saving...' : 'Save'}
             </button>
           </div>
@@ -156,9 +155,9 @@ const AdminRecords = () => {
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Measurement Records ({records.length})</span>
-          {/* [BUTTON: + Add Record] */}
+          {/* [BUTTON: add-records-admin] */}
           {/* Change color: edit Tailwind class */}
-          <button onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
+          <button id="add-records-admin" data-testid="add-records-admin" onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
             + Add Record
           </button>
         </div>
@@ -201,8 +200,8 @@ const AdminRecords = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
-                    {/* [BUTTON: Delete Record] */}
-                    <button onClick={() => handleDelete(record._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                    {/* [BUTTON: delete-records-admin] */}
+                    <button id={`delete-records-admin-${record._id}`} onClick={() => handleDelete(record._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>
               ))}

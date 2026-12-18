@@ -5,6 +5,7 @@ import LocationSchema from './Location.js';
 // USERS SCHEMA (Simple fields; detailed format validation is handled by Yup on frontend)
 // _________
 const UserSchema = new mongoose.Schema({
+  id: { type: String, required: false },
   userId: { type: String, default: '' },
   // Required field: set required: true
   username: { type: String, required: true, unique: true },

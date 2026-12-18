@@ -131,43 +131,52 @@ const FitnessSlice = createSlice({
   // _________
   extraReducers: (builder) => {
     builder
+      // Reset fitness on logout (Header.jsx)
       .addCase(logout, () => initialState)
+      // Load workouts loading (Workouts.jsx)
       .addCase(getWorkouts.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.message = '';
       })
+      // Store workouts list (Workouts.jsx)
       .addCase(getWorkouts.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.workouts = action.payload;
       })
+      // Load workouts error (Workouts.jsx)
       .addCase(getWorkouts.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Add workout loading (admin/Workouts.jsx)
       .addCase(addWorkout.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Prepend new workout (admin/Workouts.jsx)
       .addCase(addWorkout.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
         state.workouts.unshift(action.payload.workout);
         state.message = action.payload.message || 'Workout added';
       })
+      // Add workout error (admin/Workouts.jsx)
       .addCase(addWorkout.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Update workout loading (admin/Workouts.jsx)
       .addCase(updateWorkout.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Replace edited workout (admin/Workouts.jsx)
       .addCase(updateWorkout.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
@@ -175,54 +184,65 @@ const FitnessSlice = createSlice({
         if (index !== -1) state.workouts[index] = action.payload.workout;
         state.message = action.payload.message || 'Workout updated';
       })
+      // Update workout error (admin/Workouts.jsx)
       .addCase(updateWorkout.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Remove deleted workout (admin/Workouts.jsx)
       .addCase(deleteWorkout.fulfilled, (state, action) => {
         state.workouts = state.workouts.filter((w) => w._id !== action.payload);
         state.message = 'Workout deleted';
       })
+      // Delete workout error (admin/Workouts.jsx)
       .addCase(deleteWorkout.rejected, (state, action) => {
         state.isError = true;
         state.message = action.payload;
       })
+      // Load records loading (Calculators.jsx)
       .addCase(getRecords.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.message = '';
       })
+      // Store records list (Calculators.jsx)
       .addCase(getRecords.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
         state.records = action.payload;
       })
+      // Load records error (Calculators.jsx)
       .addCase(getRecords.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Save record loading (Calculators.jsx)
       .addCase(addRecord.pending, (state) => {
         state.isSaving = true;
         state.isError = false;
         state.message = '';
       })
+      // Prepend new record (Calculators.jsx)
       .addCase(addRecord.fulfilled, (state, action) => {
         state.isSaving = false;
         state.isSuccess = true;
         state.records.unshift(action.payload.record);
         state.message = action.payload.message || 'Record saved';
       })
+      // Save record error (Calculators.jsx)
       .addCase(addRecord.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       })
+      // Remove deleted record (Calculators.jsx)
       .addCase(deleteRecord.fulfilled, (state, action) => {
         state.records = state.records.filter((r) => r._id !== action.payload);
         state.message = 'Record deleted';
       })
+      // Delete record error (Calculators.jsx)
       .addCase(deleteRecord.rejected, (state, action) => {
         state.isError = true;
         state.message = action.payload;
