@@ -15,12 +15,11 @@ const AdminBills = () => {
     dispatch(getBills());
   }, [dispatch]);
 
-  // Filter bills by customer name or email from the navbar search
+  // Filter bills by email from the navbar search
   const visibleBills = bills.filter((bill) => {
     if (!query) return true;
-    const name = bill.customerName || '';
     const email = bill.email || '';
-    return name.includes(query) || email.includes(query);
+    return email.includes(query);
   });
 
   return (
@@ -50,7 +49,7 @@ const AdminBills = () => {
             <thead className="bg-white border-b border-slate-200 text-slate-500">
               <tr>
                 <th className="px-4 py-2">Invoice #</th>
-                <th className="px-4 py-2">Customer</th>
+                <th className="px-4 py-2">Email</th>
                 <th className="px-4 py-2">Items</th>
                 <th className="px-4 py-2">Total</th>
                 <th className="px-4 py-2">Date</th>
@@ -73,10 +72,7 @@ const AdminBills = () => {
                   <td className="px-4 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">
                     {bill._id}
                   </td>
-                  <td className="px-4 py-2">
-                    {bill.customerName}
-                    <span className="block text-[10px] text-slate-400">{bill.email}</span>
-                  </td>
+                  <td className="px-4 py-2 text-slate-700">{bill.email}</td>
                   <td className="px-4 py-2 max-w-xs text-slate-600">
                     {bill.items.map((item, i) => (
                       <div key={i}>{item.title} x{item.qty}</div>

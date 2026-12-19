@@ -29,7 +29,7 @@ const AdminRecords = () => {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 text-slate-500">
               <tr>
-                <th className="px-4 py-2">Member</th>
+                <th className="px-4 py-2">Email</th>
                 <th className="px-4 py-2">Date</th>
                 <th className="px-4 py-2">Height / Weight</th>
                 <th className="px-4 py-2">BMI</th>
@@ -50,9 +50,8 @@ const AdminRecords = () => {
               )}
               {records.map((record) => (
                 <tr key={record._id}>
-                  <td className="px-4 py-2 font-medium">
-                    {record.user?.name || record.user?.username || 'Member'}
-                    <span className="block text-[10px] text-slate-400 font-mono">{record.user?.email}</span>
+                  <td className="px-4 py-2 font-mono text-slate-700">
+                    {record.user?.email || '-'}
                   </td>
                   <td className="px-4 py-2 text-slate-500">
                     {record.date ? new Date(record.date).toLocaleDateString() : '-'}

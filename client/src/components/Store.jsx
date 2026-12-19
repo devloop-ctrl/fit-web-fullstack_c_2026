@@ -25,16 +25,11 @@ const Store = () => {
   // _________
   // SEARCH & CART HELPERS (Used in: Store.jsx -> Product Grid & Add to Cart button)
   // _________
-  // Search and client-side price sort (Highest Price / Lowest Price)
+  // Search by title and sort by price on the client
   const shirts = tshirts
     .filter((shirt) => {
-      if (!shirt.isAvailable) return false;
       if (!query) return true;
-      return (
-        shirt.title.toLowerCase().includes(query) ||
-        (shirt.color || '').toLowerCase().includes(query) ||
-        (shirt.desc || '').toLowerCase().includes(query)
-      );
+      return shirt.title.toLowerCase().includes(query);
     })
     .sort((a, b) => (priceSort === 'high' ? Number(b.price) - Number(a.price) : Number(a.price) - Number(b.price)));
 
@@ -106,13 +101,8 @@ const Store = () => {
               <img src={shirt.image} alt={shirt.title} className="w-full h-full object-cover" />
             </div>
 
-            <div className="p-3 space-y-1">
-              <div className="text-[11px] text-slate-400 uppercase font-mono">{shirt.color}</div>
+            <div className="p-3">
               <div className="font-bold text-xs text-slate-900">{shirt.title}</div>
-              <div className="text-xs text-slate-500">{shirt.desc}</div>
-              <div className={`text-[11px] font-semibold ${shirt.stock > 0 ? 'text-slate-500' : 'text-red-600'}`}>
-                {shirt.stock > 0 ? `${shirt.stock} left` : 'Sold out'}
-              </div>
             </div>
 
             <div className="p-3 border-t border-slate-100 flex items-center justify-between">

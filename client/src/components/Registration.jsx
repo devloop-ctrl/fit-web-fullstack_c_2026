@@ -58,7 +58,8 @@ const Registration = () => {
         validationSchema={RegistrationValidation}
         onSubmit={handleRegister}
       >
-        <Form noValidate className="p-5 space-y-2.5">
+        {({ values, setFieldValue }) => (
+          <Form noValidate className="p-5 space-y-2.5">
           {isError && message && (
         <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
       )}
@@ -83,11 +84,14 @@ const Registration = () => {
             <label htmlFor="phone" className="block text-xs font-medium text-slate-700 mb-1">
               Phone Number
             </label>
-            <Field
+            <input
               id="phone"
               name="phone"
               type="tel"
+              inputMode="numeric"
               maxLength={8}
+              value={values.phone}
+              onChange={(e) => setFieldValue('phone', e.target.value.replace(/\D/g, ''))}
               placeholder="e.g. 91234567"
               className="w-full px-3 py-2 text-xs flat-input"
             />
@@ -128,7 +132,8 @@ const Registration = () => {
             Already have an account?
             <Link to="/login" className="text-slate-900 font-semibold underline ml-1">Log in</Link>
           </div>
-        </Form>
+          </Form>
+        )}
       </Formik>
     </div>
   );

@@ -324,14 +324,14 @@ app.get('/api/tshirts', async (req, res) => {
 // Create a t-shirt
 app.post('/api/tshirts', async (req, res) => {
   try {
-    const { title, price, stock, color, image, desc, isAvailable, releaseDate } = req.body;
+    const { title, price, stock, image } = req.body;
     if (!title || !image) return res.status(400).json({ message: 'Title and photo URL are required.' });
     if (!(Number(price) >= 0)) return res.status(400).json({ message: 'Price must be 0 or more.' });
     if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
       return res.status(400).json({ message: 'Stock must be a whole number of 0 or more.' });
     }
 
-    const tshirt = await new TshirtModel({ title, price, stock, color, image, desc, isAvailable, releaseDate }).save();
+    const tshirt = await new TshirtModel({ title, price, stock, image }).save();
     res.json({ tshirt, message: 'T-shirt added' });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -341,7 +341,7 @@ app.post('/api/tshirts', async (req, res) => {
 // Update a t-shirt
 app.put('/api/tshirts/:id', async (req, res) => {
   try {
-    const { title, price, stock, color, image, desc, isAvailable, releaseDate } = req.body;
+    const { title, price, stock, image } = req.body;
     if (!title || !image) return res.status(400).json({ message: 'Title and photo URL are required.' });
     if (!(Number(price) >= 0)) return res.status(400).json({ message: 'Price must be 0 or more.' });
     if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
@@ -350,7 +350,7 @@ app.put('/api/tshirts/:id', async (req, res) => {
 
     const tshirt = await TshirtModel.findOneAndUpdate(
       { _id: req.params.id },
-      { title, price, stock, color, image, desc, isAvailable, releaseDate },
+      { title, price, stock, image },
       { returnDocument: 'after', runValidators: true }
     );
     if (!tshirt) return res.status(404).json({ message: 'T-shirt not found' });
@@ -409,7 +409,7 @@ app.post('/api/bills', async (req, res) => {
         return res.status(400).json({ message: 'Item quantity must be a positive whole number.' });
       }
       const shirt = await TshirtModel.findById(tshirtId);
-      if (!shirt || !shirt.isAvailable) {
+      if (!shirt) {
         return res.status(400).json({ message: 'One of the t-shirts is no longer available' });
       }
       if (shirt.stock < quantity) {
