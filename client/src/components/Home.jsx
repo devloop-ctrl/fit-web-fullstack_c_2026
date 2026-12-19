@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { FaWeight, FaTshirt, FaBolt, FaSignInAlt, FaUserPlus, FaLock, FaInfoCircle } from 'react-icons/fa';
 
 // _________
