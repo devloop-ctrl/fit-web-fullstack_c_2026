@@ -100,7 +100,7 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).send({ message: 'Password must be at least 6 characters.' });
     }
 
-    const exists = await UserModel.findOne({ $or: [{ email: email.trim() }, { username: username.trim() }] });
+    const exists = await UserModel.findOne({   email: email.trim()  });
     if (exists) {
       res.status(400).send({ message: 'User already exists..' });
     } else {
