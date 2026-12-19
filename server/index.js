@@ -154,6 +154,47 @@ app.get('/api/users', async (req, res) => {
 
 // ---------- RECORDS (collection 1) ----------
 
+// Business logic: calculate BMI, advice, calories, and steps on the server only
+const calculateHealth = (height, weight, goal, extraCalories) => {
+  const bmi = Number((weight / ((height / 100) * (height / 100))).toFixed(1));
+  let advice = 'You are average.';
+  let baseCalories = 2100;
+  let steps = 600;
+
+  if (bmi > 20) {
+    advice = 'You need to lose weight.';
+    baseCalories = 1900;
+    steps = 1000;
+  } else if (bmi < 20) {
+    advice = 'You are healthy and lean.';
+    baseCalories = 2500;
+    steps = 500;
+  }
+
+  let calories = baseCalories;
+  let calorieNote = '';
+  if (goal === 'lose') {
+    calories = baseCalories - 200;
+    calorieNote = 'Additional calorie adjustment calculated (-200 kcal).';
+  } else if (goal === 'gain' && extraCalories) {
+    calories = baseCalories + 300;
+  }
+
+  return { bmi, advice, calories, calorieNote, steps };
+};
+
+// Preview calculation on the server without saving
+app.post('/api/records/calculate', (req, res) => {
+  const height = Number(req.body.height);
+  const weight = Number(req.body.weight);
+  if (!(height > 0) || !(weight > 0)) {
+    return res.status(400).json({ message: 'Please enter a valid positive height and weight.' });
+  }
+  const goal = req.body.goal || 'lose';
+  const extraCalories = Boolean(req.body.fatLossFocus);
+  res.json(calculateHealth(height, weight, goal, extraCalories));
+});
+
 // Read all records, or only one member's records with ?userId=
 app.get('/api/records', async (req, res) => {
   try {
@@ -187,26 +228,7 @@ app.post('/api/records', async (req, res) => {
     }
     const goal = req.body.goal || 'lose';
     const extraCalories = Boolean(req.body.fatLossFocus);
-
-    // Business logic: BMI, base calories, and steps using simple if / else if / else
-    const bmi = Number((weight / ((height / 100) * (height / 100))).toFixed(1));
-    let baseCalories = 2100;
-    let steps = 600;
-    if (bmi > 20) {
-      baseCalories = 1900;
-      steps = 1000;
-    } else if (bmi < 20) {
-      baseCalories = 2500;
-      steps = 500;
-    }
-
-    // Apply radio button and checkbox calorie adjustment
-    let calories = baseCalories;
-    if (goal === 'lose') {
-      calories = baseCalories - 200;
-    } else if (goal === 'gain' && extraCalories) {
-      calories = baseCalories + 300;
-    }
+    const { bmi, calories, steps } = calculateHealth(height, weight, goal, extraCalories);
 
     const record = await new RecordModel({
       userId: req.body.userId,
@@ -236,26 +258,7 @@ app.put('/api/records/:id', async (req, res) => {
     }
     const goal = req.body.goal || 'lose';
     const extraCalories = Boolean(req.body.fatLossFocus);
-
-    // Business logic: BMI, base calories, and steps using simple if / else if / else
-    const bmi = Number((weight / ((height / 100) * (height / 100))).toFixed(1));
-    let baseCalories = 2100;
-    let steps = 600;
-    if (bmi > 20) {
-      baseCalories = 1900;
-      steps = 1000;
-    } else if (bmi < 20) {
-      baseCalories = 2500;
-      steps = 500;
-    }
-
-    // Apply radio button and checkbox calorie adjustment
-    let calories = baseCalories;
-    if (goal === 'lose') {
-      calories = baseCalories - 200;
-    } else if (goal === 'gain' && extraCalories) {
-      calories = baseCalories + 300;
-    }
+    const { bmi, calories, steps } = calculateHealth(height, weight, goal, extraCalories);
 
     const record = await RecordModel.findOneAndUpdate(
       { _id: req.params.id },

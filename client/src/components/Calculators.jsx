@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import axios from 'axios';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
 
-// BMI, calorie, and step calculator with measurement history
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+
+// BMI, calorie, and step calculator (all math runs on the server in server/index.js)
 const Calculators = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
@@ -15,7 +18,7 @@ const Calculators = () => {
   const [calorieGoal, setCalorieGoal] = useState('lose');
   const [extraCalories, setExtraCalories] = useState(false);
 
-  // Results stay hidden until the user clicks "Calculate BMI"
+  // Results come from the server and stay hidden until "Calculate BMI" is clicked
   const [result, setResult] = useState(null);
   const [calcError, setCalcError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
@@ -27,50 +30,37 @@ const Calculators = () => {
     }
   }, [dispatch, user?._id]);
 
-  // Calculate BMI, base calories, and steps using simple if / else if / else
-  const handleCalculate = () => {
+  // Ask the server to calculate BMI, calories, and steps
+  const calculateOnServer = async (nextGoal = calorieGoal, nextExtra = extraCalories) => {
     setCalcError('');
     setStatusMessage('');
-
-    const h = Number(height);
-    const w = Number(weight);
-    if (!(h > 0) || !(w > 0)) {
-      setCalcError('Please enter a valid positive height and weight.');
+    try {
+      const res = await axios.post(`${API}/api/records/calculate`, {
+        height: Number(height),
+        weight: Number(weight),
+        goal: nextGoal,
+        fatLossFocus: nextGoal === 'gain' ? nextExtra : false
+      });
+      setResult(res.data);
+    } catch (err) {
       setResult(null);
-      return;
+      setCalcError(err.response?.data?.message || 'Could not calculate results.');
     }
-
-    const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
-    let advice;
-    let baseCalories;
-    let steps;
-
-    if (bmi > 20) {
-      advice = 'You need to lose weight.';
-      baseCalories = 1900;
-      steps = 1000;
-    } else if (bmi < 20) {
-      advice = 'You are healthy and lean.';
-      baseCalories = 2500;
-      steps = 500;
-    } else {
-      advice = 'You are average.';
-      baseCalories = 2100;
-      steps = 600;
-    }
-
-    setResult({ bmi, advice, baseCalories, steps });
   };
 
-  // Compute final calories from the base result, radio choice, and checkbox
-  let finalCalories = null;
-  if (result) {
-    if (calorieGoal === 'lose') {
-      finalCalories = result.baseCalories - 200;
-    } else {
-      finalCalories = result.baseCalories + (extraCalories ? 300 : 0);
-    }
-  }
+  // Update radio choice and recalculate on the server if already calculated
+  const handleGoalChange = (nextGoal) => {
+    const nextExtra = nextGoal === 'gain' ? extraCalories : false;
+    setCalorieGoal(nextGoal);
+    setExtraCalories(nextExtra);
+    if (result) calculateOnServer(nextGoal, nextExtra);
+  };
+
+  // Update extra calories checkbox and recalculate on the server if already calculated
+  const handleExtraChange = (checked) => {
+    setExtraCalories(checked);
+    if (result) calculateOnServer(calorieGoal, checked);
+  };
 
   // Save measurement and date to the server
   const handleSave = async () => {
@@ -111,7 +101,7 @@ const Calculators = () => {
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">Personal Health & Weight Management</h2>
-        <p className="text-xs text-slate-500">Enter your height and weight, then click Calculate BMI to see your results.</p>
+        <p className="text-xs text-slate-500">Enter your height and weight, then click Calculate BMI to calculate results on the server.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -142,7 +132,7 @@ const Calculators = () => {
           <button
             id="calculate-bmi"
             type="button"
-            onClick={handleCalculate}
+            onClick={() => calculateOnServer()}
             className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer"
           >
             Calculate BMI
@@ -169,10 +159,7 @@ const Calculators = () => {
                 name="calorieGoal"
                 value="lose"
                 checked={calorieGoal === 'lose'}
-                onChange={(e) => {
-                  setCalorieGoal(e.target.value);
-                  setExtraCalories(false);
-                }}
+                onChange={(e) => handleGoalChange(e.target.value)}
               />
               Lose Weight
             </label>
@@ -182,7 +169,7 @@ const Calculators = () => {
                 name="calorieGoal"
                 value="gain"
                 checked={calorieGoal === 'gain'}
-                onChange={(e) => setCalorieGoal(e.target.value)}
+                onChange={(e) => handleGoalChange(e.target.value)}
               />
               Gain Weight
             </label>
@@ -193,7 +180,7 @@ const Calculators = () => {
               type="checkbox"
               checked={extraCalories}
               disabled={calorieGoal !== 'gain'}
-              onChange={(e) => setExtraCalories(e.target.checked)}
+              onChange={(e) => handleExtraChange(e.target.checked)}
             />
             Add extra calories (+300 kcal)
           </label>
@@ -201,10 +188,10 @@ const Calculators = () => {
           <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
             <div className="flex justify-between">
               <span>Saved Target:</span>
-              <b data-testid="calories-value">{finalCalories !== null ? `${finalCalories} kcal` : '-'}</b>
+              <b data-testid="calories-value">{result ? `${result.calories} kcal` : '-'}</b>
             </div>
-            {result && calorieGoal === 'lose' && (
-              <p className="text-slate-600">Additional calorie adjustment calculated (-200 kcal).</p>
+            {result && result.calorieNote && (
+              <p className="text-slate-600">{result.calorieNote}</p>
             )}
           </div>
         </div>
@@ -214,7 +201,7 @@ const Calculators = () => {
           <div className="space-y-2">
             <h3 className="font-bold text-sm text-slate-900">Daily Step Target</h3>
             <p className="text-xs text-slate-500">
-              Your daily step goal is calculated automatically from your BMI result.
+              Your daily step goal is calculated automatically on the server from your BMI result.
             </p>
           </div>
 
