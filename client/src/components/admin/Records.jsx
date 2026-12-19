@@ -51,7 +51,7 @@ const AdminRecords = () => {
               {records.map((record) => (
                 <tr key={record._id}>
                   <td className="px-4 py-2 font-mono text-slate-700">
-                    {record.user?.email || '-'}
+                    {record.userId?.email || '-'}
                   </td>
                   <td className="px-4 py-2 text-slate-500">
                     {record.date ? new Date(record.date).toLocaleDateString() : '-'}

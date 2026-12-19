@@ -13,11 +13,10 @@ const initialState = {
   message: ''
 };
 
-// Load all records, or one member's records when userId is given
-export const getRecords = createAsyncThunk('fitness/getRecords', async (userId, { rejectWithValue }) => {
+// Load all records from the server
+export const getRecords = createAsyncThunk('fitness/getRecords', async (_, { rejectWithValue }) => {
   try {
-    const url = userId ? `${API}/api/records?userId=${userId}` : `${API}/api/records`;
-    const res = await axios.get(url);
+    const res = await axios.get(`${API}/api/records`);
     return res.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || error.message);

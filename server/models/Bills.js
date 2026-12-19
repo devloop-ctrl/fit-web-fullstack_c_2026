@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 
 // One line of a bill: shirt, price at purchase time, and quantity
 const BillItemSchema = mongoose.Schema({

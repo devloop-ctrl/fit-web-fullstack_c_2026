@@ -28,12 +28,15 @@ const Profile = () => {
   // _________
   // EFFECTS (Reset status and load member bills)
   // _________
+  // Load all bills and filter this member's bills on the client
   useEffect(() => {
     dispatch(resetStatus());
     if (!isAdmin && user?._id) {
-      dispatch(getBills(user._id));
+      dispatch(getBills());
     }
   }, [dispatch, isAdmin, user?._id]);
+
+  const myBills = bills.filter((bill) => bill.userId === user?._id);
 
   // _________
   // PROFILE SAVE HANDLER (Used in: Profile.jsx -> Edit Profile form)
@@ -367,7 +370,7 @@ const Profile = () => {
       {!isAdmin && (
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
-            <span className="font-bold text-xs text-slate-800">My Bills ({bills.length})</span>
+            <span className="font-bold text-xs text-slate-800">My Bills ({myBills.length})</span>
           </div>
 
           <div className="overflow-x-auto">
@@ -382,17 +385,17 @@ const Profile = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {billsLoading && bills.length === 0 && (
+                {billsLoading && myBills.length === 0 && (
                   <tr>
                     <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading bills...</td>
                   </tr>
                 )}
-                {!billsLoading && bills.length === 0 && (
+                {!billsLoading && myBills.length === 0 && (
                   <tr>
                     <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No bills found.</td>
                   </tr>
                 )}
-                {bills.map((bill) => (
+                {myBills.map((bill) => (
                   <tr key={bill._id} className="hover:bg-slate-50">
                     <td className="px-4 py-2 font-mono font-bold text-slate-900">
                       {bill._id}

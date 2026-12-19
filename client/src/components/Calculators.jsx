@@ -23,12 +23,14 @@ const Calculators = () => {
   const [calcError, setCalcError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
-  // Load this member's saved records from the server
+  // Load all records and filter this member's records on the client
   useEffect(() => {
     if (user?._id) {
-      dispatch(getRecords(user._id));
+      dispatch(getRecords());
     }
   }, [dispatch, user?._id]);
+
+  const myRecords = records.filter((r) => (r.userId?._id || r.userId) === user?._id);
 
   // Ask the server to calculate BMI, calories, and steps
   const calculateOnServer = async (nextGoal = calorieGoal, nextExtra = extraCalories) => {
@@ -269,17 +271,17 @@ const Calculators = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {isLoading && records.length === 0 && (
+              {isLoading && myRecords.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
                 </tr>
               )}
-              {!isLoading && records.length === 0 && (
+              {!isLoading && myRecords.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No saved records yet.</td>
                 </tr>
               )}
-              {records.map((record) => (
+              {myRecords.map((record) => (
                 <tr key={record._id}>
                   <td className="px-4 py-2 text-slate-500">
                     {record.date ? new Date(record.date).toLocaleDateString() : '-'}
