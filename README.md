@@ -78,7 +78,7 @@ cd client
 npm run test:run
 ```
 
-Runs the Vitest + React Testing Library test suite (5 tests: `Calculators`, `Login`, `Registration`).
+Runs the Vitest + React Testing Library test suite (4 tests: `Login` and `Registration`).
 
 ### 4. Docker Build & Run
 
