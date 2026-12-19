@@ -1,6 +1,8 @@
 === Quick Links ===
 Frontend (Local):  http://localhost:5173
 Backend (Local):   http://localhost:3002
+Frontend (Docker): http://localhost:8080
+Backend (Docker):  http://localhost:3005
 Frontend (Render): https://fit-web-front-end.onrender.com
 Backend (Render):  https://fit-web-fullstack-c-2026.onrender.com
 

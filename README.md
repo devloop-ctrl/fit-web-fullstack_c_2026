@@ -88,8 +88,9 @@ Ensure `server/.env` contains a valid `MONGODB_URI`, then run from the repositor
 docker compose up --build
 ```
 
-- Frontend (Nginx): `http://localhost:5173`
-- Backend API: `http://localhost:3002`
+- Frontend (Nginx): `http://localhost:8080`
+- Backend API: `http://localhost:3005`
+(Uses separate host ports so Docker and local `npm run dev` on `5173`/`3002` can run at the same time.)
 
 ### 5. Profile Location (LBS)
 
