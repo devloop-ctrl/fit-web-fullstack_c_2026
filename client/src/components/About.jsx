@@ -69,7 +69,7 @@ const About = () => (
           <b>External Services:</b> MongoDB Atlas (database hosting) and Google Maps Embed (nearby gyms map).
         </p>
         <p>
-          <b>AI Tools Used:</b> Gemini, Claude, and Cursor — used for code refactoring, debugging, and unit test scaffolding.
+          <b>AI Tools Used:</b> Claude (code review for bugs and security issues, and suggested fixes), Gemini (WSL 2/Docker debugging, test script orchestration, report structuring), and Cursor (API route and schema scaffolding, component inspection, code layout).
         </p>
         <p>
           <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Tailwind CSS, Vite, and Vitest.
