@@ -237,7 +237,7 @@ const AdminRecords = () => {
 
       {/* [NOTE: Purpose of Measurement Records] */}
       <div className="flat-box p-3 bg-slate-50 text-xs text-slate-600">
-        These records and selections help the admin understand users&apos; health status, enabling better health improvements and more tailored services in the future.
+        These records and selections help the admin understand users' health status, enabling better health improvements and more tailored services in the future.
       </div>
     </section>
   );

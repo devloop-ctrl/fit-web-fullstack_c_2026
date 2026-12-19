@@ -70,7 +70,7 @@ const AdminBills = () => {
       {/* [TABLE: Invoices] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50">
-          <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({visibleBills.length})</span>
+          <span className="font-bold text-xs text-slate-800">Billing & Invoices ({visibleBills.length})</span>
           <p className="text-[11px] text-slate-500">Manage customer invoices.</p>
         </div>
 

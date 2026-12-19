@@ -14,7 +14,7 @@ const Home = () => (
 
       <div className="max-w-2xl mx-auto space-y-3">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          FitPulse Health &amp; Fitness Platform
+          FitPulse Health & Fitness Platform
         </h1>
         <p className="text-sm text-slate-600">
           Personal health and weight tracking and training apparel. Sign in to access the services.
@@ -42,7 +42,7 @@ const Home = () => (
         <div className="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center text-lg">
           <FaWeight />
         </div>
-        <h3 className="font-bold text-sm text-slate-900">Personal Health &amp; Weight Management</h3>
+        <h3 className="font-bold text-sm text-slate-900">Personal Health & Weight Management</h3>
         <p className="text-xs text-slate-600">
           Calculate BMI, daily calorie targets, and activity steps. Every record is privately stored under your account.
         </p>
@@ -55,7 +55,7 @@ const Home = () => (
         <div className="w-10 h-10 bg-purple-50 text-purple-700 rounded-lg flex items-center justify-center text-lg">
           <FaTshirt />
         </div>
-        <h3 className="font-bold text-sm text-slate-900">Training T-Shirt Store &amp; Cart</h3>
+        <h3 className="font-bold text-sm text-slate-900">Training T-Shirt Store & Cart</h3>
         <p className="text-xs text-slate-600">
           Explore workout apparel, manage your cart, and complete orders with invoice tracking.
         </p>

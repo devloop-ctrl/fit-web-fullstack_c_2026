@@ -57,7 +57,7 @@ const AdminDashboard = () => {
             <span className="text-xl font-bold font-mono text-slate-900">{billsCount}</span>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-slate-900">Billing &amp; Invoices</h3>
+            <h3 className="font-bold text-sm text-slate-900">Billing & Invoices</h3>
             <p className="text-xs text-slate-500 mt-1">Manage customer invoices.</p>
           </div>
         </Link>

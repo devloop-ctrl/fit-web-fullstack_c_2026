@@ -54,7 +54,7 @@ const Profile = () => {
 
     const map = L.map(mapContainerRef.current).setView([21.5, 57.0], 5);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap'
+      attribution: 'OpenStreetMap'
     }).addTo(map);
 
     map.on('click', async (e) => {

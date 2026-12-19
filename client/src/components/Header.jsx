@@ -207,7 +207,7 @@ const Header = () => {
           </div>
           <div>
             <span className="text-lg font-bold tracking-tight text-slate-900">FitPulse</span>
-            <span className="hidden sm:block text-[10px] text-slate-400 -mt-1 font-mono">Health &amp; Fitness Platform</span>
+            <span className="hidden sm:block text-[10px] text-slate-400 -mt-1 font-mono">Health & Fitness Platform</span>
           </div>
         </Link>
 

@@ -89,7 +89,7 @@ const Calculators = () => {
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">Personal Health &amp; Weight Management</h2>
+        <h2 className="text-xl font-bold text-slate-900">Personal Health & Weight Management</h2>
         <p className="text-xs text-slate-500">Enter your measurements and click Save Record to calculate results on the server.</p>
       </div>
 

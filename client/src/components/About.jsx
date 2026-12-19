@@ -13,7 +13,7 @@ const About = () => (
         </div>
         <div>
           <h1 className="text-xl font-bold text-slate-900">About fit-web (FitPulse)</h1>
-          <p className="text-xs text-slate-500">Full-Stack MERN Health &amp; Fitness Platform</p>
+          <p className="text-xs text-slate-500">Full-Stack MERN Health & Fitness Platform</p>
         </div>
       </div>
 
@@ -57,12 +57,12 @@ const About = () => (
     <div className="flat-box p-6 space-y-3">
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
         <FaBook className="text-slate-700" />
-        <h2 className="text-base font-bold text-slate-900">External References, Libraries &amp; AI Tools</h2>
+        <h2 className="text-base font-bold text-slate-900">External References, Libraries & AI Tools</h2>
       </div>
 
       <div className="space-y-2 text-xs text-slate-700">
         <p>
-          <b>Core Libraries &amp; Frameworks:</b> React, Redux Toolkit, React Router, Axios, Formik, Yup,
+          <b>Core Libraries & Frameworks:</b> React, Redux Toolkit, React Router, Axios, Formik, Yup,
           Tailwind CSS, React Icons, Leaflet, Express, Mongoose, bcrypt, and Vitest.
         </p>
         <p>
