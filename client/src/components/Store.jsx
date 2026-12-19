@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
 
 // Renders the t-shirt catalog with keyword search and add-to-cart actions
@@ -60,23 +60,17 @@ const Store = () => {
           <h2 className="text-xl font-bold text-slate-900">T-Shirt Store</h2>
           <p className="text-xs text-slate-500">Training t-shirts designed for workouts.</p>
         </div>
-        <div className="flex items-center gap-2">
-          {/* Client-side price sort dropdown */}
-          <select
-            id="store-price-sort"
-            aria-label="Sort by price"
-            value={priceSort}
-            onChange={(e) => setPriceSort(e.target.value)}
-            className="px-2.5 py-1.5 text-xs flat-input"
-          >
-            <option value="high">Highest Price</option>
-            <option value="low">Lowest Price</option>
-          </select>
-          {/* [LINK: View Cart] */}
-          <Link to="/cart" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn">
-            View Cart ({cart.reduce((sum, item) => sum + item.qty, 0)})
-          </Link>
-        </div>
+        {/* Client-side price sort dropdown */}
+        <select
+          id="store-price-sort"
+          aria-label="Sort by price"
+          value={priceSort}
+          onChange={(e) => setPriceSort(e.target.value)}
+          className="px-2.5 py-1.5 text-xs flat-input"
+        >
+          <option value="high">Highest Price</option>
+          <option value="low">Lowest Price</option>
+        </select>
       </div>
 
       {/* [SEARCH: Active Filter Banner] */}
