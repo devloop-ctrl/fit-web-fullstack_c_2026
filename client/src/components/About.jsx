@@ -1,4 +1,4 @@
-﻿import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
+import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
 
 // _________
 // ABOUT PAGE (Public pre-login overview, developers, and references)
