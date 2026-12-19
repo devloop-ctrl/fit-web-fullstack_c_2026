@@ -132,6 +132,7 @@ app.put('/api/profile/:id', async (req, res) => {
       user.fullName = req.body.name;
     }
     if (req.body.phone !== undefined) user.phone = req.body.phone;
+    if (req.body.country !== undefined) user.country = req.body.country;
     if (req.body.showLocation !== undefined) user.showLocation = Boolean(req.body.showLocation);
     if (req.body.location !== undefined) {
       const location = req.body.location;

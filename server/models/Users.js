@@ -12,6 +12,7 @@ const UserSchema = mongoose.Schema({
   phone: { type: String, default: "" },
   picture: { type: String, default: "" },
   role: { type: String, default: "Member" },
+  country: { type: String, default: "" },
   // Real location saved from the browser
   showLocation: { type: Boolean, default: false },
   location: { lat: { type: Number }, lng: { type: Number } }

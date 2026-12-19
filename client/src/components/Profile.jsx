@@ -22,16 +22,37 @@ const Profile = () => {
   const [statusMessage, setStatusMessage] = useState('');
   const [noChangeMessage, setNoChangeMessage] = useState('');
   const [locationError, setLocationError] = useState('');
+  const [locationSuccess, setLocationSuccess] = useState('');
   const [locating, setLocating] = useState(false);
+  const [detectingCountry, setDetectingCountry] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [pickedLocation, setPickedLocation] = useState(user?.location || null);
+  const [pickedCountry, setPickedCountry] = useState(user?.country || '');
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
 
   const isMapVisible = Boolean(user?.showLocation || mapOpen);
-  const savedLat = user?.location?.lat;
-  const savedLng = user?.location?.lng;
+  const activeLocation = pickedLocation || user?.location;
+  const savedLat = activeLocation?.lat;
+  const savedLng = activeLocation?.lng;
   const hasSavedCoords = typeof savedLat === 'number' && typeof savedLng === 'number';
+
+  // Fetch country name from OpenStreetMap Nominatim for the selected coordinates
+  const lookupCountry = async (lat, lng) => {
+    setDetectingCountry(true);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`
+      );
+      const data = await res.json();
+      setPickedCountry(data.address?.country || '');
+    } catch {
+      setPickedCountry('');
+    } finally {
+      setDetectingCountry(false);
+    }
+  };
 
   const [passwordVerified, setPasswordVerified] = useState(false);
   const [checkingPassword, setCheckingPassword] = useState(false);
@@ -48,7 +69,7 @@ const Profile = () => {
     }
   }, [dispatch, isAdmin, user?._id]);
 
-  // Create the interactive OpenStreetMap and save clicked coordinates
+  // Create the interactive OpenStreetMap and detect country on click
   useEffect(() => {
     if (!isMapVisible || !mapContainerRef.current) return undefined;
 
@@ -57,14 +78,15 @@ const Profile = () => {
       attribution: 'OpenStreetMap'
     }).addTo(map);
 
-    map.on('click', async (e) => {
+    map.on('click', (e) => {
       const location = {
         lat: Number(e.latlng.lat.toFixed(5)),
         lng: Number(e.latlng.lng.toFixed(5))
       };
       setLocationError('');
-      await dispatch(updateProfile({ _id: user._id, showLocation: true, location }));
-      setStatusMessage('Location picked from map and saved.');
+      setLocationSuccess('');
+      setPickedLocation(location);
+      lookupCountry(location.lat, location.lng);
     });
 
     mapRef.current = map;
@@ -74,7 +96,7 @@ const Profile = () => {
       mapRef.current = null;
       markerRef.current = null;
     };
-  }, [isMapVisible, dispatch, user._id]);
+  }, [isMapVisible]);
 
   // Center the map and place a marker whenever saved coordinates exist or update
   useEffect(() => {
@@ -105,7 +127,7 @@ const Profile = () => {
   // Reads the real device location on click, or opens OpenStreetMap picker if OS blocks GPS
   const handleShowLocation = () => {
     setLocationError('');
-    setStatusMessage('');
+    setLocationSuccess('');
     if (!navigator.geolocation) {
       setMapOpen(true);
       setLocationError('This browser cannot share GPS location. Click anywhere on the map below to choose a location.');
@@ -114,14 +136,15 @@ const Profile = () => {
 
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
+      (position) => {
         const location = {
           lat: Number(position.coords.latitude.toFixed(5)),
           lng: Number(position.coords.longitude.toFixed(5))
         };
-        await dispatch(updateProfile({ _id: user._id, showLocation: true, location }));
         setLocating(false);
-        setStatusMessage('GPS location saved.');
+        setMapOpen(true);
+        setPickedLocation(location);
+        lookupCountry(location.lat, location.lng);
       },
       () => {
         // Permission denied or OS location turned off: open map picker without fake coordinates
@@ -132,12 +155,35 @@ const Profile = () => {
     );
   };
 
-  // Hides the map and clears the saved location
+  // Saves the detected country and selected location to the user's profile
+  const handleSaveCountry = async () => {
+    setLocationError('');
+    setLocationSuccess('');
+    if (!pickedCountry) {
+      setLocationError('Please click a country on the map first.');
+      return;
+    }
+    const result = await dispatch(
+      updateProfile({
+        _id: user._id,
+        showLocation: true,
+        location: pickedLocation,
+        country: pickedCountry
+      })
+    );
+    if (updateProfile.fulfilled.match(result)) {
+      setLocationSuccess(`Country saved: ${pickedCountry}`);
+    }
+  };
+
+  // Hides the map and clears the saved location and country
   const handleHideLocation = async () => {
     setLocationError('');
+    setLocationSuccess('');
     setMapOpen(false);
-    await dispatch(updateProfile({ _id: user._id, showLocation: false, location: null }));
-    setStatusMessage('Location hidden.');
+    setPickedLocation(null);
+    setPickedCountry('');
+    await dispatch(updateProfile({ _id: user._id, showLocation: false, location: null, country: '' }));
   };
 
   // _________
@@ -276,6 +322,10 @@ const Profile = () => {
               <span className="text-slate-500">Phone</span>
               <span className="font-semibold text-slate-900">{user.phone || '-'}</span>
             </p>
+            <p className="flex justify-between">
+              <span className="text-slate-500">Country</span>
+              <span className="font-semibold text-slate-900">{user.country || '-'}</span>
+            </p>
             {/* [BUTTONS: GPS location / Pick on OpenStreetMap / Hide] */}
             <div className="pt-3 border-t border-slate-100 space-y-3">
               <div className="flex flex-wrap gap-2">
@@ -316,20 +366,32 @@ const Profile = () => {
               {locationError && (
                 <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{locationError}</div>
               )}
+              {locationSuccess && (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{locationSuccess}</div>
+              )}
 
-              {/* Interactive OpenStreetMap: click anywhere to pick or change location */}
+              {/* Interactive OpenStreetMap: click to detect country and save it */}
               {isMapVisible && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <div
                     ref={mapContainerRef}
                     style={{ height: '220px' }}
                     className="relative z-0 w-full border border-slate-200 rounded cursor-crosshair"
                   />
-                  <p className="text-[11px] text-slate-500">
-                    {hasSavedCoords
-                      ? `Saved (${savedLat}, ${savedLng}) — click anywhere on the map to choose another location.`
-                      : 'Click anywhere on the OpenStreetMap to pick and save a location.'}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded">
+                    <span className="text-xs text-slate-700">
+                      Country: <b>{detectingCountry ? 'Detecting...' : pickedCountry || 'Click on map'}</b>
+                    </span>
+                    <button
+                      id="save-country-profile"
+                      type="button"
+                      onClick={handleSaveCountry}
+                      disabled={isSaving || detectingCountry || !pickedCountry}
+                      className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer disabled:bg-slate-400"
+                    >
+                      Save Country
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
