@@ -66,13 +66,11 @@ app.post('/api/auth/register', async (req, res) => {
     if (exists) return res.status(400).json({ message: 'This account or email is already registered.' });
 
     // Hash the password before saving
-    const id = 'U-' + Date.now();
+    const userId = 'U-' + Date.now();
     const user = await new UserModel({
-      id,
-      userId: id,
+      userId,
       username,
       name: username,
-      fullName: username,
       email,
       phone,
       role: 'Member',
@@ -121,7 +119,7 @@ app.post('/api/auth/change-password', async (req, res) => {
 
 // ---------- USERS ----------
 
-// Update the logged-in user's profile and saved location
+// Update the logged-in user's profile
 app.put('/api/profile/:id', async (req, res) => {
   try {
     const user = await UserModel.findById(req.params.id);
@@ -133,20 +131,8 @@ app.put('/api/profile/:id', async (req, res) => {
       if (taken) return res.status(400).json({ message: 'Username is already taken' });
       user.username = username;
     }
-    if (req.body.name !== undefined) {
-      user.name = req.body.name;
-      user.fullName = req.body.name;
-    }
+    if (req.body.name !== undefined) user.name = req.body.name;
     if (req.body.phone !== undefined) user.phone = req.body.phone;
-    if (req.body.country !== undefined) user.country = req.body.country;
-    if (req.body.showLocation !== undefined) user.showLocation = Boolean(req.body.showLocation);
-    if (req.body.location !== undefined) {
-      const location = req.body.location;
-      // Save only real numeric coordinates
-      user.location = location && typeof location.lat === 'number' && typeof location.lng === 'number'
-        ? { lat: location.lat, lng: location.lng }
-        : undefined;
-    }
 
     await user.save();
     user.password = undefined;
@@ -227,10 +213,7 @@ app.post('/api/records', async (req, res) => {
       date: req.body.date || Date.now(),
       height,
       weight,
-      age: Number(req.body.age) || 25,
-      gender: req.body.gender || 'male',
       goal,
-      activity: req.body.activity || 'moderate',
       fatLossFocus: extraCalories,
       bmi,
       calories,
@@ -280,10 +263,7 @@ app.put('/api/records/:id', async (req, res) => {
         date: req.body.date,
         height,
         weight,
-        age: Number(req.body.age) || 25,
-        gender: req.body.gender || 'male',
         goal,
-        activity: req.body.activity || 'moderate',
         fatLossFocus: extraCalories,
         bmi,
         calories,
@@ -426,10 +406,8 @@ app.post('/api/bills', async (req, res) => {
 
     const bill = await new BillModel({
       userId: user._id,
-      customerName: user.name || user.username,
       email: user.email,
       items: billItems,
-      subtotal: total,
       total,
       isPaid: true
     }).save();
@@ -450,8 +428,7 @@ app.put('/api/bills/:id', async (req, res) => {
     if (!bill) return res.status(404).json({ message: 'Bill not found' });
 
     bill.isPaid = req.body.isPaid;
-    bill.subtotal = Number(bill.items.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
-    bill.total = bill.subtotal;
+    bill.total = Number(bill.items.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
     await bill.save();
 
     res.json({ bill, message: 'Bill updated' });

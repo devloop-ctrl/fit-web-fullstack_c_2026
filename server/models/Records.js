@@ -1,56 +1,17 @@
 import mongoose from 'mongoose';
 
-// _________
-// RECORDS SCHEMA
-// _________
-const RecordSchema = new mongoose.Schema({
-  // Required field: set required: true
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: [true, 'Member is required'], index: true },
-  date: {
-    type: Date,
-    required: [true, 'Date is required'],
-    default: Date.now
-  },
-  height: {
-    type: Number,
-    required: [true, 'Height is required'],
-    min: [50, 'Height must be at least 50 cm'],
-    max: [250, 'Height must be at most 250 cm']
-  },
-  weight: {
-    type: Number,
-    required: [true, 'Weight is required'],
-    min: [20, 'Weight must be at least 20 kg'],
-    max: [300, 'Weight must be at most 300 kg']
-  },
-  age: {
-    type: Number,
-    default: 25
-  },
-  gender: {
-    type: String,
-    default: 'male',
-    enum: { values: ['male', 'female'], message: 'Gender must be male or female' }
-  },
-  // Default value: edit default here
-  goal: {
-    type: String,
-    default: 'maintain',
-    enum: { values: ['lose', 'maintain', 'gain'], message: 'Goal must be lose, maintain or gain' }
-  },
-  activity: {
-    type: String,
-    default: 'moderate',
-    enum: { values: ['low', 'moderate', 'high'], message: 'Activity must be low, moderate or high' }
-  },
+// Body measurement record; BMI, calories, and steps are calculated on the server
+const RecordSchema = mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
+  date: { type: Date, required: true, default: Date.now },
+  height: { type: Number, required: true, min: 50, max: 250 },
+  weight: { type: Number, required: true, min: 20, max: 300 },
+  goal: { type: String, default: 'lose', enum: ['lose', 'gain', 'maintain'] },
   fatLossFocus: { type: Boolean, default: false },
   bmi: { type: Number, default: 0 },
   calories: { type: Number, default: 0 },
   steps: { type: Number, default: 0 }
-}, {
-  timestamps: true
-});
+}, { timestamps: true });
 
-// Collection name: must match MongoDB
 const RecordModel = mongoose.model('Records', RecordSchema, 'records');
 export default RecordModel;

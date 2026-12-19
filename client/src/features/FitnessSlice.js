@@ -24,20 +24,10 @@ export const getRecords = createAsyncThunk('fitness/getRecords', async (userId, 
   }
 });
 
-// Create a record (the server calculates BMI, calories and steps)
+// Create a record (the server calculates BMI, calories, and steps)
 export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/records`, data);
-    return res.data;
-  } catch (error) {
-    return rejectWithValue(error.response?.data?.message || error.message);
-  }
-});
-
-// Update a record
-export const updateRecord = createAsyncThunk('fitness/updateRecord', async ({ _id, ...data }, { rejectWithValue }) => {
-  try {
-    const res = await axios.put(`${API}/api/records/${_id}`, data);
     return res.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || error.message);
@@ -57,16 +47,7 @@ export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async (id, 
 const FitnessSlice = createSlice({
   name: 'fitness',
   initialState,
-  reducers: {
-    // Clear loading, error and message flags
-    resetFitnessStatus: (state) => {
-      state.isLoading = false;
-      state.isSaving = false;
-      state.isSuccess = false;
-      state.isError = false;
-      state.message = '';
-    }
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(logout, () => initialState)
@@ -101,24 +82,6 @@ const FitnessSlice = createSlice({
         state.isError = true;
         state.message = action.payload;
       })
-      .addCase(updateRecord.pending, (state) => {
-        state.isSaving = true;
-        state.isError = false;
-        state.message = '';
-      })
-      .addCase(updateRecord.fulfilled, (state, action) => {
-        state.isSaving = false;
-        state.isSuccess = true;
-        // Keep the joined user data of the old row
-        const index = state.records.findIndex((r) => r._id === action.payload.record._id);
-        if (index !== -1) state.records[index] = { ...state.records[index], ...action.payload.record };
-        state.message = action.payload.message;
-      })
-      .addCase(updateRecord.rejected, (state, action) => {
-        state.isSaving = false;
-        state.isError = true;
-        state.message = action.payload;
-      })
       .addCase(deleteRecord.fulfilled, (state, action) => {
         state.records = state.records.filter((r) => r._id !== action.payload);
         state.message = 'Record deleted';
@@ -130,5 +93,4 @@ const FitnessSlice = createSlice({
   }
 });
 
-export const { resetFitnessStatus } = FitnessSlice.actions;
 export default FitnessSlice.reducer;
