@@ -105,8 +105,10 @@ app.post('/api/auth/register', async (req, res) => {
       res.status(400).send({ message: 'User already exists..' });
     } else {
       const hpass = await bcrypt.hash(password, 10);
+      const userId = 'U-' + Date.now();
       const newuser = new UserModel({
-        userId: 'U-' + Date.now(),
+        id: userId,
+        userId: userId,
         username: username.trim(),
         name: username.trim(),
         email: email.trim(),

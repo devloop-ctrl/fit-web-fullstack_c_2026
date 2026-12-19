@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 // Login account (used for authentication and profile)
 const UserSchema = mongoose.Schema({
+  id: { type: String },
   userId: { type: String, default: '' },
   username: { type: String, required: true, unique: true },
   name: { type: String, default: '' },
