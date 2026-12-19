@@ -25,14 +25,11 @@ const RecordSchema = new mongoose.Schema({
   },
   age: {
     type: Number,
-    required: [true, 'Age is required'],
-    min: [10, 'Age must be at least 10'],
-    max: [100, 'Age must be at most 100'],
-    validate: { validator: Number.isInteger, message: 'Age must be a whole number' }
+    default: 25
   },
   gender: {
     type: String,
-    required: [true, 'Gender is required'],
+    default: 'male',
     enum: { values: ['male', 'female'], message: 'Gender must be male or female' }
   },
   // Default value: edit default here

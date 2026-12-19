@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
 
-// Measurement inputs and history; BMI, calories, and steps are calculated on the server
+// BMI, calorie, and step calculator with measurement history
 const Calculators = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
@@ -10,15 +10,16 @@ const Calculators = () => {
 
   const today = new Date().toISOString().split('T')[0];
   const [date, setDate] = useState(today);
-  const [height, setHeight] = useState(175);
-  const [weight, setWeight] = useState(70);
-  const [age, setAge] = useState(26);
-  const [gender, setGender] = useState('male');
-  const [goal, setGoal] = useState('maintain');
-  const [activity, setActivity] = useState('moderate');
-  const [fatLossFocus, setFatLossFocus] = useState(false);
+  const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
+  const [goalDropdown, setGoalDropdown] = useState('maintain');
+  const [calorieGoal, setCalorieGoal] = useState('lose');
+  const [extraCalories, setExtraCalories] = useState(false);
+
+  // Results stay hidden until the user clicks "Calculate BMI"
+  const [result, setResult] = useState(null);
+  const [calcError, setCalcError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
-  const [duplicateError, setDuplicateError] = useState('');
 
   // Load this member's saved records from the server
   useEffect(() => {
@@ -27,51 +28,72 @@ const Calculators = () => {
     }
   }, [dispatch, user?._id]);
 
-  // Latest record returned by the server (holds server-calculated bmi, calories, and steps)
-  const latest = records[0];
-
-  // Send raw inputs to the server so the server validates and calculates BMI, calories, and steps
-  const handleSave = async () => {
+  // Calculate BMI, base calories, and steps using simple if / else if / else
+  const handleCalculate = () => {
+    setCalcError('');
     setStatusMessage('');
-    setDuplicateError('');
 
     const h = Number(height);
     const w = Number(weight);
-    const a = Number(age);
-
-    // Prevent saving the exact same inputs on the same date
-    const isDuplicate = records.some((r) => {
-      const rDate = r.date ? new Date(r.date).toISOString().split('T')[0] : '';
-      return (
-        rDate === date &&
-        Number(r.height) === h &&
-        Number(r.weight) === w &&
-        Number(r.age) === a &&
-        r.gender === gender &&
-        r.goal === goal &&
-        r.activity === activity &&
-        Boolean(r.fatLossFocus) === Boolean(fatLossFocus)
-      );
-    });
-    if (isDuplicate) {
-      setDuplicateError('Duplicate entry is not allowed: the same inputs already exist for this date.');
+    if (!(h > 0) || !(w > 0)) {
+      setCalcError('Please enter a valid positive height and weight.');
+      setResult(null);
       return;
     }
 
-    const result = await dispatch(
+    const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
+    let advice;
+    let baseCalories;
+    let steps;
+
+    if (bmi > 20) {
+      advice = 'You need to lose weight.';
+      baseCalories = 1900;
+      steps = 1000;
+    } else if (bmi < 20) {
+      advice = 'You are healthy and lean.';
+      baseCalories = 2500;
+      steps = 500;
+    } else {
+      advice = 'You are average.';
+      baseCalories = 2100;
+      steps = 600;
+    }
+
+    setResult({ bmi, advice, baseCalories, steps });
+  };
+
+  // Compute final calories from the base result, radio choice, and checkbox
+  let finalCalories = null;
+  if (result) {
+    if (calorieGoal === 'lose') {
+      finalCalories = result.baseCalories - 200;
+    } else {
+      finalCalories = result.baseCalories + (extraCalories ? 300 : 0);
+    }
+  }
+
+  // Save measurement and date to the server
+  const handleSave = async () => {
+    setStatusMessage('');
+    setCalcError('');
+
+    if (!result) {
+      setCalcError('Please click Calculate BMI first.');
+      return;
+    }
+
+    const res = await dispatch(
       addRecord({
         userId: user._id,
         date,
-        height: h,
-        weight: w,
-        age: a,
-        gender,
-        goal,
-        activity,
-        fatLossFocus
+        height: Number(height),
+        weight: Number(weight),
+        goal: calorieGoal,
+        fatLossFocus: calorieGoal === 'gain' ? extraCalories : false
       })
     );
-    if (addRecord.fulfilled.match(result)) {
+    if (addRecord.fulfilled.match(res)) {
       setStatusMessage('Record saved successfully.');
     }
   };
@@ -80,8 +102,8 @@ const Calculators = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this record?')) return;
     setStatusMessage('');
-    const result = await dispatch(deleteRecord(id));
-    if (deleteRecord.fulfilled.match(result)) {
+    const res = await dispatch(deleteRecord(id));
+    if (deleteRecord.fulfilled.match(res)) {
       setStatusMessage('Record deleted.');
     }
   };
@@ -90,11 +112,11 @@ const Calculators = () => {
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">Personal Health & Weight Management</h2>
-        <p className="text-xs text-slate-500">Enter your measurements and click Save Record to calculate results on the server.</p>
+        <p className="text-xs text-slate-500">Enter your height and weight, then click Calculate BMI to see your results.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* BMI inputs */}
+        {/* BMI Calculator card */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">BMI Calculator</h3>
 
@@ -104,6 +126,7 @@ const Calculators = () => {
             type="number"
             value={height}
             onChange={(e) => setHeight(e.target.value)}
+            placeholder="e.g. 175"
             className="w-full px-3 py-1.5 text-sm flat-input"
           />
 
@@ -113,87 +136,103 @@ const Calculators = () => {
             type="number"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
+            placeholder="e.g. 70"
             className="w-full px-3 py-1.5 text-sm flat-input"
           />
 
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs">
+          <button
+            id="calculate-bmi"
+            type="button"
+            onClick={handleCalculate}
+            className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer"
+          >
+            Calculate BMI
+          </button>
+
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
             <div className="flex justify-between">
-              <span>Saved Score:</span>
-              <b data-testid="bmi-value">{latest ? latest.bmi : '-'}</b>
+              <span>Score:</span>
+              <b data-testid="bmi-value">{result ? result.bmi : '-'}</b>
             </div>
+            {result && <p className="text-slate-700 font-medium">{result.advice}</p>}
           </div>
         </div>
 
-        {/* Calorie inputs */}
+        {/* Calorie Calculator card */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Calorie Calculator</h3>
-
-          <label htmlFor="calc-age" className="block text-xs text-slate-600">Age</label>
-          <input
-            id="calc-age"
-            type="number"
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            className="w-full px-3 py-1.5 text-sm flat-input"
-          />
-
-          <span className="block text-xs text-slate-600">Gender</span>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-1.5 text-xs text-slate-700">
-              <input type="radio" name="gender" value="male" checked={gender === 'male'} onChange={(e) => setGender(e.target.value)} />
-              Male
-            </label>
-            <label className="flex items-center gap-1.5 text-xs text-slate-700">
-              <input type="radio" name="gender" value="female" checked={gender === 'female'} onChange={(e) => setGender(e.target.value)} />
-              Female
-            </label>
-          </div>
 
           <label htmlFor="calc-goal" className="block text-xs text-slate-600">Goal</label>
           <select
             id="calc-goal"
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
+            value={goalDropdown}
+            onChange={(e) => setGoalDropdown(e.target.value)}
             className="w-full px-3 py-1.5 text-sm flat-input"
           >
-            <option value="lose">Weight Loss (-400 kcal)</option>
             <option value="maintain">Maintenance</option>
-            <option value="gain">Muscle Gain (+350 kcal)</option>
           </select>
 
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs">
+          <span className="block text-xs text-slate-600">Weight Plan</span>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-1.5 text-xs text-slate-700">
+              <input
+                type="radio"
+                name="calorieGoal"
+                value="lose"
+                checked={calorieGoal === 'lose'}
+                onChange={(e) => {
+                  setCalorieGoal(e.target.value);
+                  setExtraCalories(false);
+                }}
+              />
+              Lose Weight
+            </label>
+            <label className="flex items-center gap-1.5 text-xs text-slate-700">
+              <input
+                type="radio"
+                name="calorieGoal"
+                value="gain"
+                checked={calorieGoal === 'gain'}
+                onChange={(e) => setCalorieGoal(e.target.value)}
+              />
+              Gain Weight
+            </label>
+          </div>
+
+          <label className={`flex items-center gap-2 text-xs ${calorieGoal === 'gain' ? 'text-slate-700' : 'text-slate-400'}`}>
+            <input
+              type="checkbox"
+              checked={extraCalories}
+              disabled={calorieGoal !== 'gain'}
+              onChange={(e) => setExtraCalories(e.target.checked)}
+            />
+            Add extra calories (+300 kcal)
+          </label>
+
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
             <div className="flex justify-between">
               <span>Saved Target:</span>
-              <b data-testid="calories-value">{latest ? `${latest.calories} kcal` : '-'}</b>
+              <b data-testid="calories-value">{finalCalories !== null ? `${finalCalories} kcal` : '-'}</b>
             </div>
+            {result && calorieGoal === 'lose' && (
+              <p className="text-slate-600">Additional calorie adjustment calculated (-200 kcal).</p>
+            )}
           </div>
         </div>
 
-        {/* Daily step inputs */}
-        <div className="flat-box p-5 space-y-3">
-          <h3 className="font-bold text-sm text-slate-900">Daily Step Target</h3>
-
-          <label htmlFor="calc-activity" className="block text-xs text-slate-600">Activity Level</label>
-          <select
-            id="calc-activity"
-            value={activity}
-            onChange={(e) => setActivity(e.target.value)}
-            className="w-full px-3 py-1.5 text-sm flat-input"
-          >
-            <option value="low">Low Activity</option>
-            <option value="moderate">Moderate Activity</option>
-            <option value="high">High Activity</option>
-          </select>
-
-          <label className="flex items-center gap-2 text-xs text-slate-600">
-            <input type="checkbox" checked={fatLossFocus} onChange={(e) => setFatLossFocus(e.target.checked)} />
-            My focus is fat loss (+2000 steps)
-          </label>
+        {/* Daily Step Target card */}
+        <div className="flat-box p-5 space-y-3 flex flex-col justify-between">
+          <div className="space-y-2">
+            <h3 className="font-bold text-sm text-slate-900">Daily Step Target</h3>
+            <p className="text-xs text-slate-500">
+              Your daily step goal is calculated automatically from your BMI result.
+            </p>
+          </div>
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs">
             <div className="flex justify-between">
               <span>Saved Target:</span>
-              <b data-testid="steps-value">{latest ? `${latest.steps} steps` : '-'}</b>
+              <b data-testid="steps-value">{result ? `${result.steps} steps` : '-'}</b>
             </div>
           </div>
         </div>
@@ -202,8 +241,8 @@ const Calculators = () => {
       {isError && message && (
         <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
       )}
-      {duplicateError && (
-        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{duplicateError}</p>
+      {calcError && (
+        <p className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{calcError}</p>
       )}
       {statusMessage && (
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
@@ -274,7 +313,12 @@ const Calculators = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
-                    <button id={`delete-calculators-${record._id}`} data-testid="delete-calculators" onClick={() => handleDelete(record._id)} className="text-red-500 hover:text-red-700 cursor-pointer">
+                    <button
+                      id={`delete-calculators-${record._id}`}
+                      data-testid="delete-calculators"
+                      onClick={() => handleDelete(record._id)}
+                      className="text-red-500 hover:text-red-700 cursor-pointer"
+                    >
                       Delete
                     </button>
                   </td>

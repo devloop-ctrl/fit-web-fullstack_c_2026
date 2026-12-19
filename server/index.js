@@ -189,33 +189,42 @@ app.post('/api/records', async (req, res) => {
 
     const height = Number(req.body.height);
     const weight = Number(req.body.weight);
-    const age = Number(req.body.age);
-    if (!(height > 0) || !(weight > 0) || !(age > 0)) {
-      return res.status(400).json({ message: 'Height, weight, and age must be positive numbers.' });
+    if (!(height > 0) || !(weight > 0)) {
+      return res.status(400).json({ message: 'Height and weight must be positive numbers.' });
     }
-    if (!['male', 'female'].includes(req.body.gender)) {
-      return res.status(400).json({ message: 'Gender must be male or female.' });
-    }
-    const goal = req.body.goal || 'maintain';
-    const activity = req.body.activity || 'moderate';
-    const fatLossFocus = Boolean(req.body.fatLossFocus);
+    const goal = req.body.goal || 'lose';
+    const extraCalories = Boolean(req.body.fatLossFocus);
 
-    // Business logic: BMI, daily calories, daily steps
+    // Business logic: BMI, base calories, and steps using simple if / else if / else
     const bmi = Number((weight / ((height / 100) * (height / 100))).toFixed(1));
-    const bmr = 10 * weight + 6.25 * height - 5 * age + (req.body.gender === 'male' ? 5 : -161);
-    const calories = Math.round(bmr * 1.4) + (goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0);
-    const steps = (activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000) + (fatLossFocus ? 2000 : 0);
+    let baseCalories = 2100;
+    let steps = 600;
+    if (bmi > 20) {
+      baseCalories = 1900;
+      steps = 1000;
+    } else if (bmi < 20) {
+      baseCalories = 2500;
+      steps = 500;
+    }
+
+    // Apply radio button and checkbox calorie adjustment
+    let calories = baseCalories;
+    if (goal === 'lose') {
+      calories = baseCalories - 200;
+    } else if (goal === 'gain' && extraCalories) {
+      calories = baseCalories + 300;
+    }
 
     const record = await new RecordModel({
       userId: req.body.userId,
       date: req.body.date || Date.now(),
       height,
       weight,
-      age,
-      gender: req.body.gender,
+      age: Number(req.body.age) || 25,
+      gender: req.body.gender || 'male',
       goal,
-      activity,
-      fatLossFocus,
+      activity: req.body.activity || 'moderate',
+      fatLossFocus: extraCalories,
       bmi,
       calories,
       steps
@@ -232,26 +241,47 @@ app.put('/api/records/:id', async (req, res) => {
   try {
     const height = Number(req.body.height);
     const weight = Number(req.body.weight);
-    const age = Number(req.body.age);
-    if (!(height > 0) || !(weight > 0) || !(age > 0)) {
-      return res.status(400).json({ message: 'Height, weight, and age must be positive numbers.' });
+    if (!(height > 0) || !(weight > 0)) {
+      return res.status(400).json({ message: 'Height and weight must be positive numbers.' });
     }
-    if (!['male', 'female'].includes(req.body.gender)) {
-      return res.status(400).json({ message: 'Gender must be male or female.' });
-    }
-    const goal = req.body.goal || 'maintain';
-    const activity = req.body.activity || 'moderate';
-    const fatLossFocus = Boolean(req.body.fatLossFocus);
+    const goal = req.body.goal || 'lose';
+    const extraCalories = Boolean(req.body.fatLossFocus);
 
-    // Business logic: BMI, daily calories, daily steps
+    // Business logic: BMI, base calories, and steps using simple if / else if / else
     const bmi = Number((weight / ((height / 100) * (height / 100))).toFixed(1));
-    const bmr = 10 * weight + 6.25 * height - 5 * age + (req.body.gender === 'male' ? 5 : -161);
-    const calories = Math.round(bmr * 1.4) + (goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0);
-    const steps = (activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000) + (fatLossFocus ? 2000 : 0);
+    let baseCalories = 2100;
+    let steps = 600;
+    if (bmi > 20) {
+      baseCalories = 1900;
+      steps = 1000;
+    } else if (bmi < 20) {
+      baseCalories = 2500;
+      steps = 500;
+    }
+
+    // Apply radio button and checkbox calorie adjustment
+    let calories = baseCalories;
+    if (goal === 'lose') {
+      calories = baseCalories - 200;
+    } else if (goal === 'gain' && extraCalories) {
+      calories = baseCalories + 300;
+    }
 
     const record = await RecordModel.findOneAndUpdate(
       { _id: req.params.id },
-      { date: req.body.date, height, weight, age, gender: req.body.gender, goal, activity, fatLossFocus, bmi, calories, steps },
+      {
+        date: req.body.date,
+        height,
+        weight,
+        age: Number(req.body.age) || 25,
+        gender: req.body.gender || 'male',
+        goal,
+        activity: req.body.activity || 'moderate',
+        fatLossFocus: extraCalories,
+        bmi,
+        calories,
+        steps
+      },
       { returnDocument: 'after', runValidators: true }
     );
     if (!record) return res.status(404).json({ message: 'Record not found' });
