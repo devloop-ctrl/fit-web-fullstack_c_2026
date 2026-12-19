@@ -4,7 +4,6 @@ import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { updateProfile, verifyPassword, changePassword, resetStatus } from '../features/UserSlice';
 import { ProfileValidation } from '../validations/ProfileValidation';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
-import Avatar from './Avatar';
 
 // Renders the user's profile (read-only until Edit Profile is clicked) and password renewal
 const Profile = () => {
@@ -117,42 +116,7 @@ const Profile = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Account Overview */}
-        <div className="flat-box overflow-hidden">
-          <div className="p-3 border-b border-slate-200 bg-slate-50">
-            <span className="font-bold text-xs text-slate-800">Account Overview</span>
-          </div>
-
-          <div className="p-4 text-xs space-y-3">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <Avatar user={user} size={56} />
-              <div>
-                <p className="font-bold text-sm text-slate-900">{user.username}</p>
-                <p className="text-slate-500">{user.role}</p>
-              </div>
-            </div>
-
-            <p className="flex justify-between">
-              <span className="text-slate-500">Email</span>
-              <span className="font-semibold text-slate-900">{user.email}</span>
-            </p>
-            <p className="flex justify-between">
-              <span className="text-slate-500">Username</span>
-              <span className="font-semibold text-slate-900">{user.username}</span>
-            </p>
-            <p className="flex justify-between">
-              <span className="text-slate-500">Full Name</span>
-              <span className="font-semibold text-slate-900">{user.name || '-'}</span>
-            </p>
-            <p className="flex justify-between">
-              <span className="text-slate-500">Phone</span>
-              <span className="font-semibold text-slate-900">{user.phone || '-'}</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          {/* Edit Profile: Read-only until Edit Profile is clicked */}
+        {/* Edit Profile: Read-only until Edit Profile is clicked */}
           <div className="flat-box overflow-hidden">
             <div className="p-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
               <span className="font-bold text-xs text-slate-800">Edit Profile</span>
@@ -381,7 +345,6 @@ const Profile = () => {
               )}
             </Formik>
           </div>
-        </div>
       </div>
     </section>
   );
