@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import axios from 'axios';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
-
-// BMI, calorie, and step calculator (all math runs on the server in server/index.js)
+// BMI, calorie, and step calculator with insert, show, and delete operations
 const Calculators = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
@@ -18,53 +15,65 @@ const Calculators = () => {
   const [calorieGoal, setCalorieGoal] = useState('lose');
   const [extraCalories, setExtraCalories] = useState(false);
 
-  // Results come from the server and stay hidden until "Calculate BMI" is clicked
+  // Calculated results stay hidden until "Calculate BMI" is clicked
   const [result, setResult] = useState(null);
   const [calcError, setCalcError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
-  // Load all records and filter this member's records on the client
+  // Load only the logged-in user's records by email
   useEffect(() => {
-    if (user?._id) {
-      dispatch(getRecords());
+    if (user?.email) {
+      dispatch(getRecords(user.email));
     }
-  }, [dispatch, user?._id]);
+  }, [dispatch, user?.email]);
 
-  const myRecords = records.filter((r) => (r.userId?._id || r.userId) === user?._id);
-
-  // Ask the server to calculate BMI, calories, and steps
-  const calculateOnServer = async (nextGoal = calorieGoal, nextExtra = extraCalories) => {
+  // Client-side BMI calculation: BMI = Weight / (Height in meters * Height in meters)
+  const handleCalculate = () => {
     setCalcError('');
     setStatusMessage('');
-    try {
-      const res = await axios.post(`${API}/api/records/calculate`, {
-        height: Number(height),
-        weight: Number(weight),
-        goal: nextGoal,
-        fatLossFocus: nextGoal === 'gain' ? nextExtra : false
-      });
-      setResult(res.data);
-    } catch (err) {
+
+    const h = Number(height);
+    const w = Number(weight);
+    if (!(h > 0) || !(w > 0)) {
+      setCalcError('Please enter a valid positive height and weight.');
       setResult(null);
-      setCalcError(err.response?.data?.message || 'Could not calculate results.');
+      return;
     }
+
+    const heightMeters = h / 100;
+    const bmi = Number((w / (heightMeters * heightMeters)).toFixed(1));
+    let advice;
+    let baseCalories;
+    let steps;
+
+    if (bmi > 20) {
+      advice = 'You need to lose weight.';
+      baseCalories = 1900;
+      steps = 1000;
+    } else if (bmi < 20) {
+      advice = 'You are healthy and lean.';
+      baseCalories = 2500;
+      steps = 500;
+    } else {
+      advice = 'You are average.';
+      baseCalories = 2100;
+      steps = 600;
+    }
+
+    setResult({ bmi, advice, baseCalories, steps });
   };
 
-  // Update radio choice and recalculate on the server if already calculated
-  const handleGoalChange = (nextGoal) => {
-    const nextExtra = nextGoal === 'gain' ? extraCalories : false;
-    setCalorieGoal(nextGoal);
-    setExtraCalories(nextExtra);
-    if (result) calculateOnServer(nextGoal, nextExtra);
-  };
+  // Final calories based on radio selection and optional checkbox
+  let finalCalories = null;
+  if (result) {
+    if (calorieGoal === 'lose') {
+      finalCalories = result.baseCalories - 200;
+    } else {
+      finalCalories = result.baseCalories + (extraCalories ? 300 : 0);
+    }
+  }
 
-  // Update extra calories checkbox and recalculate on the server if already calculated
-  const handleExtraChange = (checked) => {
-    setExtraCalories(checked);
-    if (result) calculateOnServer(calorieGoal, checked);
-  };
-
-  // Save measurement and date to the server
+  // Insert the calculated record into MongoDB for the logged-in user's email
   const handleSave = async () => {
     setStatusMessage('');
     setCalcError('');
@@ -76,12 +85,16 @@ const Calculators = () => {
 
     const res = await dispatch(
       addRecord({
+        email: user.email,
         userId: user._id,
         date,
         height: Number(height),
         weight: Number(weight),
         goal: calorieGoal,
-        fatLossFocus: calorieGoal === 'gain' ? extraCalories : false
+        fatLossFocus: calorieGoal === 'gain' ? extraCalories : false,
+        bmi: result.bmi,
+        calories: finalCalories,
+        steps: result.steps
       })
     );
     if (addRecord.fulfilled.match(res)) {
@@ -89,11 +102,11 @@ const Calculators = () => {
     }
   };
 
-  // Delete a saved measurement record after confirmation
+  // Delete a record from MongoDB using its actual _id
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this record?')) return;
     setStatusMessage('');
-    const res = await dispatch(deleteRecord(id));
+    const res = await dispatch(deleteRecord({ id, email: user.email }));
     if (deleteRecord.fulfilled.match(res)) {
       setStatusMessage('Record deleted.');
     }
@@ -103,7 +116,7 @@ const Calculators = () => {
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">Personal Health & Weight Management</h2>
-        <p className="text-xs text-slate-500">Enter your height and weight, then click Calculate BMI to calculate results on the server.</p>
+        <p className="text-xs text-slate-500">Enter your height and weight, then click Calculate BMI.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -134,7 +147,7 @@ const Calculators = () => {
           <button
             id="calculate-bmi"
             type="button"
-            onClick={() => calculateOnServer()}
+            onClick={handleCalculate}
             className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer"
           >
             Calculate BMI
@@ -161,7 +174,10 @@ const Calculators = () => {
                 name="calorieGoal"
                 value="lose"
                 checked={calorieGoal === 'lose'}
-                onChange={(e) => handleGoalChange(e.target.value)}
+                onChange={(e) => {
+                  setCalorieGoal(e.target.value);
+                  setExtraCalories(false);
+                }}
               />
               Lose Weight
             </label>
@@ -171,7 +187,7 @@ const Calculators = () => {
                 name="calorieGoal"
                 value="gain"
                 checked={calorieGoal === 'gain'}
-                onChange={(e) => handleGoalChange(e.target.value)}
+                onChange={(e) => setCalorieGoal(e.target.value)}
               />
               Gain Weight
             </label>
@@ -182,7 +198,7 @@ const Calculators = () => {
               type="checkbox"
               checked={extraCalories}
               disabled={calorieGoal !== 'gain'}
-              onChange={(e) => handleExtraChange(e.target.checked)}
+              onChange={(e) => setExtraCalories(e.target.checked)}
             />
             Add extra calories (+300 kcal)
           </label>
@@ -190,10 +206,10 @@ const Calculators = () => {
           <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
             <div className="flex justify-between">
               <span>Saved Target:</span>
-              <b data-testid="calories-value">{result ? `${result.calories} kcal` : '-'}</b>
+              <b data-testid="calories-value">{finalCalories !== null ? `${finalCalories} kcal` : '-'}</b>
             </div>
-            {result && result.calorieNote && (
-              <p className="text-slate-600">{result.calorieNote}</p>
+            {result && calorieGoal === 'lose' && (
+              <p className="text-slate-600">Additional calorie adjustment calculated (-200 kcal).</p>
             )}
           </div>
         </div>
@@ -203,7 +219,7 @@ const Calculators = () => {
           <div className="space-y-2">
             <h3 className="font-bold text-sm text-slate-900">Daily Step Target</h3>
             <p className="text-xs text-slate-500">
-              Your daily step goal is calculated automatically on the server from your BMI result.
+              Your daily step goal is calculated from your BMI result.
             </p>
           </div>
 
@@ -252,7 +268,7 @@ const Calculators = () => {
         </div>
       </div>
 
-      {/* Measurement history table */}
+      {/* Measurement history table: Date | Height | Weight | BMI | Calories | Steps | Delete */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 bg-slate-50 border-b border-slate-200 font-bold text-xs text-slate-800">
           My Measurement History
@@ -263,30 +279,32 @@ const Calculators = () => {
             <thead className="border-b border-slate-200 text-slate-500">
               <tr>
                 <th className="px-4 py-2">Date</th>
-                <th className="px-4 py-2">Height / Weight</th>
+                <th className="px-4 py-2">Height</th>
+                <th className="px-4 py-2">Weight</th>
                 <th className="px-4 py-2">BMI</th>
                 <th className="px-4 py-2">Calories</th>
                 <th className="px-4 py-2">Steps</th>
-                <th className="px-4 py-2"></th>
+                <th className="px-4 py-2 text-right">Delete</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {isLoading && myRecords.length === 0 && (
+              {isLoading && records.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
                 </tr>
               )}
-              {!isLoading && myRecords.length === 0 && (
+              {!isLoading && records.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No saved records yet.</td>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">No saved records yet.</td>
                 </tr>
               )}
-              {myRecords.map((record) => (
+              {records.map((record) => (
                 <tr key={record._id}>
                   <td className="px-4 py-2 text-slate-500">
                     {record.date ? new Date(record.date).toLocaleDateString() : '-'}
                   </td>
-                  <td className="px-4 py-2">{record.height} cm / {record.weight} kg</td>
+                  <td className="px-4 py-2">{record.height} cm</td>
+                  <td className="px-4 py-2">{record.weight} kg</td>
                   <td className="px-4 py-2 font-bold">{record.bmi}</td>
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>

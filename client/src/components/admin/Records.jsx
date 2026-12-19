@@ -5,12 +5,13 @@ import { getRecords } from '../../features/FitnessSlice';
 // Renders the admin read-only table of all member measurement records
 const AdminRecords = () => {
   const dispatch = useDispatch();
+  const user = useSelector((state) => state.user.user);
   const { records, isLoading, isError, message } = useSelector((state) => state.fitness);
 
   // Load all member measurement records on mount
   useEffect(() => {
-    dispatch(getRecords());
-  }, [dispatch]);
+    dispatch(getRecords(user?.email));
+  }, [dispatch, user?.email]);
 
   return (
     <section className="space-y-4">
@@ -51,7 +52,7 @@ const AdminRecords = () => {
               {records.map((record) => (
                 <tr key={record._id}>
                   <td className="px-4 py-2 font-mono text-slate-700">
-                    {record.userId?.email || '-'}
+                    {record.email || record.userId?.email || '-'}
                   </td>
                   <td className="px-4 py-2 text-slate-500">
                     {record.date ? new Date(record.date).toLocaleDateString() : '-'}

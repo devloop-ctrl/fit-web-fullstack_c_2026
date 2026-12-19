@@ -67,11 +67,12 @@ export const deleteTshirt = createAsyncThunk('store/deleteTshirt', async (id, { 
   }
 });
 
-// Used in: Profile.jsx -> My Bills, admin/Bills.jsx
-// API endpoint: fetch bills GET
-export const getBills = createAsyncThunk('store/getBills', async (_, { rejectWithValue }) => {
+// Used in: Bill.jsx, admin/Bills.jsx
+// API endpoint: fetch bills GET (filtered by email on server; admin gets all)
+export const getBills = createAsyncThunk('store/getBills', async (email, { rejectWithValue }) => {
   try {
-    const res = await axios.get(`${API}/api/bills`);
+    const url = email ? `${API}/api/bills?email=${encodeURIComponent(email)}` : `${API}/api/bills`;
+    const res = await axios.get(url);
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || err.message);

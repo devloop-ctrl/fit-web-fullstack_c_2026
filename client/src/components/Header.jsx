@@ -136,6 +136,9 @@ const Header = () => {
             <NavLink to="/store" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaTshirt className="text-xs" />Store
             </NavLink>
+            <NavLink to="/bills" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <FaFileInvoiceDollar className="text-xs" />Bills
+            </NavLink>
             <NavLink to="/map" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaMapMarkerAlt className="text-xs" />Map
             </NavLink>

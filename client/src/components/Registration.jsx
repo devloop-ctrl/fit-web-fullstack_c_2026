@@ -27,7 +27,7 @@ const Registration = () => {
     const result = await dispatch(
       register({
         username: values.username.trim(),
-        email: values.email.trim(),
+        email: values.email.trim().toLowerCase(),
         phone: values.phone.trim(),
         password: values.password
       })

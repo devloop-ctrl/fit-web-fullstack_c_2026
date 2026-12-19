@@ -27,7 +27,7 @@ const Login = () => {
   const handleLogin = async (values) => {
     dispatch(resetStatus());
     const result = await dispatch(
-      login({ email: values.email.trim(), password: values.password })
+      login({ email: values.email.trim().toLowerCase(), password: values.password })
     );
 
     if (login.fulfilled.match(result)) {

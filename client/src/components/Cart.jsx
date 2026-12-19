@@ -27,12 +27,15 @@ const Cart = () => {
     setOrderMessage('');
     const result = await dispatch(
       createBill({
+        email: user.email,
         userId: user._id,
-        items: cart.map((item) => ({ tshirtId: item._id, qty: item.qty }))
+        items: cart.map((item) => ({ tshirtId: item._id, qty: item.qty })),
+        total
       })
     );
     if (createBill.fulfilled.match(result)) {
-      setOrderMessage(`Order completed! Total: $${Number(result.payload.bill.total).toFixed(2)}`);
+      const billCode = result.payload.bill.billId || result.payload.bill._id;
+      setOrderMessage(`Order completed! Bill ID: ${billCode} — Total: $${Number(result.payload.bill.total).toFixed(2)}`);
       dispatch(getTshirts());
     }
   };
@@ -56,7 +59,10 @@ const Cart = () => {
         <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
       )}
       {orderMessage && (
-        <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{orderMessage}</p>
+        <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800 flex items-center justify-between gap-2">
+          <span>{orderMessage}</span>
+          <Link to="/bills" className="underline font-semibold text-emerald-900 shrink-0">View Bills</Link>
+        </div>
       )}
 
       {/* [SECTION: Cart Items] */}

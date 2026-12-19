@@ -8,12 +8,13 @@ const AdminBills = () => {
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
+  const user = useSelector((state) => state.user.user);
   const { bills, isLoading, isError, message } = useSelector((state) => state.store);
 
-  // Load all invoices when the page opens
+  // Load all invoices for admin
   useEffect(() => {
-    dispatch(getBills());
-  }, [dispatch]);
+    dispatch(getBills(user?.email));
+  }, [dispatch, user?.email]);
 
   // Filter bills by email from the navbar search
   const visibleBills = bills.filter((bill) => {
@@ -70,7 +71,7 @@ const AdminBills = () => {
               {visibleBills.map((bill) => (
                 <tr key={bill._id} className="hover:bg-slate-50">
                   <td className="px-4 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">
-                    {bill._id}
+                    {bill.billId || bill._id}
                   </td>
                   <td className="px-4 py-2 text-slate-700">{bill.email}</td>
                   <td className="px-4 py-2 max-w-xs text-slate-600">

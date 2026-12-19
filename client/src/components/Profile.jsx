@@ -2,21 +2,16 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { updateProfile, verifyPassword, changePassword, resetStatus } from '../features/UserSlice';
-import { getBills } from '../features/StoreSlice';
 import { ProfileValidation } from '../validations/ProfileValidation';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
 import Avatar from './Avatar';
 
-// Renders the user profile, password renewal, and bills
+// Renders the user's profile (read-only until Edit Profile is clicked) and password renewal
 const Profile = () => {
-  // _________
-  // STATE & REDUX (User info, bills, and password renewal lock)
-  // _________
   const dispatch = useDispatch();
   const { user, isSaving, isError, message } = useSelector((state) => state.user);
-  const { bills, isLoading: billsLoading } = useSelector((state) => state.store);
-  const isAdmin = user?.role?.toLowerCase() === 'admin';
 
+  const [isEditing, setIsEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [noChangeMessage, setNoChangeMessage] = useState('');
 
@@ -25,23 +20,12 @@ const Profile = () => {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
-  // _________
-  // EFFECTS (Reset status and load member bills)
-  // _________
-  // Load all bills and filter this member's bills on the client
+  // Clear old status messages on mount
   useEffect(() => {
     dispatch(resetStatus());
-    if (!isAdmin && user?._id) {
-      dispatch(getBills());
-    }
-  }, [dispatch, isAdmin, user?._id]);
+  }, [dispatch]);
 
-  const myBills = bills.filter((bill) => bill.userId === user?._id);
-
-  // _________
-  // PROFILE SAVE HANDLER (Used in: Profile.jsx -> Edit Profile form)
-  // _________
-  // Checks for actual edits and saves updated profile fields to the server
+  // Save updated username, full name, and phone (email stays read-only)
   const handleProfileSubmit = async (values) => {
     setStatusMessage('');
     setNoChangeMessage('');
@@ -69,14 +53,12 @@ const Profile = () => {
       })
     );
     if (updateProfile.fulfilled.match(result)) {
+      setIsEditing(false);
       setStatusMessage('Profile updated successfully.');
     }
   };
 
-  // _________
-  // PASSWORD RENEW HANDLERS (Used in: Profile.jsx -> Renew Password section)
-  // _________
-  // Verifies the user's old password on the server to unlock new password fields
+  // Verify old password using bcrypt on the server
   const handleCheckOldPassword = async (oldPassword) => {
     setPasswordError('');
     setPasswordSuccess('');
@@ -87,7 +69,7 @@ const Profile = () => {
     }
 
     setCheckingPassword(true);
-    const result = await dispatch(verifyPassword({ userId: user._id, oldPassword }));
+    const result = await dispatch(verifyPassword({ email: user.email, userId: user._id, oldPassword }));
     setCheckingPassword(false);
 
     if (verifyPassword.fulfilled.match(result) && result.payload.valid) {
@@ -99,7 +81,7 @@ const Profile = () => {
     }
   };
 
-  // Submits the verified old password and new password to update credentials
+  // Update password with bcrypt hashing on the server
   const handlePasswordSubmit = async (values, { resetForm }) => {
     setPasswordError('');
     setPasswordSuccess('');
@@ -110,6 +92,7 @@ const Profile = () => {
 
     const result = await dispatch(
       changePassword({
+        email: user.email,
         userId: user._id,
         currentPassword: values.currentPassword,
         newPassword: values.newPassword
@@ -124,20 +107,17 @@ const Profile = () => {
     }
   };
 
-  // _________
-  // RENDER (Account overview + Edit Profile + Renew Password + My Bills)
-  // _________
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">My Profile</h2>
         <p className="text-xs text-slate-500">
-          Update your profile details or renew your password.
+          View or update your personal details and renew your password.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* [SECTION: Account Overview] */}
+        {/* Account Overview */}
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <span className="font-bold text-xs text-slate-800">Account Overview</span>
@@ -147,16 +127,14 @@ const Profile = () => {
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <Avatar user={user} size={56} />
               <div>
-                <p className="font-bold text-sm text-slate-900">
-                  {user.username}
-                </p>
+                <p className="font-bold text-sm text-slate-900">{user.username}</p>
                 <p className="text-slate-500">{user.role}</p>
               </div>
             </div>
 
             <p className="flex justify-between">
-              <span className="text-slate-500">User ID</span>
-              <span className="font-semibold text-slate-900">{user.userId || user._id}</span>
+              <span className="text-slate-500">Email</span>
+              <span className="font-semibold text-slate-900">{user.email}</span>
             </p>
             <p className="flex justify-between">
               <span className="text-slate-500">Username</span>
@@ -167,24 +145,33 @@ const Profile = () => {
               <span className="font-semibold text-slate-900">{user.name || '-'}</span>
             </p>
             <p className="flex justify-between">
-              <span className="text-slate-500">Email</span>
-              <span className="font-semibold text-slate-900">{user.email}</span>
-            </p>
-            <p className="flex justify-between">
               <span className="text-slate-500">Phone</span>
               <span className="font-semibold text-slate-900">{user.phone || '-'}</span>
             </p>
           </div>
         </div>
+
         <div className="space-y-4">
-          {/* [FORM: Edit Profile] */}
+          {/* Edit Profile: Read-only until Edit Profile is clicked */}
           <div className="flat-box overflow-hidden">
-            <div className="p-3 border-b border-slate-200 bg-slate-50">
+            <div className="p-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
               <span className="font-bold text-xs text-slate-800">Edit Profile</span>
+              {!isEditing && (
+                <button
+                  id="edit-profile-btn"
+                  type="button"
+                  onClick={() => {
+                    setStatusMessage('');
+                    setNoChangeMessage('');
+                    setIsEditing(true);
+                  }}
+                  className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
+                >
+                  Edit Profile
+                </button>
+              )}
             </div>
 
-            {/* [FORM: Edit Profile] */}
-            {/* Add validation: edit Yup schema */}
             <Formik
               enableReinitialize
               initialValues={{
@@ -196,83 +183,117 @@ const Profile = () => {
               validationSchema={ProfileValidation}
               onSubmit={handleProfileSubmit}
             >
-              <Form noValidate className="p-4 space-y-3">
-                {isError && message && (
-          <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
-        )}
-                {noChangeMessage && (
-                  <p className="p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
-                    {noChangeMessage}
-                  </p>
-                )}
-                {statusMessage && (
-                  <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
-                    {statusMessage}
-                  </p>
-                )}
+              {({ resetForm }) => (
+                <Form noValidate className="p-4 space-y-3">
+                  {isError && message && (
+                    <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
+                  )}
+                  {noChangeMessage && (
+                    <p className="p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                      {noChangeMessage}
+                    </p>
+                  )}
+                  {statusMessage && (
+                    <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
+                      {statusMessage}
+                    </p>
+                  )}
 
-                <div>
-                  <label htmlFor="profile-email" className="block text-xs font-medium text-slate-700 mb-1">
-                    Email (read-only)
-                  </label>
-                  <Field
-                    id="profile-email"
-                    name="email"
-                    type="email"
-                    readOnly
-                    disabled
-                    className="w-full px-3 py-2 text-xs flat-input bg-slate-100 text-slate-500"
-                  />
-                </div>
+                  <div>
+                    <label htmlFor="profile-email" className="block text-xs font-medium text-slate-700 mb-1">
+                      Email (Read-only)
+                    </label>
+                    <Field
+                      id="profile-email"
+                      name="email"
+                      type="email"
+                      readOnly
+                      disabled
+                      className="w-full px-3 py-2 text-xs flat-input bg-slate-100 text-slate-500"
+                    />
+                  </div>
 
-                <div>
-                  <label htmlFor="profile-username" className="block text-xs font-medium text-slate-700 mb-1">
-                    Username
-                  </label>
-                  <Field id="profile-username" name="username" type="text" className="w-full px-3 py-2 text-xs flat-input" />
-                  <ErrorMessage name="username" component="p" className="text-[11px] text-red-600 mt-1" />
-                </div>
+                  <div>
+                    <label htmlFor="profile-username" className="block text-xs font-medium text-slate-700 mb-1">
+                      Username
+                    </label>
+                    <Field
+                      id="profile-username"
+                      name="username"
+                      type="text"
+                      readOnly={!isEditing}
+                      disabled={!isEditing}
+                      className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-600"
+                    />
+                    <ErrorMessage name="username" component="p" className="text-[11px] text-red-600 mt-1" />
+                  </div>
 
-                <div>
-                  <label htmlFor="profile-name" className="block text-xs font-medium text-slate-700 mb-1">
-                    Full Name
-                  </label>
-                  <Field id="profile-name" name="name" type="text" className="w-full px-3 py-2 text-xs flat-input" />
-                  <ErrorMessage name="name" component="p" className="text-[11px] text-red-600 mt-1" />
-                </div>
+                  <div>
+                    <label htmlFor="profile-name" className="block text-xs font-medium text-slate-700 mb-1">
+                      Full Name
+                    </label>
+                    <Field
+                      id="profile-name"
+                      name="name"
+                      type="text"
+                      readOnly={!isEditing}
+                      disabled={!isEditing}
+                      className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-600"
+                    />
+                    <ErrorMessage name="name" component="p" className="text-[11px] text-red-600 mt-1" />
+                  </div>
 
-                <div>
-                  <label htmlFor="profile-phone" className="block text-xs font-medium text-slate-700 mb-1">
-                    Phone
-                  </label>
-                  <Field id="profile-phone" name="phone" type="tel" className="w-full px-3 py-2 text-xs flat-input" />
-                  <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
-                </div>
+                  <div>
+                    <label htmlFor="profile-phone" className="block text-xs font-medium text-slate-700 mb-1">
+                      Phone
+                    </label>
+                    <Field
+                      id="profile-phone"
+                      name="phone"
+                      type="tel"
+                      readOnly={!isEditing}
+                      disabled={!isEditing}
+                      className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-600"
+                    />
+                    <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
+                  </div>
 
-                {/* [BUTTON: save-profile] */}
-                {/* Change color: edit Tailwind class */}
-                {/* Disable button: edit disabled={} */}
-                <button
-                  id="save-profile"
-                  data-testid="save-profile"
-                  type="submit"
-                  disabled={isSaving}
-                  className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
-                >
-                  {isSaving ? 'Saving...' : 'Save Changes'}
-                </button>
-              </Form>
+                  {isEditing && (
+                    <div className="flex gap-2">
+                      <button
+                        id="save-profile"
+                        data-testid="save-profile"
+                        type="submit"
+                        disabled={isSaving}
+                        className="flex-1 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
+                      >
+                        {isSaving ? 'Saving...' : 'Save Changes'}
+                      </button>
+                      <button
+                        id="cancel-profile-edit"
+                        type="button"
+                        onClick={() => {
+                          resetForm();
+                          setNoChangeMessage('');
+                          setIsEditing(false);
+                        }}
+                        className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </Form>
+              )}
             </Formik>
           </div>
 
-          {/* [FORM: Renew Password with Old Password Check] */}
+          {/* Renew Password */}
           <div className="flat-box overflow-hidden">
             <div className="p-3 border-b border-slate-200 bg-slate-50">
               <span className="font-bold text-xs text-slate-800">Renew Password</span>
             </div>
 
-            {/* [FORM: Edit Profile] */}
-            {/* Add validation: edit Yup schema */}
             <Formik
               initialValues={{ currentPassword: '', newPassword: '', confirmPassword: '' }}
               validationSchema={ChangePasswordValidation}
@@ -281,8 +302,8 @@ const Profile = () => {
               {({ values, handleChange }) => (
                 <Form noValidate className="p-4 space-y-3">
                   {passwordError && (
-          <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{passwordError}</div>
-        )}
+                    <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{passwordError}</div>
+                  )}
                   {passwordSuccess && (
                     <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
                       {passwordSuccess}
@@ -305,7 +326,6 @@ const Profile = () => {
                         }}
                         className="w-full px-3 py-2 text-xs flat-input"
                       />
-                      {/* [BUTTON: check-password-profile] */}
                       <button
                         id="check-password-profile"
                         data-testid="check-password-profile"
@@ -348,8 +368,6 @@ const Profile = () => {
                     <ErrorMessage name="confirmPassword" component="p" className="text-[11px] text-red-600 mt-1" />
                   </div>
 
-                  {/* [BUTTON: update-password-profile] */}
-                  {/* Disable button: edit disabled={} */}
                   <button
                     id="update-password-profile"
                     data-testid="update-password-profile"
@@ -365,63 +383,6 @@ const Profile = () => {
           </div>
         </div>
       </div>
-
-      {/* [TABLE: Member Bills] */}
-      {!isAdmin && (
-        <div className="flat-box overflow-hidden">
-          <div className="p-3 border-b border-slate-200 bg-slate-50">
-            <span className="font-bold text-xs text-slate-800">My Bills ({myBills.length})</span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-white border-b border-slate-200 text-slate-500">
-                <tr>
-                  <th className="px-4 py-2">Invoice #</th>
-                  <th className="px-4 py-2">Items</th>
-                  <th className="px-4 py-2">Amount</th>
-                  <th className="px-4 py-2">Date</th>
-                  <th className="px-4 py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {billsLoading && myBills.length === 0 && (
-                  <tr>
-                    <td colSpan="5" className="px-4 py-6 text-center text-slate-400">Loading bills...</td>
-                  </tr>
-                )}
-                {!billsLoading && myBills.length === 0 && (
-                  <tr>
-                    <td colSpan="5" className="px-4 py-6 text-center text-slate-400">No bills found.</td>
-                  </tr>
-                )}
-                {myBills.map((bill) => (
-                  <tr key={bill._id} className="hover:bg-slate-50">
-                    <td className="px-4 py-2 font-mono font-bold text-slate-900">
-                      {bill._id}
-                    </td>
-                    <td className="px-4 py-2 text-slate-600">
-                      {bill.items.map((item, i) => (
-                        <div key={i}>{item.title} x{item.qty}</div>
-                      ))}
-                    </td>
-                    <td className="px-4 py-2 font-mono font-semibold">${bill.total}</td>
-                    <td className="px-4 py-2 text-slate-500">
-                      {new Date(bill.date).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-2">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                        Paid
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
     </section>
   );
 };

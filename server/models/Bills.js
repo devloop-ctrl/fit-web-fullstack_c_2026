@@ -8,10 +8,11 @@ const BillItemSchema = mongoose.Schema({
   qty: { type: Number, required: true, min: 1, max: 10 }
 }, { _id: false });
 
-// Invoice created at checkout; the server calculates total
+// Invoice created at checkout and linked to the user's email
 const BillSchema = mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-  email: { type: String, default: '' },
+  billId: { type: String, unique: true, sparse: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' },
+  email: { type: String, required: true },
   items: { type: [BillItemSchema], required: true },
   total: { type: Number, required: true, min: 0 },
   isPaid: { type: Boolean, default: true },

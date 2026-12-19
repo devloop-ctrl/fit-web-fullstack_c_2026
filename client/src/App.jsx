@@ -11,6 +11,7 @@ import Registration from './components/Registration';
 import Calculators from './components/Calculators';
 import Store from './components/Store';
 import Cart from './components/Cart';
+import Bill from './components/Bill';
 import Map from './components/Map';
 import Profile from './components/Profile';
 
@@ -53,6 +54,7 @@ const App = () => {
             <Route path="/calculators" element={isMember ? <Calculators /> : <Navigate to="/login" replace />} />
             <Route path="/store" element={isMember ? <Store /> : <Navigate to="/login" replace />} />
             <Route path="/cart" element={isMember ? <Cart /> : <Navigate to="/login" replace />} />
+            <Route path="/bills" element={isLoggedIn ? <Bill /> : <Navigate to="/login" replace />} />
             <Route path="/map" element={isMember ? <Map /> : <Navigate to="/login" replace />} />
             <Route path="/profile" element={isLoggedIn ? <Profile /> : <Navigate to="/login" replace />} />
 

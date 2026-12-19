@@ -13,17 +13,18 @@ const initialState = {
   message: ''
 };
 
-// Load all records from the server
-export const getRecords = createAsyncThunk('fitness/getRecords', async (_, { rejectWithValue }) => {
+// Load records for the logged-in user by email (admin receives all records)
+export const getRecords = createAsyncThunk('fitness/getRecords', async (email, { rejectWithValue }) => {
   try {
-    const res = await axios.get(`${API}/api/records`);
+    const url = email ? `${API}/api/records?email=${encodeURIComponent(email)}` : `${API}/api/records`;
+    const res = await axios.get(url);
     return res.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || error.message);
   }
 });
 
-// Create a record (the server calculates BMI, calories, and steps)
+// Insert a new measurement record into MongoDB
 export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { rejectWithValue }) => {
   try {
     const res = await axios.post(`${API}/api/records`, data);
@@ -33,10 +34,11 @@ export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { re
   }
 });
 
-// Delete a record
-export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async (id, { rejectWithValue }) => {
+// Delete a record by MongoDB _id (verified against user email)
+export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async ({ id, email }, { rejectWithValue }) => {
   try {
-    await axios.delete(`${API}/api/records/${id}`);
+    const url = email ? `${API}/api/records/${id}?email=${encodeURIComponent(email)}` : `${API}/api/records/${id}`;
+    await axios.delete(url);
     return id;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || error.message);

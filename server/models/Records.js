@@ -1,8 +1,9 @@
 import mongoose from 'mongoose';
 
-// Body measurement record; BMI, calories, and steps are calculated on the server
+// Body measurement record identified by user email
 const RecordSchema = mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' },
+  email: { type: String, default: '' },
   date: { type: Date, required: true, default: Date.now },
   height: { type: Number, required: true, min: 50, max: 250 },
   weight: { type: Number, required: true, min: 20, max: 300 },

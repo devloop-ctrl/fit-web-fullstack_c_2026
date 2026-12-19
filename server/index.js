@@ -30,109 +30,124 @@ app.listen(PORT, () => {
   console.log('Server connected at port no ' + PORT);
 });
 
-// Helper: calculate BMI, advice, calories, and steps on the server
+// Normalize email consistently across all routes
+const cleanEmail = (value = '') => String(value).trim().toLowerCase();
+
+// Generate a collision-safe date-based bill ID (e.g. BILL-20261219-0012-482)
+let billSeq = 0;
+const generateBillId = () => {
+  billSeq += 1;
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const seqPart = String(billSeq).padStart(3, '0');
+  const timePart = String(Date.now()).slice(-4);
+  return `BILL-${datePart}-${seqPart}${timePart}`;
+};
+
+// Server-side health calculation for records
 const calculateHealth = (height, weight, goal, fatLossFocus) => {
-  const bmi = Number((weight / ((height / 100) * (height / 100))).toFixed(1));
-  let advice = 'You are average.';
+  const heightMeters = height / 100;
+  const bmi = Number((weight / (heightMeters * heightMeters)).toFixed(1));
   let baseCalories = 2100;
   let steps = 600;
 
   if (bmi > 20) {
-    advice = 'You need to lose weight.';
     baseCalories = 1900;
     steps = 1000;
   } else if (bmi < 20) {
-    advice = 'You are healthy and lean.';
     baseCalories = 2500;
     steps = 500;
   }
 
   let calories = baseCalories;
-  let calorieNote = '';
   if (goal === 'lose') {
     calories = baseCalories - 200;
-    calorieNote = 'Additional calorie adjustment calculated (-200 kcal).';
   } else if (goal === 'gain' && fatLossFocus) {
     calories = baseCalories + 300;
   }
 
-  return { bmi, advice, calories, calorieNote, steps };
+  return { bmi, calories, steps };
 };
 
-// ---------- AUTH & USERS ----------
+// ---------- 1. LOGIN & REGISTER ----------
 
-// Login with email and password
+// Login using normalized email and bcrypt password check
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = cleanEmail(req.body.email);
+    const password = req.body.password || '';
     if (!email || !password) {
       return res.status(400).send({ message: 'Email and password are required.' });
     }
 
-    const user = await UserModel.findOne({ email: email.trim() });
-    if (user) {
-      const match = await bcrypt.compare(password, user.password);
-      if (match) {
-        user.password = undefined;
-        res.send({ user: user, message: 'success' });
-      } else {
-        res.status(401).send({ message: 'Invalid Credentials' });
-      }
-    } else {
-      res.status(401).send({ message: 'User not found' });
+    const user = await UserModel.findOne({ email: email });
+    if (!user) {
+      return res.status(401).send({ message: 'Incorrect email or password.' });
     }
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) {
+      return res.status(401).send({ message: 'Incorrect email or password.' });
+    }
+
+    user.password = undefined;
+    res.send({ user, message: 'success' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Register a new member
+// Register a new user with unique normalized email and bcrypt hashed password
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { username, email, phone, password } = req.body;
+    const username = (req.body.username || '').trim();
+    const email = cleanEmail(req.body.email);
+    const phone = (req.body.phone || '').trim();
+    const password = String(req.body.password || '');
+
     if (!username || !email) {
       return res.status(400).send({ message: 'Username and email are required.' });
     }
-    if (!/^[79]\d{7}$/.test((phone || '').trim())) {
+    if (!/^[79]\d{7}$/.test(phone)) {
       return res.status(400).send({ message: 'Phone must be an 8-digit Omani number starting with 7 or 9.' });
     }
-    if (!password || password.length < 6) {
+    if (password.length < 6) {
       return res.status(400).send({ message: 'Password must be at least 6 characters.' });
     }
 
-    const exists = await UserModel.findOne({   email: email.trim()  });
-    if (exists) {
-      res.status(400).send({ message: 'User already exists..' });
-    } else {
-      const hpass = await bcrypt.hash(password, 10);
-      const userId = 'U-' + Date.now();
-      const newuser = new UserModel({
-        id: userId,
-        userId: userId,
-        username: username.trim(),
-        name: username.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        role: 'Member',
-        password: hpass
-      });
-      await newuser.save();
-      newuser.password = undefined;
-      res.send({ user: newuser, message: 'User Registered' });
+    const existing = await UserModel.findOne({ email: email });
+    if (existing) {
+      return res.status(400).send({ message: 'This email is already registered.' });
     }
+
+    const hpass = await bcrypt.hash(password, 10);
+    const userId = 'U-' + Date.now();
+    const newuser = await UserModel.create({
+      id: userId,
+      userId,
+      username,
+      name: username,
+      email,
+      phone,
+      role: 'Member',
+      password: hpass
+    });
+
+    newuser.password = undefined;
+    res.send({ user: newuser, message: 'Registration successful. Please log in.' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Check old password before password change
+// Verify old password using email (or userId) before unlocking password renewal
 app.post('/api/auth/verify-password', async (req, res) => {
   try {
-    const { userId, oldPassword } = req.body;
-    const user = await UserModel.findOne({ _id: userId });
+    const email = cleanEmail(req.body.email);
+    const query = email ? { email } : { _id: req.body.userId };
+    const user = await UserModel.findOne(query);
     if (!user) return res.send({ valid: false, message: 'User not found' });
 
-    const match = await bcrypt.compare(oldPassword || '', user.password);
+    const match = await bcrypt.compare(req.body.oldPassword || '', user.password);
     if (match) {
       res.send({ valid: true, message: 'Old password verified' });
     } else {
@@ -143,76 +158,90 @@ app.post('/api/auth/verify-password', async (req, res) => {
   }
 });
 
-// Change password
+// Update password in MongoDB using email (or userId) and bcrypt
 app.post('/api/auth/change-password', async (req, res) => {
   try {
-    const { userId, currentPassword, newPassword } = req.body;
-    const user = await UserModel.findOne({ _id: userId });
+    const email = cleanEmail(req.body.email);
+    const query = email ? { email } : { _id: req.body.userId };
+    const user = await UserModel.findOne(query);
     if (!user) return res.status(404).send({ message: 'User not found' });
 
-    const match = await bcrypt.compare(currentPassword || '', user.password);
+    const match = await bcrypt.compare(req.body.currentPassword || '', user.password);
     if (!match) return res.status(401).send({ message: 'Current password is incorrect' });
-    if (!newPassword || newPassword.length < 6) {
+
+    const newPassword = String(req.body.newPassword || '');
+    if (newPassword.length < 6) {
       return res.status(400).send({ message: 'Password must be at least 6 characters.' });
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
-    await user.save();
+    const hpass = await bcrypt.hash(newPassword, 10);
+    await UserModel.updateOne({ _id: user._id }, { password: hpass });
     res.send({ message: 'Password updated successfully' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Update profile
+// ---------- 2. PROFILE & USERS ----------
+
+// Update editable profile fields (email stays read-only)
 app.put('/api/profile/:id', async (req, res) => {
   try {
-    const { username, name, phone } = req.body;
-    const user = await UserModel.findOne({ _id: req.params.id });
-    if (!user) return res.status(404).send({ message: 'User not found' });
+    const username = (req.body.username || '').trim();
+    const name = (req.body.name || '').trim();
+    const phone = (req.body.phone || '').trim();
 
-    if (username && username.trim() !== user.username) {
-      const taken = await UserModel.findOne({ _id: { $ne: user._id }, username: username.trim() });
-      if (taken) return res.status(400).send({ message: 'Username is already taken' });
-      user.username = username.trim();
+    if (!username || !name || !phone) {
+      return res.status(400).send({ message: 'Username, full name, and phone are required.' });
     }
-    if (name !== undefined) user.name = name;
-    if (phone !== undefined) user.phone = phone;
 
-    await user.save();
-    user.password = undefined;
-    res.send({ user: user, message: 'Profile updated' });
+    const updated = await UserModel.findByIdAndUpdate(
+      req.params.id,
+      { username, name, phone },
+      { returnDocument: 'after' }
+    ).select('userId username name email phone role');
+
+    if (!updated) return res.status(404).send({ message: 'User not found' });
+    res.send({ user: updated, message: 'Profile updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// List all users (without passwords)
+// List all users (without passwords) using Mongoose query chaining
 app.get('/api/users', async (req, res) => {
   try {
-    const users = await UserModel.find({}, { password: 0, __v: 0 }).sort({ createdAt: -1 });
+    const users = await UserModel.find()
+      .select('userId username name email phone role')
+      .sort({ createdAt: -1 });
     res.send(users);
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// ---------- RECORDS (Collection 1) ----------
+// ---------- 3. RECORDS (Collection 1) ----------
 
-// Preview BMI, calories, and steps on the server
-app.post('/api/records/calculate', (req, res) => {
-  const height = Number(req.body.height);
-  const weight = Number(req.body.weight);
-  if (!(height > 0) || !(weight > 0)) {
-    return res.status(400).send({ message: 'Please enter a valid positive height and weight.' });
-  }
-  const result = calculateHealth(height, weight, req.body.goal || 'lose', Boolean(req.body.fatLossFocus));
-  res.send(result);
-});
-
-// Get all records
+// Get records: filtered by user email for members, or all records for admin
 app.get('/api/records', async (req, res) => {
   try {
+    const email = cleanEmail(req.query.email);
+    if (email) {
+      const user = await UserModel.findOne({ email }).select('_id email role');
+      if (!user) return res.send([]);
+
+      // Admin sees all records; normal users see only their own records
+      if (user.role?.toLowerCase() === 'admin') {
+        const allRecords = await RecordModel.find().populate('userId', 'email').sort({ date: -1 });
+        return res.send(allRecords);
+      }
+
+      const myRecords = await RecordModel.find({
+        $or: [{ email: user.email }, { userId: user._id }]
+      }).sort({ date: -1 });
+      return res.send(myRecords);
+    }
+
     const records = await RecordModel.find().populate('userId', 'email').sort({ date: -1 });
     res.send(records);
   } catch (error) {
@@ -220,33 +249,39 @@ app.get('/api/records', async (req, res) => {
   }
 });
 
-// Save a new record
+// Create a measurement record linked to the user's email
 app.post('/api/records', async (req, res) => {
   try {
-    const { userId, date, goal, fatLossFocus } = req.body;
+    const email = cleanEmail(req.body.email);
     const height = Number(req.body.height);
     const weight = Number(req.body.weight);
     if (!(height > 0) || !(weight > 0)) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
-    const user = await UserModel.findOne({ _id: userId });
+    const user = email
+      ? await UserModel.findOne({ email }).select('_id email')
+      : await UserModel.findOne({ _id: req.body.userId }).select('_id email');
     if (!user) return res.status(404).send({ message: 'User not found' });
 
-    const { bmi, calories, steps } = calculateHealth(height, weight, goal || 'lose', Boolean(fatLossFocus));
-    const newRecord = new RecordModel({
-      userId,
-      date: date || Date.now(),
+    const goal = req.body.goal || 'lose';
+    const fatLossFocus = Boolean(req.body.fatLossFocus);
+    const { bmi, calories, steps } = calculateHealth(height, weight, goal, fatLossFocus);
+
+    const record = await RecordModel.create({
+      userId: user._id,
+      email: user.email,
+      date: req.body.date || Date.now(),
       height,
       weight,
-      goal: goal || 'lose',
-      fatLossFocus: Boolean(fatLossFocus),
+      goal,
+      fatLossFocus,
       bmi,
       calories,
       steps
     });
-    await newRecord.save();
-    res.send({ record: newRecord, message: 'Record saved' });
+
+    res.send({ record, message: 'Record saved' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -255,44 +290,52 @@ app.post('/api/records', async (req, res) => {
 // Update a record
 app.put('/api/records/:id', async (req, res) => {
   try {
-    const { date, goal, fatLossFocus } = req.body;
     const height = Number(req.body.height);
     const weight = Number(req.body.weight);
     if (!(height > 0) || !(weight > 0)) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
-    const record = await RecordModel.findOne({ _id: req.params.id });
-    if (!record) return res.status(404).send({ message: 'Record not found' });
+    const goal = req.body.goal || 'lose';
+    const fatLossFocus = Boolean(req.body.fatLossFocus);
+    const { bmi, calories, steps } = calculateHealth(height, weight, goal, fatLossFocus);
 
-    const { bmi, calories, steps } = calculateHealth(height, weight, goal || 'lose', Boolean(fatLossFocus));
-    record.date = date;
-    record.height = height;
-    record.weight = weight;
-    record.goal = goal || 'lose';
-    record.fatLossFocus = Boolean(fatLossFocus);
-    record.bmi = bmi;
-    record.calories = calories;
-    record.steps = steps;
-    await record.save();
-    res.send({ record: record, message: 'Record updated' });
+    const record = await RecordModel.findByIdAndUpdate(
+      req.params.id,
+      { date: req.body.date, height, weight, goal, fatLossFocus, bmi, calories, steps },
+      { returnDocument: 'after' }
+    );
+    if (!record) return res.status(404).send({ message: 'Record not found' });
+    res.send({ record, message: 'Record updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Delete a record
+// Delete a record by MongoDB _id (enforces ownership when email is provided)
 app.delete('/api/records/:id', async (req, res) => {
   try {
-    const delRecord = await RecordModel.findOneAndDelete({ _id: req.params.id });
-    if (!delRecord) return res.status(404).send({ message: 'Record not found' });
+    const email = cleanEmail(req.query.email);
+    const existing = await RecordModel.findOne({ _id: req.params.id });
+    if (!existing) return res.status(404).send({ message: 'Record not found' });
+
+    if (email) {
+      const user = await UserModel.findOne({ email }).select('_id email role');
+      const isOwner = user && (existing.email === user.email || String(existing.userId) === String(user._id));
+      const isAdmin = user?.role?.toLowerCase() === 'admin';
+      if (!isOwner && !isAdmin) {
+        return res.status(403).send({ message: 'You can only delete your own records.' });
+      }
+    }
+
+    const delRecord = await RecordModel.findByIdAndDelete(req.params.id);
     res.send({ record: delRecord, message: 'Record deleted' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// ---------- TSHIRTS (Collection 2) ----------
+// ---------- 4. TSHIRTS (Collection 2) ----------
 
 // Get all t-shirts
 app.get('/api/tshirts', async (req, res) => {
@@ -304,7 +347,7 @@ app.get('/api/tshirts', async (req, res) => {
   }
 });
 
-// Save a new t-shirt
+// Create a t-shirt
 app.post('/api/tshirts', async (req, res) => {
   try {
     const { title, price, stock, image } = req.body;
@@ -314,9 +357,8 @@ app.post('/api/tshirts', async (req, res) => {
       return res.status(400).send({ message: 'Stock must be a whole number of 0 or more.' });
     }
 
-    const newTshirt = new TshirtModel({ title, price, stock, image });
-    await newTshirt.save();
-    res.send({ tshirt: newTshirt, message: 'T-shirt added' });
+    const tshirt = await TshirtModel.create({ title, price, stock, image });
+    res.send({ tshirt, message: 'T-shirt added' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -332,15 +374,13 @@ app.put('/api/tshirts/:id', async (req, res) => {
       return res.status(400).send({ message: 'Stock must be a whole number of 0 or more.' });
     }
 
-    const tshirt = await TshirtModel.findOne({ _id: req.params.id });
+    const tshirt = await TshirtModel.findByIdAndUpdate(
+      req.params.id,
+      { title, price, stock, image },
+      { returnDocument: 'after' }
+    );
     if (!tshirt) return res.status(404).send({ message: 'T-shirt not found' });
-
-    tshirt.title = title;
-    tshirt.price = price;
-    tshirt.stock = stock;
-    tshirt.image = image;
-    await tshirt.save();
-    res.send({ tshirt: tshirt, message: 'T-shirt updated' });
+    res.send({ tshirt, message: 'T-shirt updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -349,7 +389,7 @@ app.put('/api/tshirts/:id', async (req, res) => {
 // Delete a t-shirt
 app.delete('/api/tshirts/:id', async (req, res) => {
   try {
-    const delTshirt = await TshirtModel.findOneAndDelete({ _id: req.params.id });
+    const delTshirt = await TshirtModel.findByIdAndDelete(req.params.id);
     if (!delTshirt) return res.status(404).send({ message: 'T-shirt not found' });
     res.send({ tshirt: delTshirt, message: 'T-shirt deleted' });
   } catch (error) {
@@ -357,11 +397,25 @@ app.delete('/api/tshirts/:id', async (req, res) => {
   }
 });
 
-// ---------- BILLS (Collection 3) ----------
+// ---------- 5. BILLS (Collection 3) ----------
 
-// Get all bills
+// Get bills: normal users see only their own bills by email; admin sees all bills
 app.get('/api/bills', async (req, res) => {
   try {
+    const email = cleanEmail(req.query.email);
+    if (email) {
+      const user = await UserModel.findOne({ email }).select('_id email role');
+      if (!user) return res.send([]);
+
+      if (user.role?.toLowerCase() === 'admin') {
+        const allBills = await BillModel.find().sort({ date: -1 });
+        return res.send(allBills);
+      }
+
+      const myBills = await BillModel.find({ email: user.email }).sort({ date: -1 });
+      return res.send(myBills);
+    }
+
     const bills = await BillModel.find().sort({ date: -1 });
     res.send(bills);
   } catch (error) {
@@ -369,13 +423,17 @@ app.get('/api/bills', async (req, res) => {
   }
 });
 
-// Save a new bill: check stock, calculate total, reduce stock
+// Create a bill linked to the logged-in user's email with a unique date-based billId
 app.post('/api/bills', async (req, res) => {
   try {
-    const { userId, items } = req.body;
-    const user = await UserModel.findOne({ _id: userId });
+    const email = cleanEmail(req.body.email);
+    const items = req.body.items || [];
+
+    const user = email
+      ? await UserModel.findOne({ email }).select('_id email')
+      : await UserModel.findOne({ _id: req.body.userId }).select('_id email');
     if (!user) return res.status(404).send({ message: 'User not found' });
-    if (!items || items.length === 0) {
+    if (items.length === 0) {
       return res.status(400).send({ message: 'Order must include at least one item.' });
     }
 
@@ -397,20 +455,19 @@ app.post('/api/bills', async (req, res) => {
     }
 
     for (const item of billItems) {
-      const shirt = await TshirtModel.findOne({ _id: item.tshirtId });
-      shirt.stock = shirt.stock - item.qty;
-      await shirt.save();
+      await TshirtModel.updateOne({ _id: item.tshirtId }, { $inc: { stock: -item.qty } });
     }
 
-    const newBill = new BillModel({
+    const bill = await BillModel.create({
+      billId: generateBillId(),
       userId: user._id,
       email: user.email,
       items: billItems,
       total: Number(total.toFixed(2)),
       isPaid: true
     });
-    await newBill.save();
-    res.send({ bill: newBill, message: 'Order completed' });
+
+    res.send({ bill, message: 'Order completed' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -419,15 +476,16 @@ app.post('/api/bills', async (req, res) => {
 // Update a bill
 app.put('/api/bills/:id', async (req, res) => {
   try {
-    const bill = await BillModel.findOne({ _id: req.params.id });
-    if (!bill) return res.status(404).send({ message: 'Bill not found' });
-
     if (typeof req.body.isPaid !== 'boolean') {
       return res.status(400).send({ message: 'isPaid must be true or false.' });
     }
-    bill.isPaid = req.body.isPaid;
-    await bill.save();
-    res.send({ bill: bill, message: 'Bill updated' });
+    const bill = await BillModel.findByIdAndUpdate(
+      req.params.id,
+      { isPaid: req.body.isPaid },
+      { returnDocument: 'after' }
+    );
+    if (!bill) return res.status(404).send({ message: 'Bill not found' });
+    res.send({ bill, message: 'Bill updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -436,7 +494,7 @@ app.put('/api/bills/:id', async (req, res) => {
 // Delete a bill
 app.delete('/api/bills/:id', async (req, res) => {
   try {
-    const delBill = await BillModel.findOneAndDelete({ _id: req.params.id });
+    const delBill = await BillModel.findByIdAndDelete(req.params.id);
     if (!delBill) return res.status(404).send({ message: 'Bill not found' });
     res.send({ bill: delBill, message: 'Bill deleted' });
   } catch (error) {
