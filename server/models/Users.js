@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 // Login account (used for authentication only)
 const UserSchema = mongoose.Schema({
