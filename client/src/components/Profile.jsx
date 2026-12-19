@@ -395,18 +395,20 @@ const Profile = () => {
                 {bills.map((bill) => (
                   <tr key={bill._id} className="hover:bg-slate-50">
                     <td className="px-4 py-2 font-mono font-bold text-slate-900">
-                      INV-{String(bill._id || '').slice(-6).toUpperCase()}
+                      {bill._id}
                     </td>
                     <td className="px-4 py-2 text-slate-600">
-                      {(bill.items || []).map((item) => `${item.title} x${item.qty}`).join(', ')}
+                      {bill.items.map((item, i) => (
+                        <div key={i}>{item.title} x{item.qty}</div>
+                      ))}
                     </td>
-                    <td className="px-4 py-2 font-mono font-semibold">${Number(bill.total || 0).toFixed(2)}</td>
+                    <td className="px-4 py-2 font-mono font-semibold">${bill.total}</td>
                     <td className="px-4 py-2 text-slate-500">
-                      {bill.date ? new Date(bill.date).toLocaleDateString() : '-'}
+                      {new Date(bill.date).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-2">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${bill.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                        {bill.isPaid ? 'Paid' : 'Pending'}
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                        Paid
                       </span>
                     </td>
                   </tr>

@@ -28,11 +28,17 @@ mongoose
 
 // ---------- AUTH ----------
 
-// Login with email and password
+// Login with email and password only
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const user = await UserModel.findOne({ email: (req.body.email || '').trim() });
-    if (!user || !(await bcrypt.compare(req.body.password || '', user.password))) {
+    const email = (req.body.email || '').trim();
+    const password = req.body.password || '';
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required.' });
+    }
+
+    const user = await UserModel.findOne({ email });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ message: 'Incorrect email or password.' });
     }
     user.password = undefined;
