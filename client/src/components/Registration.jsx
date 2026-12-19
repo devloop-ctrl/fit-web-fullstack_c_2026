@@ -83,7 +83,14 @@ const Registration = () => {
             <label htmlFor="phone" className="block text-xs font-medium text-slate-700 mb-1">
               Phone Number
             </label>
-            <Field id="phone" name="phone" type="tel" className="w-full px-3 py-2 text-xs flat-input" />
+            <Field
+              id="phone"
+              name="phone"
+              type="tel"
+              maxLength={8}
+              placeholder="e.g. 91234567"
+              className="w-full px-3 py-2 text-xs flat-input"
+            />
             <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
           </div>
 

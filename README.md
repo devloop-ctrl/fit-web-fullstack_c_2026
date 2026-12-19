@@ -11,7 +11,7 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 - **Cart & Invoicing:** checkout validates availability and stock on the server, reduces inventory, and creates a bill stored in MongoDB.
 - **Admin Dashboard:** full CRUD for t-shirts, measurement records, and invoices (with navbar search on invoices); read-only view of users.
 - **Authentication:** email-only login, registration, old-password verification, and password renewal.
-- **Edit Profile & Live Location (LBS):** members and admins can update their username, full name, and phone, and optionally enable live location sharing via the browser Geolocation API. Real GPS coordinates are displayed on an embedded Google Map and saved to MongoDB.
+- **Edit Profile & Live Location (LBS):** members and admins can update their username, full name, and phone, and optionally enable live location sharing via the browser Geolocation API. Real GPS coordinates (or coordinates picked directly on the interactive OpenStreetMap) are displayed on OpenStreetMap and saved to MongoDB.
 - **About the Developers (`/about`):** in-app documentation listing team members, roles, external libraries/services, references, and AI tools used.
 
 ## Tech Stack
@@ -94,9 +94,8 @@ docker compose up --build
 
 ### 5. Profile Location (LBS)
 
-Sign in, open **Profile**, and click **Show my location** (allow
-location permission when the browser prompts). Browsers only share location on `https://` pages or
-`localhost`, so public deployments must use HTTPS. Google Maps embeds require no API key.
+Sign in, open **Profile**, and click **Use My GPS Location** (or **Pick on Map** to click any location directly on OpenStreetMap). Browsers only share GPS location on `https://` pages or
+`localhost`, so public deployments must use HTTPS. OpenStreetMap tiles require no API key.
 
 ## Starter Accounts
 

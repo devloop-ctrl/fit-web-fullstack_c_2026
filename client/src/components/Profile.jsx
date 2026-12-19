@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { updateProfile, verifyPassword, changePassword, resetStatus } from '../features/UserSlice';
 import { getBills } from '../features/StoreSlice';
 import { ProfileValidation } from '../validations/ProfileValidation';
@@ -21,6 +23,15 @@ const Profile = () => {
   const [noChangeMessage, setNoChangeMessage] = useState('');
   const [locationError, setLocationError] = useState('');
   const [locating, setLocating] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const mapContainerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerRef = useRef(null);
+
+  const isMapVisible = Boolean(user?.showLocation || mapOpen);
+  const savedLat = user?.location?.lat;
+  const savedLng = user?.location?.lng;
+  const hasSavedCoords = typeof savedLat === 'number' && typeof savedLng === 'number';
 
   const [passwordVerified, setPasswordVerified] = useState(false);
   const [checkingPassword, setCheckingPassword] = useState(false);
@@ -37,37 +48,94 @@ const Profile = () => {
     }
   }, [dispatch, isAdmin, user?._id]);
 
+  // Create the interactive OpenStreetMap and save clicked coordinates
+  useEffect(() => {
+    if (!isMapVisible || !mapContainerRef.current) return undefined;
+
+    const map = L.map(mapContainerRef.current).setView([21.5, 57.0], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    map.on('click', async (e) => {
+      const location = {
+        lat: Number(e.latlng.lat.toFixed(5)),
+        lng: Number(e.latlng.lng.toFixed(5))
+      };
+      setLocationError('');
+      await dispatch(updateProfile({ _id: user._id, showLocation: true, location }));
+      setStatusMessage('Location picked from map and saved.');
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+    };
+  }, [isMapVisible, dispatch, user._id]);
+
+  // Center the map and place a marker whenever saved coordinates exist or update
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!isMapVisible || !map) return;
+
+    if (hasSavedCoords) {
+      if (markerRef.current) {
+        markerRef.current.setLatLng([savedLat, savedLng]);
+      } else {
+        markerRef.current = L.circleMarker([savedLat, savedLng], {
+          radius: 8,
+          color: '#0f172a',
+          fillColor: '#ef4444',
+          fillOpacity: 0.9
+        }).addTo(map);
+      }
+      map.setView([savedLat, savedLng], Math.max(map.getZoom(), 13));
+    } else if (markerRef.current) {
+      markerRef.current.remove();
+      markerRef.current = null;
+    }
+  }, [isMapVisible, hasSavedCoords, savedLat, savedLng]);
+
   // _________
   // LOCATION HANDLERS (Used in: Profile.jsx -> Account Overview button)
   // _________
-  // Reads the real device location on click and saves it to the profile
+  // Reads the real device location on click, or opens OpenStreetMap picker if OS blocks GPS
   const handleShowLocation = () => {
     setLocationError('');
     setStatusMessage('');
     if (!navigator.geolocation) {
-      setLocationError('This browser cannot share its location.');
+      setMapOpen(true);
+      setLocationError('This browser cannot share GPS location. Click anywhere on the map below to choose a location.');
       return;
     }
 
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (position) => {
-        const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const location = {
+          lat: Number(position.coords.latitude.toFixed(5)),
+          lng: Number(position.coords.longitude.toFixed(5))
+        };
         await dispatch(updateProfile({ _id: user._id, showLocation: true, location }));
         setLocating(false);
-        setStatusMessage('Location saved.');
+        setStatusMessage('GPS location saved.');
       },
       () => {
-        // Permission denied or location unavailable: show an error, no fake coordinates
+        // Permission denied or OS location turned off: open map picker without fake coordinates
         setLocating(false);
-        setLocationError('Location permission was denied or your location is not available.');
+        setMapOpen(true);
+        setLocationError('GPS location is off or blocked. Click anywhere on the map below to choose your location.');
       }
     );
   };
 
-  // Hides the saved location
+  // Hides the map and clears the saved location
   const handleHideLocation = async () => {
     setLocationError('');
+    setMapOpen(false);
     await dispatch(updateProfile({ _id: user._id, showLocation: false, location: null }));
     setStatusMessage('Location hidden.');
   };
@@ -208,9 +276,9 @@ const Profile = () => {
               <span className="text-slate-500">Phone</span>
               <span className="font-semibold text-slate-900">{user.phone || '-'}</span>
             </p>
-            {/* [BUTTON: Show / Hide my location] */}
+            {/* [BUTTONS: GPS location / Pick on OpenStreetMap / Hide] */}
             <div className="pt-3 border-t border-slate-100 space-y-3">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   id="show-location-profile"
                   type="button"
@@ -218,9 +286,22 @@ const Profile = () => {
                   disabled={locating}
                   className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
                 >
-                  {locating ? 'Detecting...' : 'Show my location'}
+                  {locating ? 'Detecting...' : 'Use My GPS Location'}
                 </button>
-                {user.showLocation && (
+                {!isMapVisible && (
+                  <button
+                    id="pick-map-profile"
+                    type="button"
+                    onClick={() => {
+                      setLocationError('');
+                      setMapOpen(true);
+                    }}
+                    className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn cursor-pointer"
+                  >
+                    Pick on Map
+                  </button>
+                )}
+                {isMapVisible && (
                   <button
                     id="hide-location-profile"
                     type="button"
@@ -236,15 +317,20 @@ const Profile = () => {
                 <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{locationError}</div>
               )}
 
-              {/* Map of the real saved location */}
-              {user.showLocation && user.location && (
-                <iframe
-                  title="My location"
-                  src={`https://maps.google.com/maps?q=${user.location.lat},${user.location.lng}&output=embed`}
-                  width="100%"
-                  height="180"
-                  className="block border border-slate-200 rounded"
-                />
+              {/* Interactive OpenStreetMap: click anywhere to pick or change location */}
+              {isMapVisible && (
+                <div className="space-y-1.5">
+                  <div
+                    ref={mapContainerRef}
+                    style={{ height: '220px' }}
+                    className="relative z-0 w-full border border-slate-200 rounded cursor-crosshair"
+                  />
+                  <p className="text-[11px] text-slate-500">
+                    {hasSavedCoords
+                      ? `Saved (${savedLat}, ${savedLng}) — click anywhere on the map to choose another location.`
+                      : 'Click anywhere on the OpenStreetMap to pick and save a location.'}
+                  </p>
+                </div>
               )}
             </div>
           </div>

@@ -51,6 +51,9 @@ app.post('/api/auth/register', async (req, res) => {
     const password = String(req.body.password || '');
 
     if (!username || !email) return res.status(400).json({ message: 'Username and email are required.' });
+    if (!/^[79]\d{7}$/.test(phone)) {
+      return res.status(400).json({ message: 'Phone must be an 8-digit Omani number starting with 7 or 9.' });
+    }
     if (password.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters.' });
 
     const exists = await UserModel.findOne({ $or: [{ username }, { email }] });
