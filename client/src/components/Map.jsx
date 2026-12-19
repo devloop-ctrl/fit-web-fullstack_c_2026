@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useState } from 'react';
 
 // Fallback location used only when geolocation is unavailable or permission is denied
 const UTAS_MUSCAT = { lat: 23.58024, lng: 58.424993 };
 
-// Calculates straight-line distance (km) between two coordinates to find the 2 nearest gyms
+// Straight-line distance (km) to sort nearby gyms by proximity
 const distanceKm = (lat1, lng1, lat2, lng2) => {
   const toRad = (deg) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -16,95 +14,39 @@ const distanceKm = (lat1, lng1, lat2, lng2) => {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-// Dedicated client-side OpenStreetMap page for finding the 2 nearest real gyms
+// Dedicated client-side Google Maps page for finding the 2 nearest real gyms
 const Map = () => {
-  const mapContainerRef = useRef(null);
-  const mapRef = useRef(null);
-  const layerGroupRef = useRef(null);
-
   const [currentLocation, setCurrentLocation] = useState(null);
+  const [showGymsOnMap, setShowGymsOnMap] = useState(false);
   const [gyms, setGyms] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  // Initialize OpenStreetMap once on mount
-  useEffect(() => {
-    if (!mapContainerRef.current) return undefined;
-
-    const map = L.map(mapContainerRef.current).setView([UTAS_MUSCAT.lat, UTAS_MUSCAT.lng], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: 'OpenStreetMap'
-    }).addTo(map);
-
-    layerGroupRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      layerGroupRef.current = null;
-    };
-  }, []);
-
-  // Update map markers whenever currentLocation or gyms change
-  useEffect(() => {
-    const map = mapRef.current;
-    const group = layerGroupRef.current;
-    if (!map || !group) return;
-
-    group.clearLayers();
-
-    if (currentLocation) {
-      L.circleMarker([currentLocation.lat, currentLocation.lng], {
-        radius: 8,
-        color: '#0f172a',
-        fillColor: '#2563eb',
-        fillOpacity: 0.9
-      })
-        .bindPopup('Your Location')
-        .addTo(group);
-
-      map.setView([currentLocation.lat, currentLocation.lng], 14);
-    }
-
-    gyms.forEach((gym) => {
-      L.circleMarker([gym.lat, gym.lng], {
-        radius: 8,
-        color: '#0f172a',
-        fillColor: '#ef4444',
-        fillOpacity: 0.9
-      })
-        .bindPopup(gym.name)
-        .addTo(group);
-    });
-  }, [currentLocation, gyms]);
-
-  // Fetch real nearby gyms from Overpass API (OpenStreetMap) and keep only the 2 nearest
+  // Fetch the 2 nearest real gym names around (lat, lng)
   const fetchNearestGyms = async (lat, lng) => {
     setLoading(true);
     setError('');
+    setShowGymsOnMap(true);
+
     try {
-      const query = `[out:json][timeout:15];(node["leisure"="fitness_centre"](around:5000,${lat},${lng});way["leisure"="fitness_centre"](around:5000,${lat},${lng});node["amenity"="gym"](around:5000,${lat},${lng});way["amenity"="gym"](around:5000,${lat},${lng}););out center;`;
-      const res = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`
-      });
-      if (!res.ok) throw new Error('Could not load nearby gyms from OpenStreetMap.');
+      // Search roughly 6 km around the user's coordinates
+      const delta = 0.06;
+      const viewbox = `${lng - delta},${lat + delta},${lng + delta},${lat - delta}`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=gym&viewbox=${viewbox}&bounded=1&limit=10`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Could not load nearby gyms.');
 
       const data = await res.json();
-      const nearestTwo = (data.elements || [])
-        .map((el) => {
-          const gymLat = el.lat ?? el.center?.lat;
-          const gymLng = el.lon ?? el.center?.lon;
-          const name = el.tags?.name?.trim();
-          if (!name || typeof gymLat !== 'number' || typeof gymLng !== 'number') return null;
+      const nearestTwo = (Array.isArray(data) ? data : [])
+        .map((item) => {
+          const gymLat = Number(item.lat);
+          const gymLng = Number(item.lon);
+          const name = (item.name || item.display_name?.split(',')[0] || '').trim();
+          if (!name || !Number.isFinite(gymLat) || !Number.isFinite(gymLng)) return null;
           return {
-            id: `${el.type}-${el.id}`,
+            id: String(item.place_id),
             name,
-            lat: gymLat,
-            lng: gymLng,
             distance: distanceKm(lat, lng, gymLat, gymLng)
           };
         })
@@ -113,25 +55,22 @@ const Map = () => {
         .slice(0, 2);
 
       setGyms(nearestTwo);
-      if (nearestTwo.length === 0) {
-        setError('No named gyms were found within 5 km on OpenStreetMap.');
-      }
     } catch (err) {
-      setError(err.message || 'Failed to fetch nearby gyms.');
+      setError(err.message || 'Could not load nearby gyms.');
       setGyms([]);
     } finally {
       setLoading(false);
     }
   };
 
-  // Fallback to University of Technology and Applied Sciences - Muscat if geolocation is denied/unavailable
+  // Fallback to UTAS - Muscat only if geolocation is unsupported or denied
   const loadFallbackLocation = (reason) => {
     setNotice(`${reason} Centered on University of Technology and Applied Sciences - Muscat.`);
     setCurrentLocation(UTAS_MUSCAT);
     fetchNearestGyms(UTAS_MUSCAT.lat, UTAS_MUSCAT.lng);
   };
 
-  // Button 1: Get real geolocation via browser API, pin it, and fetch the 2 nearest gyms
+  // Button 1: Get real geolocation via browser API, show on Google Maps, and load 2 nearest gyms
   const handleLocateAndShowGyms = () => {
     setError('');
     setNotice('');
@@ -166,11 +105,16 @@ const Map = () => {
     handleLocateAndShowGyms();
   };
 
+  const active = currentLocation || UTAS_MUSCAT;
+  const mapSrc = showGymsOnMap
+    ? `https://maps.google.com/maps?q=gym+near+${active.lat},${active.lng}&z=14&output=embed`
+    : `https://maps.google.com/maps?q=${active.lat},${active.lng}&z=14&output=embed`;
+
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">Nearby Gyms Map</h2>
-        <p className="text-xs text-slate-500">Find the 2 nearest gyms using OpenStreetMap.</p>
+        <p className="text-xs text-slate-500">Find the 2 nearest gyms using Google Maps.</p>
       </div>
 
       {notice && (
@@ -180,13 +124,16 @@ const Map = () => {
         <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{error}</div>
       )}
 
-      {/* Map + 2 action buttons beside the map */}
+      {/* Google Maps + 2 action buttons beside the map */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
         <div className="md:col-span-3 flat-box p-3">
-          <div
-            ref={mapContainerRef}
-            style={{ height: '360px' }}
-            className="relative z-0 w-full rounded border border-slate-200"
+          <iframe
+            title="Nearby Gyms Google Map"
+            src={mapSrc}
+            width="100%"
+            height="360"
+            className="block w-full rounded border border-slate-200"
+            loading="lazy"
           />
         </div>
 

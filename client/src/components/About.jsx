@@ -63,10 +63,10 @@ const About = () => (
       <div className="space-y-2 text-xs text-slate-700">
         <p>
           <b>Core Libraries & Frameworks:</b> React, Redux Toolkit, React Router, Axios, Formik, Yup,
-          Tailwind CSS, React Icons, Leaflet, Express, Mongoose, bcrypt, and Vitest.
+          Tailwind CSS, React Icons, Express, Mongoose, bcrypt, and Vitest.
         </p>
         <p>
-          <b>External Services:</b> MongoDB Atlas (database hosting) and OpenStreetMap (interactive location map).
+          <b>External Services:</b> MongoDB Atlas (database hosting) and Google Maps Embed (nearby gyms map).
         </p>
         <p>
           <b>AI Tools Used:</b> Gemini, Claude, and Cursor — used for code refactoring, debugging, and unit test scaffolding.
