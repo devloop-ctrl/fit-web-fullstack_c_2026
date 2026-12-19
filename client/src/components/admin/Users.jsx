@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getUsers } from '../../features/UserSlice';
 import Avatar from '../Avatar';
@@ -62,7 +62,6 @@ const AdminUsers = () => {
                     <span className="flex items-center gap-2">
                       <Avatar user={user} size={24} />
                       {user.username}
-                      {user.showLocation && user.country ? ` (${user.country})` : ''}
                     </span>
                   </td>
                   <td className="px-4 py-2">{user.name}</td>

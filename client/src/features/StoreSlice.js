@@ -90,6 +90,28 @@ export const createBill = createAsyncThunk('store/createBill', async (order, { r
   }
 });
 
+// Used in: admin/Bills.jsx -> Mark Paid / Pending button
+// API endpoint: update bill PUT
+export const updateBill = createAsyncThunk('store/updateBill', async ({ _id, ...data }, { rejectWithValue }) => {
+  try {
+    const res = await axios.put(`${API}/api/bills/${_id}`, data);
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
+// Used in: admin/Bills.jsx -> Delete button
+// API endpoint: delete bill DELETE
+export const deleteBill = createAsyncThunk('store/deleteBill', async (id, { rejectWithValue }) => {
+  try {
+    await axios.delete(`${API}/api/bills/${id}`);
+    return id;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message);
+  }
+});
+
 // _________
 // SLICE REDUCERS & EXPORTS (Cart operations and API state transitions)
 // _________
@@ -260,6 +282,25 @@ const StoreSlice = createSlice({
       // Checkout error (Cart.jsx)
       .addCase(createBill.rejected, (state, action) => {
         state.isSaving = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      // Replace updated bill (admin/Bills.jsx)
+      .addCase(updateBill.fulfilled, (state, action) => {
+        const index = state.bills.findIndex((b) => b._id === action.payload.bill._id);
+        if (index !== -1) state.bills[index] = { ...state.bills[index], ...action.payload.bill };
+        state.message = action.payload.message;
+      })
+      .addCase(updateBill.rejected, (state, action) => {
+        state.isError = true;
+        state.message = action.payload;
+      })
+      // Remove deleted bill (admin/Bills.jsx)
+      .addCase(deleteBill.fulfilled, (state, action) => {
+        state.bills = state.bills.filter((b) => b._id !== action.payload);
+        state.message = 'Bill deleted';
+      })
+      .addCase(deleteBill.rejected, (state, action) => {
         state.isError = true;
         state.message = action.payload;
       });

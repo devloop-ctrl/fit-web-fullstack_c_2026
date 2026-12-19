@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
-import { FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical } from 'react-icons/fa';
+import { FaFileInvoiceDollar, FaUsers, FaTshirt, FaNotesMedical } from 'react-icons/fa';
 import { getUsers } from '../../features/UserSlice';
-import { getWorkouts, getRecords } from '../../features/FitnessSlice';
+import { getRecords } from '../../features/FitnessSlice';
 import { getBills, getTshirts } from '../../features/StoreSlice';
 
 // Renders the admin overview dashboard with section counts
@@ -13,7 +13,6 @@ const AdminDashboard = () => {
   // _________
   const dispatch = useDispatch();
   const usersCount = useSelector((state) => state.user.users.length);
-  const workoutsCount = useSelector((state) => state.fitness.workouts.length);
   const recordsCount = useSelector((state) => state.fitness.records.length);
   const billsCount = useSelector((state) => state.store.bills.length);
   const tshirtsCount = useSelector((state) => state.store.tshirts.length);
@@ -24,7 +23,6 @@ const AdminDashboard = () => {
   useEffect(() => {
     dispatch(getBills());
     dispatch(getUsers());
-    dispatch(getWorkouts());
     dispatch(getTshirts());
     dispatch(getRecords());
   }, [dispatch]);
@@ -44,7 +42,6 @@ const AdminDashboard = () => {
         <div className="flex flex-wrap gap-4 text-xs font-mono">
           <span>Bills: <b>{billsCount}</b></span>
           <span>Users: <b>{usersCount}</b></span>
-          <span>Workouts: <b>{workoutsCount}</b></span>
           <span>T-Shirts: <b>{tshirtsCount}</b></span>
           <span>Records: <b>{recordsCount}</b></span>
         </div>
@@ -61,7 +58,7 @@ const AdminDashboard = () => {
           </div>
           <div>
             <h3 className="font-bold text-sm text-slate-900">Billing &amp; Invoices</h3>
-            <p className="text-xs text-slate-500 mt-1">View customer invoices (read-only).</p>
+            <p className="text-xs text-slate-500 mt-1">Manage customer invoices.</p>
           </div>
         </Link>
 
@@ -75,19 +72,6 @@ const AdminDashboard = () => {
           <div>
             <h3 className="font-bold text-sm text-slate-900">Users</h3>
             <p className="text-xs text-slate-500 mt-1">View registered member, trainer, and admin accounts (read-only).</p>
-          </div>
-        </Link>
-
-        <Link to="/admin/workouts" className="flat-box p-5 hover:border-slate-400 flex flex-col justify-between space-y-4">
-          <div className="flex items-start justify-between">
-            <div className="w-10 h-10 bg-slate-100 text-slate-800 rounded-lg flex items-center justify-center text-base">
-              <FaDumbbell />
-            </div>
-            <span className="text-xl font-bold font-mono text-slate-900">{workoutsCount}</span>
-          </div>
-          <div>
-            <h3 className="font-bold text-sm text-slate-900">Workouts</h3>
-            <p className="text-xs text-slate-500 mt-1">Manage workout routines and exercise plans.</p>
           </div>
         </Link>
 
@@ -130,7 +114,7 @@ export default AdminDashboard;
   - client/src/App.jsx                   : Defines the /admin route (Admin only).
   - client/src/components/Login.jsx      : Redirects Admin users here after login.
   - client/src/features/UserSlice.js     : Dispatches getUsers().
-  - client/src/features/FitnessSlice.js  : Dispatches getWorkouts() & getRecords().
+  - client/src/features/FitnessSlice.js  : Dispatches getRecords().
   - client/src/features/StoreSlice.js    : Dispatches getBills() & getTshirts().
-  - Links to admin sections              : /admin/bills, /admin/users, /admin/tshirts, /admin/workouts, /admin/records, /admin/insights.
+  - Links to admin sections              : /admin/bills, /admin/users, /admin/tshirts, /admin/records.
 */

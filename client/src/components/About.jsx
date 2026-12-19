@@ -1,4 +1,4 @@
-import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
+﻿import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
 
 // _________
 // ABOUT PAGE (Public pre-login overview, developers, and references)
@@ -20,9 +20,9 @@ const About = () => (
       <p className="text-sm text-slate-700 leading-relaxed">
         fit-web is a full-stack MERN (MongoDB, Express, React, Node.js) fitness management web application.
         It allows members to calculate BMI, daily calorie targets, and step goals, save body measurement records,
-        browse structured workout routines, shop for training apparel with cart and invoice checkout, and
-        optionally share their location and country on their profile. Administrators can manage workouts,
-        t-shirt inventory, and measurement records while viewing user accounts and customer invoices.
+        shop for training apparel with cart and invoice checkout, and
+        optionally share their location on their profile. Administrators can manage t-shirt inventory,
+        measurement records, and customer invoices while viewing user accounts.
       </p>
     </div>
 
@@ -66,14 +66,13 @@ const About = () => (
           Tailwind CSS, React Icons, Express, Mongoose, bcrypt, and Vitest.
         </p>
         <p>
-          <b>External Services:</b> MongoDB Atlas (database hosting), Google Maps Embed (optional map display),
-          and OpenStreetMap Nominatim (optional country detection).
+          <b>External Services:</b> MongoDB Atlas (database hosting) and Google Maps Embed (optional map display).
         </p>
         <p>
           <b>AI Tools Used:</b> Gemini, Claude, and Cursor — used for code refactoring, debugging, and unit test scaffolding.
         </p>
         <p>
-          <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Bootstrap, Tailwind CSS, Vite, and Vitest.
+          <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Tailwind CSS, Vite, and Vitest.
         </p>
       </div>
     </div>

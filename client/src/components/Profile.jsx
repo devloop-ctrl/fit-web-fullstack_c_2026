@@ -1,33 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { updateProfile, verifyPassword, changePassword, resetStatus } from '../features/UserSlice';
 import { getBills } from '../features/StoreSlice';
-import { getWorkouts } from '../features/FitnessSlice';
 import { ProfileValidation } from '../validations/ProfileValidation';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
 import Avatar from './Avatar';
-import MapEmbed from './MapEmbed';
-import { getCurrentLocation, detectCountry } from '../utils/location';
 
-// Renders the user profile, optional map, password renewal, bills, and workouts
+// Renders the user profile, location map, password renewal, and bills
 const Profile = () => {
   // _________
-  // STATE & REDUX (User info, bills, workouts, location toggle, and password renewal lock)
+  // STATE & REDUX (User info, bills, location, and password renewal lock)
   // _________
   const dispatch = useDispatch();
   const { user, isSaving, isError, message } = useSelector((state) => state.user);
   const { bills, isLoading: billsLoading } = useSelector((state) => state.store);
-  const { workouts } = useSelector((state) => state.fitness);
   const isAdmin = user?.role?.toLowerCase() === 'admin';
-  const selectedWorkouts = Array.isArray(user?.selectedWorkouts) ? user.selectedWorkouts : [];
 
   const [statusMessage, setStatusMessage] = useState('');
   const [noChangeMessage, setNoChangeMessage] = useState('');
-  const [showLocation, setShowLocation] = useState(Boolean(user?.showLocation));
-  const [location, setLocation] = useState(user?.location || null);
-  const [country, setCountry] = useState(user?.country || '');
   const [locationError, setLocationError] = useState('');
   const [locating, setLocating] = useState(false);
 
@@ -36,60 +27,49 @@ const Profile = () => {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
-  const [replacingId, setReplacingId] = useState(null);
-  const [replacementId, setReplacementId] = useState('');
-  const [workoutStatus, setWorkoutStatus] = useState('');
-
   // _________
-  // EFFECTS (Reset status and load member bills and available workouts)
+  // EFFECTS (Reset status and load member bills)
   // _________
   useEffect(() => {
     dispatch(resetStatus());
     if (!isAdmin && user?._id) {
       dispatch(getBills(user._id));
-      dispatch(getWorkouts());
     }
   }, [dispatch, isAdmin, user?._id]);
 
   // _________
-  // HANDLERS (Location toggle, Profile save with no-change check, and Renew Password)
+  // LOCATION HANDLERS (Used in: Profile.jsx -> Account Overview button)
   // _________
-  // _________
-  // LOCATION HANDLER (Used in: Profile.jsx -> Account Overview checkbox)
-  // _________
-  // Enables or disables GPS location sharing and detects the user's country
-  const handleToggleLocation = async (checked) => {
-    setShowLocation(checked);
+  // Reads the real device location on click and saves it to the profile
+  const handleShowLocation = () => {
     setLocationError('');
-    setNoChangeMessage('');
-    if (!checked) {
-      await dispatch(updateProfile({ _id: user._id, showLocation: false, country: '', location: null }));
-      setLocation(null);
-      setCountry('');
-      setStatusMessage('Location sharing disabled.');
+    setStatusMessage('');
+    if (!navigator.geolocation) {
+      setLocationError('This browser cannot share its location.');
       return;
     }
 
     setLocating(true);
-    try {
-      const reading = await getCurrentLocation();
-      setLocation(reading.location);
-      const detected = await detectCountry(reading.location);
-      setCountry(detected);
-      await dispatch(
-        updateProfile({
-          _id: user._id,
-          showLocation: true,
-          country: detected,
-          location: reading.location
-        })
-      );
-      setStatusMessage(detected ? `Location enabled (${detected}).` : 'Location enabled.');
-    } catch (err) {
-      setLocationError(err.message);
-    } finally {
-      setLocating(false);
-    }
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+        await dispatch(updateProfile({ _id: user._id, showLocation: true, location }));
+        setLocating(false);
+        setStatusMessage('Location saved.');
+      },
+      () => {
+        // Permission denied or location unavailable: show an error, no fake coordinates
+        setLocating(false);
+        setLocationError('Location permission was denied or your location is not available.');
+      }
+    );
+  };
+
+  // Hides the saved location
+  const handleHideLocation = async () => {
+    setLocationError('');
+    await dispatch(updateProfile({ _id: user._id, showLocation: false, location: null }));
+    setStatusMessage('Location hidden.');
   };
 
   // _________
@@ -103,15 +83,11 @@ const Profile = () => {
     const nextUsername = values.username.trim();
     const nextName = values.name.trim();
     const nextPhone = values.phone.trim();
-    const currentCountry = user.showLocation ? (user.country || '') : '';
-    const nextCountry = showLocation ? country.trim() : '';
 
     const hasChanges =
       nextUsername !== (user.username || '') ||
       nextName !== (user.name || '') ||
-      nextPhone !== (user.phone || '') ||
-      showLocation !== Boolean(user.showLocation) ||
-      nextCountry !== currentCountry;
+      nextPhone !== (user.phone || '');
 
     if (!hasChanges) {
       setNoChangeMessage('No changes detected — please make a change first.');
@@ -123,10 +99,7 @@ const Profile = () => {
         _id: user._id,
         username: nextUsername,
         name: nextName,
-        phone: nextPhone,
-        showLocation,
-        country: nextCountry,
-        location: showLocation ? location : null
+        phone: nextPhone
       })
     );
     if (updateProfile.fulfilled.match(result)) {
@@ -186,62 +159,19 @@ const Profile = () => {
   };
 
   // _________
-  // WORKOUT HANDLERS (Used in: Profile.jsx -> My Workout section)
-  // _________
-  // Removes a workout from the user's saved selectedWorkouts list
-  const handleDeleteWorkout = async (workoutId) => {
-    setWorkoutStatus('');
-    const nextWorkouts = selectedWorkouts.filter((w) => w._id !== workoutId);
-    const result = await dispatch(updateProfile({ _id: user._id, selectedWorkouts: nextWorkouts }));
-    if (updateProfile.fulfilled.match(result)) {
-      setWorkoutStatus('Workout removed from your list.');
-    }
-  };
-
-  // Opens the inline dropdown to choose a replacement workout
-  const handleStartReplace = (workout) => {
-    setWorkoutStatus('');
-    setReplacingId(workout._id);
-    setReplacementId(workout._id);
-  };
-
-  // Replaces the selected workout with the newly chosen routine and saves
-  const handleConfirmReplace = async (oldId) => {
-    const picked = workouts.find((w) => w._id === replacementId);
-    if (!picked) return;
-    const nextWorkouts = selectedWorkouts.map((w) =>
-      w._id === oldId
-        ? {
-            _id: picked._id,
-            title: picked.title,
-            category: picked.category,
-            difficulty: picked.difficulty,
-            durationMins: picked.durationMins,
-            exercises: picked.exercises
-          }
-        : w
-    );
-    const result = await dispatch(updateProfile({ _id: user._id, selectedWorkouts: nextWorkouts }));
-    if (updateProfile.fulfilled.match(result)) {
-      setReplacingId(null);
-      setWorkoutStatus(`Workout replaced with ${picked.title}.`);
-    }
-  };
-
-  // _________
-  // RENDER (Account overview with Map + Edit Profile + Renew Password + My Bills + My Workout)
+  // RENDER (Account overview with Map + Edit Profile + Renew Password + My Bills)
   // _________
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">My Profile</h2>
         <p className="text-xs text-slate-500">
-          Update your profile details, renew your password, or manage your optional location display.
+          Update your profile details, renew your password, or show your location on a map.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* [SECTION: Account Overview & Optional Map/Country] */}
+        {/* [SECTION: Account Overview & Location Map] */}
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <span className="font-bold text-xs text-slate-800">Account Overview</span>
@@ -253,11 +183,6 @@ const Profile = () => {
               <div>
                 <p className="font-bold text-sm text-slate-900">
                   {user.username}
-                  {user.showLocation && user.country && (
-                    <span className="ml-2 px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-medium">
-                      {user.country}
-                    </span>
-                  )}
                 </p>
                 <p className="text-slate-500">{user.role}</p>
               </div>
@@ -283,53 +208,47 @@ const Profile = () => {
               <span className="text-slate-500">Phone</span>
               <span className="font-semibold text-slate-900">{user.phone || '-'}</span>
             </p>
-            <p className="flex justify-between">
-              <span className="text-slate-500">Country</span>
-              <span className="font-semibold text-slate-900">
-                {user.showLocation && user.country ? user.country : 'Hidden'}
-              </span>
-            </p>
-
-            {/* [CHECKBOX: Optional Location Map & Country Toggle] */}
+            {/* [BUTTON: Show / Hide my location] */}
             <div className="pt-3 border-t border-slate-100 space-y-3">
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showLocation}
-                  onChange={(e) => handleToggleLocation(e.target.checked)}
-                />
-                Show my location map &amp; country next to my username
-              </label>
+              <div className="flex gap-2">
+                <button
+                  id="show-location-profile"
+                  type="button"
+                  onClick={handleShowLocation}
+                  disabled={locating}
+                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
+                >
+                  {locating ? 'Detecting...' : 'Show my location'}
+                </button>
+                {user.showLocation && (
+                  <button
+                    id="hide-location-profile"
+                    type="button"
+                    onClick={handleHideLocation}
+                    className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn cursor-pointer"
+                  >
+                    Hide
+                  </button>
+                )}
+              </div>
 
-              {locating && <p className="text-slate-500">Detecting your location...</p>}
               {locationError && (
-            <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{locationError}</div>
-          )}
+                <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{locationError}</div>
+              )}
 
-              {showLocation && (
-                <div className="space-y-2">
-                  <div>
-                    <label htmlFor="country" className="block text-xs text-slate-600 mb-1">
-                      Country / Region
-                    </label>
-                    <input
-                      id="country"
-                      type="text"
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      placeholder="e.g. Oman"
-                      className="w-full px-3 py-1.5 text-xs flat-input"
-                    />
-                  </div>
-                  {(location || user.location) && (
-                    <MapEmbed location={location || user.location} height={180} title="My location" />
-                  )}
-                </div>
+              {/* Map of the real saved location */}
+              {user.showLocation && user.location && (
+                <iframe
+                  title="My location"
+                  src={`https://maps.google.com/maps?q=${user.location.lat},${user.location.lng}&output=embed`}
+                  width="100%"
+                  height="180"
+                  className="block border border-slate-200 rounded"
+                />
               )}
             </div>
           </div>
         </div>
-
         <div className="space-y-4">
           {/* [FORM: Edit Profile] */}
           <div className="flat-box overflow-hidden">
@@ -574,179 +493,8 @@ const Profile = () => {
         </div>
       )}
 
-      {/* [SECTION: My Workout (Member Selected Workouts)] */}
-      {!isAdmin && (
-        <div className="flat-box overflow-hidden">
-          <div className="p-3 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-            <span className="font-bold text-xs text-slate-800">My Workout ({selectedWorkouts.length})</span>
-            <Link to="/workouts" className="text-xs text-slate-700 hover:text-slate-900 underline">
-              Browse Workouts
-            </Link>
-          </div>
-
-          <div className="p-4 space-y-3 text-xs">
-            {workoutStatus && (
-              <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-800">
-                {workoutStatus}
-              </p>
-            )}
-
-            {selectedWorkouts.length === 0 && (
-              <p className="text-center text-slate-400 py-4">
-                No workout selected yet. Visit the Workouts page to select a routine.
-              </p>
-            )}
-
-            {selectedWorkouts.map((workout) => (
-              <div key={workout._id} className="p-3 border border-slate-200 rounded space-y-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <p className="font-bold text-slate-900">{workout.title}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {workout.category} · {workout.difficulty} · {workout.durationMins} mins
-                    </p>
-                    {workout.exercises && (
-                      <p className="text-[11px] text-slate-600 mt-1 font-mono">{workout.exercises}</p>
-                    )}
-                  </div>
-
-                  {/* [BUTTON: replace-workout-profile & delete-workout-profile] */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      id={`replace-workout-profile-${workout._id}`}
-                      data-testid="replace-workout-profile"
-                      type="button"
-                      onClick={() => handleStartReplace(workout)}
-                      className="px-2.5 py-1 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs flat-btn cursor-pointer"
-                    >
-                      Replace
-                    </button>
-                    <button
-                      id={`delete-workout-profile-${workout._id}`}
-                      data-testid="delete-workout-profile"
-                      type="button"
-                      onClick={() => handleDeleteWorkout(workout._id)}
-                      className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-xs flat-btn cursor-pointer"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-
-                {/* [DROPDOWN: Replace Workout Selector] */}
-                {replacingId === workout._id && (
-                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                    <select
-                      value={replacementId}
-                      onChange={(e) => setReplacementId(e.target.value)}
-                      className="px-2.5 py-1.5 text-xs flat-input flex-1 min-w-[180px]"
-                    >
-                      {workouts.map((w) => (
-                        <option key={w._id} value={w._id}>
-                          {w.title} ({w.category} - {w.difficulty})
-                        </option>
-                      ))}
-                    </select>
-                    {/* [BUTTON: confirm-replace-profile] */}
-                    <button
-                      id="confirm-replace-profile"
-                      type="button"
-                      onClick={() => handleConfirmReplace(workout._id)}
-                      className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer"
-                    >
-                      Confirm Replace
-                    </button>
-                    {/* [BUTTON: cancel-profile] */}
-                    <button
-                      id="cancel-profile"
-                      type="button"
-                      onClick={() => setReplacingId(null)}
-                      className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 };
 
 export default Profile;
-
-/*
-  =============================================================================
-  EDIT GUIDE, CONNECTED FILES & READY MAP FUNCTION FOR Profile (/profile)
-  =============================================================================
-
-  1) How to add/toggle an Edit button in Profile.jsx:
-     - The "Edit Profile" form already exists (lines 334 - 420) and submits via handleProfileSubmit -> updateProfile (PUT /api/profile/:id).
-     - To show/hide it with an Edit button:
-       * Add state: const [isEditing, setIsEditing] = useState(false);
-       * Add a button in Account Overview (around line 247):
-           <button type="button" onClick={() => setIsEditing((prev) => !prev)}>
-             {isEditing ? 'Close Edit' : 'Edit Profile'}
-           </button>
-       * Wrap the Edit Profile box (line 335) with: {isEditing && ( ... )}
-       * Inside handleProfileSubmit (line 99), call setIsEditing(false) after updateProfile succeeds.
-     - To add a new editable field:
-       * Add it to Formik initialValues (lines 344 - 349) and add a <Field name="..." />.
-       * Add its validation rule in client/src/validations/ProfileValidation.js.
-       * Make sure server/index.js (PUT /api/profile/:id, lines 180 - 214) and server/models/Users.js accept/save it.
-
-  2) Connected pages & files:
-     - client/src/App.jsx                              : Defines the /profile route (protected for logged-in users).
-     - client/src/components/Header.jsx                : Navigation link to /profile.
-     - client/src/features/UserSlice.js                : Redux actions (updateProfile, verifyPassword, changePassword, resetStatus).
-     - client/src/features/StoreSlice.js               : Loads member bills (getBills).
-     - client/src/features/FitnessSlice.js             : Loads available workouts for replacement (getWorkouts).
-     - client/src/validations/ProfileValidation.js     : Yup schema for Edit Profile form.
-     - client/src/validations/ChangePasswordValidation.js : Yup schema for Renew Password form.
-     - client/src/components/Avatar.jsx                : Renders the user's avatar.
-     - client/src/components/MapEmbed.jsx              : Renders the interactive location map iframe.
-     - client/src/utils/location.js                    : GPS helper (getCurrentLocation) & reverse geocoding (detectCountry).
-     - server/index.js                                 : API routes PUT /api/profile/:id, POST /api/auth/verify-password, POST /api/auth/change-password.
-     - server/models/Users.js                          : MongoDB schema for users (including showLocation, country, location, selectedWorkouts).
-
-  3) Ready-to-use Map Activation Function (uncomment and place inside Profile component):
-  -----------------------------------------------------------------------------
-  // Activates GPS location, saves it to the user's profile, and enables the map
-  // const activateProfileMap = async () => {
-  //   setLocationError('');
-  //   setLocating(true);
-  //   try {
-  //     const { location: coords } = await getCurrentLocation();
-  //     const detectedCountry = await detectCountry(coords);
-  //     setShowLocation(true);
-  //     setLocation(coords);
-  //     setCountry(detectedCountry);
-  //     await dispatch(
-  //       updateProfile({
-  //         _id: user._id,
-  //         showLocation: true,
-  //         country: detectedCountry,
-  //         location: coords
-  //       })
-  //     );
-  //     setStatusMessage(detectedCountry ? `Map activated (${detectedCountry}).` : 'Map activated.');
-  //   } catch (err) {
-  //     setLocationError(err.message || 'Unable to activate map.');
-  //   } finally {
-  //     setLocating(false);
-  //   }
-  // };
-  //
-  // Call it from a button in JSX:
-  // <button type="button" onClick={activateProfileMap} className="px-3 py-1.5 bg-slate-900 text-white text-xs flat-btn">
-  //   Activate Map
-  // </button>
-  //
-  // Render the active map anywhere in JSX:
-  // {(location || user?.location) && (
-  //   <MapEmbed location={location || user.location} height={220} title="My Location Map" />
-  // )}
-*/

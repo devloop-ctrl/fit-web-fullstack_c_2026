@@ -9,10 +9,9 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 - **Personal Measurement Log:** save body measurements to MongoDB (BMI, calories, and step targets are calculated on the server).
 - **T-Shirt Store:** training apparel catalog with navbar search and a shopping cart.
 - **Cart & Invoicing:** checkout validates availability and stock on the server, reduces inventory, and creates a bill stored in MongoDB.
-- **Workout Routines:** routines by muscle group (Upper Body, Lower Body, Cardio) with navbar search and saved member workout plans.
-- **Admin Dashboard:** full CRUD for workouts and t-shirts; view/add/delete measurement records; read-only views for users and invoices (with navbar search on invoices); and **Admin Insights** (`/admin/insights`) for generating user/bill/country snapshots.
+- **Admin Dashboard:** full CRUD for t-shirts, measurement records, and invoices (with navbar search on invoices); read-only view of users.
 - **Authentication:** email-only login, registration, old-password verification, and password renewal.
-- **Edit Profile & Live Location (LBS):** members and admins can update their username, full name, and phone, and optionally enable live location sharing via the browser Geolocation API. Real GPS coordinates are reverse-geocoded to a country via OpenStreetMap Nominatim, displayed on an embedded Google Map (`MapEmbed`), and saved to MongoDB.
+- **Edit Profile & Live Location (LBS):** members and admins can update their username, full name, and phone, and optionally enable live location sharing via the browser Geolocation API. Real GPS coordinates are displayed on an embedded Google Map and saved to MongoDB.
 - **About the Developers (`/about`):** in-app documentation listing team members, roles, external libraries/services, references, and AI tools used.
 
 ## Tech Stack
@@ -27,18 +26,17 @@ FitPulse is a full-stack health and fitness web application built with the MERN 
 
 ```
 client/                       React app (Vite)
-  src/App.jsx                 Routes (public, member, and admin including /about and /admin/insights)
+  src/App.jsx                 Routes (public, member, and admin including /about)
   src/store.js                Redux Toolkit store configuration
   src/components/             Header, Footer, Home, About, Login, Registration, Calculators,
-                              Store, Cart, Workouts, Profile, Avatar, MapEmbed
-  src/components/admin/       Admin pages: Dashboard, Bills, Users, Tshirts, Workouts, Records, Insights
+                              Store, Cart, Profile, Avatar
+  src/components/admin/       Admin pages: Dashboard, Bills, Users, Tshirts, Records
   src/components/__test__/    Vitest + React Testing Library automated test suites
   src/features/               Redux Toolkit slices: UserSlice, FitnessSlice, StoreSlice
   src/validations/            Yup schemas used by Formik forms
-  src/utils/location.js       Browser Geolocation API, Nominatim reverse geocoding, and Google Maps embed URL
 server/                       Express API
   index.js                    All REST API routes (/api/...), server-side validation, business logic, and error handling
-  models/                     Mongoose models: Users, Workouts, Tshirts, Records, Bills, AdminInsight (+ Location sub-schema)
+  models/                     Mongoose models: Users, Tshirts, Records, Bills
 docker-compose.yml            Multi-container build & run configuration (server + client)
 ```
 
@@ -59,7 +57,6 @@ npm run dev
 ```env
 PORT=3002
 MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/fitpulse?retryWrites=true&w=majority
-CLIENT_URL=http://localhost:5173
 ```
 
 ### 2. Frontend
@@ -81,7 +78,7 @@ cd client
 npm run test:run
 ```
 
-Runs the Vitest + React Testing Library test suite (`Calculators`, `Login`, `Registration`, and `Profile`).
+Runs the Vitest + React Testing Library test suite (5 tests: `Calculators`, `Login`, `Registration`).
 
 ### 4. Docker Build & Run
 
@@ -96,10 +93,9 @@ docker compose up --build
 
 ### 5. Profile Location (LBS)
 
-Sign in, open **Profile**, and enable **Show my location map & country next to my username** (allow
+Sign in, open **Profile**, and click **Show my location** (allow
 location permission when the browser prompts). Browsers only share location on `https://` pages or
-`localhost`, so public deployments must use HTTPS. Google Maps embeds and OpenStreetMap Nominatim
-reverse geocoding require no API key.
+`localhost`, so public deployments must use HTTPS. Google Maps embeds require no API key.
 
 ## Starter Accounts
 

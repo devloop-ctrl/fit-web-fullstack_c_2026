@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getRecords, addRecord, deleteRecord, resetFitnessStatus } from '../../features/FitnessSlice';
+import { getRecords, addRecord, updateRecord, deleteRecord, resetFitnessStatus } from '../../features/FitnessSlice';
 import { getUsers } from '../../features/UserSlice';
 
 // Renders the admin measurement records list and inline add-record form
@@ -15,6 +15,7 @@ const AdminRecords = () => {
 
   const today = new Date().toISOString().split('T')[0];
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [userId, setUserId] = useState('');
   const [date, setDate] = useState(today);
   const [height, setHeight] = useState('');
@@ -50,34 +51,56 @@ const AdminRecords = () => {
     setGoal('maintain');
     setActivity('moderate');
     setFatLossFocus(false);
+    setEditingId(null);
+    setShowForm(true);
+  };
+
+  // Fills the form with an existing record so it can be edited
+  const handleEdit = (record) => {
+    dispatch(resetFitnessStatus());
+    setStatusMessage('');
+    setEditingId(record._id);
+    setUserId(record.userId);
+    setDate(record.date ? new Date(record.date).toISOString().split('T')[0] : today);
+    setHeight(record.height);
+    setWeight(record.weight);
+    setAge(record.age);
+    setGender(record.gender);
+    setGoal(record.goal);
+    setActivity(record.activity);
+    setFatLossFocus(Boolean(record.fatLossFocus));
     setShowForm(true);
   };
 
   // Submits the new member measurement record to the server
   const handleSave = async (e) => {
     e.preventDefault();
-    const result = await dispatch(
-      addRecord({
-        userId,
-        date,
-        height: Number(height),
-        weight: Number(weight),
-        age: Number(age),
-        gender,
-        goal,
-        activity,
-        fatLossFocus
-      })
-    );
+    const data = {
+      userId,
+      date,
+      height: Number(height),
+      weight: Number(weight),
+      age: Number(age),
+      gender,
+      goal,
+      activity,
+      fatLossFocus
+    };
 
-    if (addRecord.fulfilled.match(result)) {
+    // Update when editing, otherwise create
+    const result = editingId
+      ? await dispatch(updateRecord({ _id: editingId, ...data }))
+      : await dispatch(addRecord(data));
+
+    if (result.meta.requestStatus === 'fulfilled') {
       setShowForm(false);
-      setStatusMessage('Record added.');
+      setStatusMessage(editingId ? 'Record updated.' : 'Record added.');
     }
   };
 
   // Deletes a measurement record directly without a popup
   const handleDelete = async (id) => {
+    if (!window.confirm('Delete this record?')) return;
     const result = await dispatch(deleteRecord(id));
     if (deleteRecord.fulfilled.match(result)) {
       setStatusMessage('Record deleted.');
@@ -99,9 +122,9 @@ const AdminRecords = () => {
       {/* [FORM: Add Measurement Record] */}
       {showForm && (
         <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
-          <h3 className="font-bold text-sm text-slate-900">Add Measurement Record</h3>
+          <h3 className="font-bold text-sm text-slate-900">{editingId ? 'Edit' : 'Add'} Measurement Record</h3>
 
-          <select value={userId} onChange={(e) => setUserId(e.target.value)} required className="w-full px-3 py-1.5 text-xs flat-input">
+          <select value={userId} onChange={(e) => setUserId(e.target.value)} required disabled={Boolean(editingId)} className="w-full px-3 py-1.5 text-xs flat-input">
             <option value="">Select a member...</option>
             {members.map((u) => (
               <option key={u._id} value={u._id}>{u.userId} - {u.name || u.username} ({u.email})</option>
@@ -201,7 +224,8 @@ const AdminRecords = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
-                    {/* [BUTTON: delete-records-admin] */}
+                    {/* [BUTTONS: edit-records-admin, delete-records-admin] */}
+                    <button id={`edit-records-admin-${record._id}`} onClick={() => handleEdit(record)} className="mr-3 text-slate-700 hover:text-slate-900 cursor-pointer">Edit</button>
                     <button id={`delete-records-admin-${record._id}`} onClick={() => handleDelete(record._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
                   </td>
                 </tr>
@@ -230,6 +254,6 @@ export default AdminRecords;
   - client/src/components/Calculators.jsx : Member page that creates/views the same measurement records.
   - client/src/features/FitnessSlice.js   : Dispatches getRecords, addRecord, deleteRecord, resetFitnessStatus.
   - client/src/features/UserSlice.js      : Dispatches getUsers() to populate the members dropdown.
-  - server/index.js                       : API routes GET/POST /api/records & DELETE /api/records/:id.
+  - server/index.js                       : API routes GET/POST/PUT/DELETE /api/records.
   - server/models/Records.js              : MongoDB schema for records.
 */

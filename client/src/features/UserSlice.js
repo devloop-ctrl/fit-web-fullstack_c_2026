@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+﻿import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 // API endpoint: change URL here
@@ -32,7 +32,6 @@ export const clearSavedUser = () => {
 const initialState = {
   user: loadSavedUser(),
   users: [],
-  insights: [],
   isLoading: false,
   isSuccess: false,
   isError: false,
@@ -66,7 +65,7 @@ export const register = createAsyncThunk('user/register', async (userData, { rej
   }
 });
 
-// Used in: Profile.jsx -> Edit Profile, Location Toggle, My Workout & Workouts.jsx -> Select Workout
+// Used in: Profile.jsx -> Edit Profile and Location Toggle
 // API endpoint: update profile PUT
 export const updateProfile = createAsyncThunk('user/updateProfile', async ({ _id, ...changes }, { rejectWithValue }) => {
   try {
@@ -110,30 +109,6 @@ export const getUsers = createAsyncThunk('user/getUsers', async (_, { rejectWith
   }
 });
 
-// Used in: admin/Insights.jsx -> Insights table on mount
-// API endpoint: fetch admin insights
-export const fetchAdminInsights = createAsyncThunk('user/fetchAdminInsights', async (_, { rejectWithValue }) => {
-  try {
-    const res = await axios.get(`${API}/api/admin/insights`);
-    return res.data;
-  } catch (err) {
-    // Error message: edit fallback text
-    return rejectWithValue(err.response?.data?.message || err.message);
-  }
-});
-
-// Used in: admin/Insights.jsx -> Generate Weekly Insight button
-// API endpoint: create weekly insight
-export const generateAdminInsight = createAsyncThunk('user/generateAdminInsight', async (payload, { rejectWithValue }) => {
-  try {
-    const res = await axios.post(`${API}/api/admin/insights`, payload);
-    return res.data;
-  } catch (err) {
-    // Error message: edit fallback text
-    return rejectWithValue(err.response?.data?.message || err.message);
-  }
-});
-
 // _________
 // SLICE REDUCERS & EXPORTS (State updates for user actions and API responses)
 // _________
@@ -150,7 +125,6 @@ const UserSlice = createSlice({
       clearSavedUser();
       state.user = {};
       state.users = [];
-      state.insights = [];
       state.isLoading = false;
       state.isSuccess = false;
       state.isError = false;
@@ -267,43 +241,6 @@ const UserSlice = createSlice({
       // Load users error (admin/Users.jsx)
       .addCase(getUsers.rejected, (state, action) => {
         state.isLoading = false;
-        state.isError = true;
-        state.message = action.payload;
-      })
-      // Load insights loading (admin/Insights.jsx)
-      .addCase(fetchAdminInsights.pending, (state) => {
-        state.isLoading = true;
-        state.isError = false;
-        state.message = '';
-      })
-      // Store insights list (admin/Insights.jsx)
-      .addCase(fetchAdminInsights.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.isSuccess = true;
-        state.insights = action.payload;
-      })
-      // Load insights error (admin/Insights.jsx)
-      .addCase(fetchAdminInsights.rejected, (state, action) => {
-        state.isLoading = false;
-        state.isError = true;
-        state.message = action.payload;
-      })
-      // Generate insight loading (admin/Insights.jsx)
-      .addCase(generateAdminInsight.pending, (state) => {
-        state.isSaving = true;
-        state.isError = false;
-        state.message = '';
-      })
-      // Save weekly insight (admin/Insights.jsx)
-      .addCase(generateAdminInsight.fulfilled, (state, action) => {
-        state.isSaving = false;
-        state.isSuccess = true;
-        state.insights.unshift(action.payload.insight);
-        state.message = action.payload.message || 'Weekly insight created';
-      })
-      // Generate insight error (admin/Insights.jsx)
-      .addCase(generateAdminInsight.rejected, (state, action) => {
-        state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
       });

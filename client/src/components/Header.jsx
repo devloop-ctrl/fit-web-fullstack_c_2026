@@ -1,9 +1,9 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  FaFileInvoiceDollar, FaUsers, FaDumbbell, FaTshirt, FaNotesMedical, FaWeight, FaUser,
-  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle, FaSearch, FaChartBar
+  FaFileInvoiceDollar, FaUsers, FaTshirt, FaNotesMedical, FaWeight, FaUser,
+  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle, FaSearch
 } from 'react-icons/fa';
 import { logout } from '../features/UserSlice';
 import Avatar from './Avatar';
@@ -21,7 +21,7 @@ const Header = () => {
   const isLoggedIn = Boolean(user?.email);
   const [searchQuery, setSearchQuery] = useState('');
   // Search pages: edit allowed paths
-  const showSearch = pathname === '/store' || pathname === '/workouts' || pathname === '/admin/bills';
+  const showSearch = pathname === '/store' || pathname === '/admin/bills';
 
   // _________
   // HANDLERS (Logout and navbar store search)
@@ -63,17 +63,11 @@ const Header = () => {
             <NavLink to="/admin/users" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaUsers className="text-[11px]" />Users
             </NavLink>
-            <NavLink to="/admin/workouts" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
-              <FaDumbbell className="text-[11px]" />Workouts
-            </NavLink>
             <NavLink to="/admin/tshirts" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaTshirt className="text-[11px]" />Inventory
             </NavLink>
             <NavLink to="/admin/records" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaNotesMedical className="text-[11px]" />Records
-            </NavLink>
-            <NavLink to="/admin/insights" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
-              <FaChartBar className="text-[11px]" />Insights
             </NavLink>
             <NavLink to="/about" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaInfoCircle className="text-[11px]" />About
@@ -106,7 +100,7 @@ const Header = () => {
             <Link to="/profile" title="My profile" className="border border-amber-600/40 hover:bg-slate-800 text-amber-300 text-xs p-1 lg:pr-2.5 rounded-md font-semibold inline-flex items-center gap-1.5">
               <Avatar user={user} size={20} />
               <span className="hidden lg:inline truncate max-w-[160px]">
-                {user.username}{user.showLocation && user.country ? ` (${user.country})` : ''}
+                {user.username}
               </span>
             </Link>
             {/* [BUTTON: logout-header] */}
@@ -145,9 +139,6 @@ const Header = () => {
             <NavLink to="/store" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaTshirt className="text-xs" />Store
             </NavLink>
-            <NavLink to="/workouts" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
-              <FaDumbbell className="text-xs" />Workouts
-            </NavLink>
             <NavLink to="/profile" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaUser className="text-xs" />Profile
             </NavLink>
@@ -164,7 +155,7 @@ const Header = () => {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={pathname === '/workouts' ? 'Search workouts...' : 'Search store...'}
+                  placeholder="Search store..."
                   aria-label="Search"
                   className="w-24 sm:w-32 md:w-36 px-2 py-1 text-xs flat-input"
                 />
@@ -190,7 +181,7 @@ const Header = () => {
             <Link to="/profile" title="My profile" className="bg-slate-100 hover:bg-slate-200 p-1 lg:pr-2 rounded text-slate-800 text-xs font-semibold max-w-[180px] inline-flex items-center gap-1.5">
               <Avatar user={user} size={20} />
               <span className="hidden lg:inline truncate">
-                {user.username}{user.showLocation && user.country ? ` (${user.country})` : ''}
+                {user.username}
               </span>
             </Link>
 
@@ -247,5 +238,5 @@ export default Header;
   - client/src/features/UserSlice.js : Reads logged-in user and dispatches logout().
   - client/src/features/StoreSlice.js: Reads cart item count for the cart badge.
   - client/src/components/Avatar.jsx : Displays the logged-in user's avatar.
-  - Navigates to                     : /, /about, /login, /register, /calculators, /workouts, /store, /cart, /profile, /admin, /admin/bills, /admin/users, /admin/tshirts, /admin/workouts, /admin/records, /admin/insights.
+  - Navigates to                     : /, /about, /login, /register, /calculators, /store, /cart, /profile, /admin, /admin/bills, /admin/users, /admin/tshirts, /admin/records.
 */

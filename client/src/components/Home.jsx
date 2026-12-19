@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { FaWeight, FaDumbbell, FaTshirt, FaBolt, FaSignInAlt, FaUserPlus, FaLock, FaInfoCircle } from 'react-icons/fa';
+﻿import { Link } from 'react-router-dom';
+import { FaWeight, FaTshirt, FaBolt, FaSignInAlt, FaUserPlus, FaLock, FaInfoCircle } from 'react-icons/fa';
 
 // _________
 // HOME PAGE (Public landing page with welcome hero and service cards)
@@ -17,7 +17,7 @@ const Home = () => (
           FitPulse Health &amp; Fitness Platform
         </h1>
         <p className="text-sm text-slate-600">
-          Personal health and weight tracking, workout routines, and training apparel. Sign in to access the services.
+          Personal health and weight tracking and training apparel. Sign in to access the services.
         </p>
       </div>
 
@@ -37,7 +37,7 @@ const Home = () => (
     </div>
 
     {/* [SECTION: Platform Service Cards] */}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="flat-box p-5 space-y-3">
         <div className="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center text-lg">
           <FaWeight />
@@ -47,19 +47,6 @@ const Home = () => (
           Calculate BMI, daily calorie targets, and activity steps. Every record is privately stored under your account.
         </p>
         <span className="text-[11px] font-semibold inline-flex items-center gap-1 text-emerald-700">
-          <FaLock className="text-[10px]" />Available after sign in
-        </span>
-      </div>
-
-      <div className="flat-box p-5 space-y-3">
-        <div className="w-10 h-10 bg-blue-50 text-blue-700 rounded-lg flex items-center justify-center text-lg">
-          <FaDumbbell />
-        </div>
-        <h3 className="font-bold text-sm text-slate-900">Targeted Workout Programs</h3>
-        <p className="text-xs text-slate-600">
-          Browse structured workout routines for Upper Body, Lower Body, and Cardio with exercise guides.
-        </p>
-        <span className="text-[11px] font-semibold inline-flex items-center gap-1 text-blue-700">
           <FaLock className="text-[10px]" />Available after sign in
         </span>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
-import { getBills } from '../../features/StoreSlice';
+import { getBills, updateBill, deleteBill } from '../../features/StoreSlice';
 
 // Renders the admin read-only table of all customer invoices
 const AdminBills = () => {
@@ -37,8 +37,18 @@ const AdminBills = () => {
     );
   });
 
+  // Toggles a bill between Paid and Pending (the server recalculates the total)
+  const handleToggleStatus = (bill) => {
+    dispatch(updateBill({ _id: bill._id, isPaid: !bill.isPaid }));
+  };
+
+  // Deletes a bill after confirmation
+  const handleDelete = (id) => {
+    if (window.confirm('Delete this invoice?')) dispatch(deleteBill(id));
+  };
+
   // _________
-  // RENDER (Read-Only Bills Table)
+  // RENDER (Bills Table)
   // _________
   return (
     <section className="space-y-4">
@@ -57,12 +67,11 @@ const AdminBills = () => {
         </div>
       )}
 
-      {/* [TABLE: Read-Only Invoices] */}
-      {/* Read-only table: no edit/delete */}
+      {/* [TABLE: Invoices] */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50">
           <span className="font-bold text-xs text-slate-800">Billing &amp; Invoices ({visibleBills.length})</span>
-          <p className="text-[11px] text-slate-500">Read-only view of customer invoices.</p>
+          <p className="text-[11px] text-slate-500">Manage customer invoices.</p>
         </div>
 
         <div className="overflow-x-auto">
@@ -75,17 +84,18 @@ const AdminBills = () => {
                 <th className="px-4 py-2">Total</th>
                 <th className="px-4 py-2">Date</th>
                 <th className="px-4 py-2">Status</th>
+                <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading && visibleBills.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">Loading invoices...</td>
                 </tr>
               )}
               {!isLoading && visibleBills.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">No invoices found.</td>
                 </tr>
               )}
               {visibleBills.map((bill) => (
@@ -109,6 +119,13 @@ const AdminBills = () => {
                       {bill.isPaid ? 'Paid' : 'Pending'}
                     </span>
                   </td>
+                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                    {/* [BUTTONS: status-bills-admin, delete-bills-admin] */}
+                    <button id={`status-bills-admin-${bill._id}`} onClick={() => handleToggleStatus(bill)} className="mr-3 text-slate-700 hover:text-slate-900 cursor-pointer">
+                      {bill.isPaid ? 'Mark Pending' : 'Mark Paid'}
+                    </button>
+                    <button id={`delete-bills-admin-${bill._id}`} onClick={() => handleDelete(bill._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -129,6 +146,6 @@ export default AdminBills;
   - client/src/components/Header.jsx     : Navigation link & navbar ?q= search bar.
   - client/src/components/Cart.jsx       : Member checkout page that creates bills.
   - client/src/features/StoreSlice.js    : Dispatches getBills(), reads state.store.bills.
-  - server/index.js                      : API route GET /api/bills.
+  - server/index.js                      : API route GET/PUT/DELETE /api/bills.
   - server/models/Bills.js               : MongoDB schema for bills.
 */
