@@ -13,6 +13,7 @@ const Store = () => {
   const query = (searchParams.get('q') || '').trim().toLowerCase();
   const { tshirts, cart, isLoading, isError, message } = useSelector((state) => state.store);
   const [addedMessage, setAddedMessage] = useState('');
+  const [priceSort, setPriceSort] = useState('high');
 
   // _________
   // EFFECTS (Fetch available t-shirts on mount)
@@ -24,16 +25,18 @@ const Store = () => {
   // _________
   // SEARCH & CART HELPERS (Used in: Store.jsx -> Product Grid & Add to Cart button)
   // _________
-  // Search field: add property here
-  const shirts = tshirts.filter((shirt) => {
-    if (!shirt.isAvailable) return false;
-    if (!query) return true;
-    return (
-      shirt.title.toLowerCase().includes(query) ||
-      (shirt.color || '').toLowerCase().includes(query) ||
-      (shirt.desc || '').toLowerCase().includes(query)
-    );
-  });
+  // Search and client-side price sort (Highest Price / Lowest Price)
+  const shirts = tshirts
+    .filter((shirt) => {
+      if (!shirt.isAvailable) return false;
+      if (!query) return true;
+      return (
+        shirt.title.toLowerCase().includes(query) ||
+        (shirt.color || '').toLowerCase().includes(query) ||
+        (shirt.desc || '').toLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => (priceSort === 'high' ? Number(b.price) - Number(a.price) : Number(a.price) - Number(b.price)));
 
   // Returns how many units of a given shirt are currently in the cart
   const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
@@ -57,10 +60,23 @@ const Store = () => {
           <h2 className="text-xl font-bold text-slate-900">T-Shirt Store</h2>
           <p className="text-xs text-slate-500">Training t-shirts designed for workouts.</p>
         </div>
-        {/* [LINK: View Cart] */}
-        <Link to="/cart" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn">
-          View Cart ({cart.reduce((sum, item) => sum + item.qty, 0)})
-        </Link>
+        <div className="flex items-center gap-2">
+          {/* Client-side price sort dropdown */}
+          <select
+            id="store-price-sort"
+            aria-label="Sort by price"
+            value={priceSort}
+            onChange={(e) => setPriceSort(e.target.value)}
+            className="px-2.5 py-1.5 text-xs flat-input"
+          >
+            <option value="high">Highest Price</option>
+            <option value="low">Lowest Price</option>
+          </select>
+          {/* [LINK: View Cart] */}
+          <Link to="/cart" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn">
+            View Cart ({cart.reduce((sum, item) => sum + item.qty, 0)})
+          </Link>
+        </div>
       </div>
 
       {/* [SEARCH: Active Filter Banner] */}

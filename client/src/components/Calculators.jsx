@@ -12,7 +12,6 @@ const Calculators = () => {
   const [date, setDate] = useState(today);
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
-  const [goalDropdown, setGoalDropdown] = useState('maintain');
   const [calorieGoal, setCalorieGoal] = useState('lose');
   const [extraCalories, setExtraCalories] = useState(false);
 
@@ -161,16 +160,6 @@ const Calculators = () => {
         {/* Calorie Calculator card */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Calorie Calculator</h3>
-
-          <label htmlFor="calc-goal" className="block text-xs text-slate-600">Goal</label>
-          <select
-            id="calc-goal"
-            value={goalDropdown}
-            onChange={(e) => setGoalDropdown(e.target.value)}
-            className="w-full px-3 py-1.5 text-sm flat-input"
-          >
-            <option value="maintain">Maintenance</option>
-          </select>
 
           <span className="block text-xs text-slate-600">Weight Plan</span>
           <div className="flex gap-4">
