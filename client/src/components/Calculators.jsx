@@ -2,11 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
 
-// Renders live BMI, calorie, and step calculators plus measurement history
+// Measurement inputs and history; BMI, calories, and steps are calculated on the server
 const Calculators = () => {
-  // _________
-  // STATE & REDUX (Calculator inputs, user info, and saved records)
-  // _________
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const { records, isLoading, isSaving, isError, message } = useSelector((state) => state.fitness);
@@ -23,41 +20,24 @@ const Calculators = () => {
   const [statusMessage, setStatusMessage] = useState('');
   const [duplicateError, setDuplicateError] = useState('');
 
-  // _________
-  // EFFECTS (Load this member's saved measurement records)
-  // _________
+  // Load this member's saved records from the server
   useEffect(() => {
     if (user?._id) {
       dispatch(getRecords(user._id));
     }
   }, [dispatch, user?._id]);
 
-  // _________
-  // LIVE CALCULATIONS (BMI, daily calories, and daily step target)
-  // _________
-  const h = Number(height);
-  const w = Number(weight);
-  const a = Number(age);
+  // Latest record returned by the server (holds server-calculated bmi, calories, and steps)
+  const latest = records[0];
 
-  // BMI formula: edit math here
-  const bmi = h > 0 && w > 0 ? Number((w / ((h / 100) * (h / 100))).toFixed(1)) : 0;
-  const bmiStatus =
-    bmi === 0 ? '-' : bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
-
-  const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'male' ? 5 : -161);
-  const goalAdjustment = goal === 'lose' ? -400 : goal === 'gain' ? 350 : 0;
-  const calories = h > 0 && w > 0 && a > 0 ? Math.round(bmr * 1.4) + goalAdjustment : 0;
-
-  const baseSteps = activity === 'low' ? 7000 : activity === 'high' ? 13000 : 10000;
-  const steps = baseSteps + (fatLossFocus ? 2000 : 0);
-
-  // _________
-  // HANDLERS (Save a new record or delete an existing record)
-  // _________
-  // Saves the current measurement inputs to the user's account
+  // Send raw inputs to the server so the server validates and calculates BMI, calories, and steps
   const handleSave = async () => {
     setStatusMessage('');
     setDuplicateError('');
+
+    const h = Number(height);
+    const w = Number(weight);
+    const a = Number(age);
 
     // Prevent saving the exact same inputs on the same date
     const isDuplicate = records.some((r) => {
@@ -88,10 +68,7 @@ const Calculators = () => {
         gender,
         goal,
         activity,
-        fatLossFocus,
-        bmi,
-        calories,
-        steps
+        fatLossFocus
       })
     );
     if (addRecord.fulfilled.match(result)) {
@@ -99,7 +76,7 @@ const Calculators = () => {
     }
   };
 
-  // Deletes a saved measurement record after confirmation
+  // Delete a saved measurement record after confirmation
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this record?')) return;
     setStatusMessage('');
@@ -109,18 +86,15 @@ const Calculators = () => {
     }
   };
 
-  // _________
-  // RENDER (Three calculators + Save bar + Measurement history table)
-  // _________
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">Personal Health &amp; Weight Management</h2>
-        <p className="text-xs text-slate-500">Change the values and the results update automatically.</p>
+        <p className="text-xs text-slate-500">Enter your measurements and click Save Record to calculate results on the server.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* [SECTION: BMI Calculator] */}
+        {/* BMI inputs */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">BMI Calculator</h3>
 
@@ -142,13 +116,15 @@ const Calculators = () => {
             className="w-full px-3 py-1.5 text-sm flat-input"
           />
 
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
-            <div className="flex justify-between"><span>Score:</span><b data-testid="bmi-value">{bmi}</b></div>
-            <div className="flex justify-between"><span>Status:</span><b data-testid="bmi-status">{bmiStatus}</b></div>
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs">
+            <div className="flex justify-between">
+              <span>Saved Score:</span>
+              <b data-testid="bmi-value">{latest ? latest.bmi : '-'}</b>
+            </div>
           </div>
         </div>
 
-        {/* [SECTION: Calorie Calculator] */}
+        {/* Calorie inputs */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Calorie Calculator</h3>
 
@@ -186,11 +162,14 @@ const Calculators = () => {
           </select>
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs">
-            <div className="flex justify-between"><span>Target:</span><b data-testid="calories-value">{calories} kcal</b></div>
+            <div className="flex justify-between">
+              <span>Saved Target:</span>
+              <b data-testid="calories-value">{latest ? `${latest.calories} kcal` : '-'}</b>
+            </div>
           </div>
         </div>
 
-        {/* [SECTION: Daily Step Target] */}
+        {/* Daily step inputs */}
         <div className="flat-box p-5 space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Daily Step Target</h3>
 
@@ -212,7 +191,10 @@ const Calculators = () => {
           </label>
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs">
-            <div className="flex justify-between"><span>Target:</span><b data-testid="steps-value">{steps} steps</b></div>
+            <div className="flex justify-between">
+              <span>Saved Target:</span>
+              <b data-testid="steps-value">{latest ? `${latest.steps} steps` : '-'}</b>
+            </div>
           </div>
         </div>
       </div>
@@ -227,9 +209,9 @@ const Calculators = () => {
         <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
       )}
 
-      {/* [SECTION: Save Record Bar] */}
+      {/* Save record bar */}
       <div className="flat-box p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">Save these results to your account ({user?.email}).</p>
+        <p className="text-xs text-slate-500">Save these measurements to your account ({user?.email}).</p>
         <div className="flex items-center gap-2">
           <label className="text-xs text-slate-600 flex items-center gap-2">
             Measurement date
@@ -241,9 +223,6 @@ const Calculators = () => {
               className="px-2 py-1 text-xs flat-input"
             />
           </label>
-          {/* [BUTTON: save-calculators] */}
-          {/* Change color: edit Tailwind class */}
-          {/* Disable button: edit disabled={} */}
           <button
             id="save-calculators"
             data-testid="save-calculators"
@@ -256,7 +235,7 @@ const Calculators = () => {
         </div>
       </div>
 
-      {/* [TABLE: Measurement History] */}
+      {/* Measurement history table */}
       <div className="flat-box overflow-hidden">
         <div className="p-3 bg-slate-50 border-b border-slate-200 font-bold text-xs text-slate-800">
           My Measurement History
@@ -295,7 +274,6 @@ const Calculators = () => {
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
                   <td className="px-4 py-2 text-right">
-                    {/* [BUTTON: delete-calculators] */}
                     <button id={`delete-calculators-${record._id}`} data-testid="delete-calculators" onClick={() => handleDelete(record._id)} className="text-red-500 hover:text-red-700 cursor-pointer">
                       Delete
                     </button>
@@ -311,33 +289,3 @@ const Calculators = () => {
 };
 
 export default Calculators;
-
-/*
-  =============================================================================
-  EDIT GUIDE & RELATED FILES FOR Calculators (/calculators)
-  =============================================================================
-
-  1) Modify "My Measurement History" table columns (lines 233 - 281):
-     - Edit column headers in <thead> (lines 241 - 250).
-     - Edit data cells in <tbody> inside records.map (lines 262 - 278) to match the header order.
-     - Update colSpan="6" (lines 254 & 259) to match the new number of columns.
-
-  2) Add an Edit button for saved records:
-     - Backend is ready: PUT /api/records/:id in server/index.js (lines 353 - 382).
-     - In client/src/features/FitnessSlice.js: add an updateRecord thunk calling PUT /api/records/:id and handle its pending/fulfilled/rejected cases in extraReducers.
-     - In this file (Calculators.jsx):
-       * Add state to track the record being edited: const [editingId, setEditingId] = useState(null);
-       * Add an Edit button next to Delete (lines 271 - 276) that populates the inputs (date, height, weight, age, gender, goal, activity, fatLossFocus) and sets editingId = record._id.
-       * In handleSave (line 57): if editingId is set, dispatch updateRecord and reset editingId; otherwise dispatch addRecord as usual.
-       * Change the submit button label while editing and add a Cancel button to clear editingId.
-
-  3) Connected pages & files:
-     - client/src/App.jsx                  : Defines the /calculators route and Member-only guard.
-     - client/src/components/Header.jsx    : Navigation link to /calculators.
-     - client/src/components/Login.jsx     : Redirects members to /calculators after login.
-     - client/src/features/FitnessSlice.js : Redux state (records) & API thunks (getRecords, addRecord, deleteRecord).
-     - client/src/features/UserSlice.js    : Reads the logged-in user (user._id).
-     - server/index.js                     : API routes for measurement records (/api/records).
-     - server/models/Records.js            : MongoDB schema for the records collection.
-     - client/src/components/admin/Records.jsx & Dashboard.jsx : Share the same records collection/state for admins.
-*/
