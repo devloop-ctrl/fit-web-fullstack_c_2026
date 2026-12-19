@@ -13,7 +13,6 @@ import Store from './components/Store';
 import Cart from './components/Cart';
 import Profile from './components/Profile';
 
-import AdminDashboard from './components/admin/Dashboard';
 import AdminBills from './components/admin/Bills';
 import AdminUsers from './components/admin/Users';
 import AdminTshirts from './components/admin/Tshirts';
@@ -31,7 +30,7 @@ const App = () => {
   const isAdmin = isLoggedIn && role?.toLowerCase() === 'admin';
   const isMember = isLoggedIn && !isAdmin;
   // Redirect home: change path
-  const startPage = isAdmin ? '/admin' : '/calculators';
+  const startPage = isAdmin ? '/admin/bills' : '/calculators';
 
   // _________
   // ROUTES
@@ -56,7 +55,7 @@ const App = () => {
             <Route path="/profile" element={isLoggedIn ? <Profile /> : <Navigate to="/login" replace />} />
 
             {/* Admin routes */}
-            <Route path="/admin" element={isAdmin ? <AdminDashboard /> : <Navigate to="/login" replace />} />
+            <Route path="/admin" element={isAdmin ? <Navigate to="/admin/bills" replace /> : <Navigate to="/login" replace />} />
             <Route path="/admin/bills" element={isAdmin ? <AdminBills /> : <Navigate to="/login" replace />} />
             <Route path="/admin/users" element={isAdmin ? <AdminUsers /> : <Navigate to="/login" replace />} />
             <Route path="/admin/tshirts" element={isAdmin ? <AdminTshirts /> : <Navigate to="/login" replace />} />

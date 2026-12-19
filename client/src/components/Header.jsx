@@ -46,7 +46,7 @@ const Header = () => {
     return (
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
         <div className="max-w-6xl mx-auto px-4 h-14 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto">
-          <Link to="/admin" className="shrink-0 flex items-center space-x-2 select-none">
+          <Link to="/admin/bills" className="shrink-0 flex items-center space-x-2 select-none">
             <div className="w-8 h-8 bg-amber-500 text-black flex items-center justify-center rounded">
               <FaShieldAlt className="text-sm" />
             </div>
@@ -68,9 +68,6 @@ const Header = () => {
             </NavLink>
             <NavLink to="/admin/records" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
               <FaNotesMedical className="text-[11px]" />Records
-            </NavLink>
-            <NavLink to="/about" className={({ isActive }) => `px-3 py-1.5 text-xs font-semibold flat-btn inline-flex items-center gap-1.5 ${isActive ? 'bg-amber-500 text-black' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}>
-              <FaInfoCircle className="text-[11px]" />About
             </NavLink>
           </nav>
 
