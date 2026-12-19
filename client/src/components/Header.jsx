@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   FaFileInvoiceDollar, FaUsers, FaTshirt, FaNotesMedical, FaWeight, FaUser,
-  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle, FaSearch
+  FaBolt, FaShieldAlt, FaSignOutAlt, FaSignInAlt, FaShoppingCart, FaUserPlus, FaInfoCircle, FaSearch, FaMapMarkerAlt
 } from 'react-icons/fa';
 import { logout } from '../features/UserSlice';
 import Avatar from './Avatar';
@@ -135,6 +135,9 @@ const Header = () => {
             </NavLink>
             <NavLink to="/store" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaTshirt className="text-xs" />Store
+            </NavLink>
+            <NavLink to="/map" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <FaMapMarkerAlt className="text-xs" />Map
             </NavLink>
             <NavLink to="/profile" className={({ isActive }) => `px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap flat-btn inline-flex items-center gap-1 ${isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
               <FaUser className="text-xs" />Profile

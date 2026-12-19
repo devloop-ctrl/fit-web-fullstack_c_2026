@@ -1,18 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { updateProfile, verifyPassword, changePassword, resetStatus } from '../features/UserSlice';
 import { getBills } from '../features/StoreSlice';
 import { ProfileValidation } from '../validations/ProfileValidation';
 import { ChangePasswordValidation } from '../validations/ChangePasswordValidation';
 import Avatar from './Avatar';
 
-// Renders the user profile, location map, password renewal, and bills
+// Renders the user profile, password renewal, and bills
 const Profile = () => {
   // _________
-  // STATE & REDUX (User info, bills, location, and password renewal lock)
+  // STATE & REDUX (User info, bills, and password renewal lock)
   // _________
   const dispatch = useDispatch();
   const { user, isSaving, isError, message } = useSelector((state) => state.user);
@@ -21,38 +19,6 @@ const Profile = () => {
 
   const [statusMessage, setStatusMessage] = useState('');
   const [noChangeMessage, setNoChangeMessage] = useState('');
-  const [locationError, setLocationError] = useState('');
-  const [locationSuccess, setLocationSuccess] = useState('');
-  const [locating, setLocating] = useState(false);
-  const [detectingCountry, setDetectingCountry] = useState(false);
-  const [mapOpen, setMapOpen] = useState(false);
-  const [pickedLocation, setPickedLocation] = useState(user?.location || null);
-  const [pickedCountry, setPickedCountry] = useState(user?.country || '');
-  const mapContainerRef = useRef(null);
-  const mapRef = useRef(null);
-  const markerRef = useRef(null);
-
-  const isMapVisible = Boolean(user?.showLocation || mapOpen);
-  const activeLocation = pickedLocation || user?.location;
-  const savedLat = activeLocation?.lat;
-  const savedLng = activeLocation?.lng;
-  const hasSavedCoords = typeof savedLat === 'number' && typeof savedLng === 'number';
-
-  // Fetch country name from OpenStreetMap Nominatim for the selected coordinates
-  const lookupCountry = async (lat, lng) => {
-    setDetectingCountry(true);
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`
-      );
-      const data = await res.json();
-      setPickedCountry(data.address?.country || '');
-    } catch {
-      setPickedCountry('');
-    } finally {
-      setDetectingCountry(false);
-    }
-  };
 
   const [passwordVerified, setPasswordVerified] = useState(false);
   const [checkingPassword, setCheckingPassword] = useState(false);
@@ -68,123 +34,6 @@ const Profile = () => {
       dispatch(getBills(user._id));
     }
   }, [dispatch, isAdmin, user?._id]);
-
-  // Create the interactive OpenStreetMap and detect country on click
-  useEffect(() => {
-    if (!isMapVisible || !mapContainerRef.current) return undefined;
-
-    const map = L.map(mapContainerRef.current).setView([21.5, 57.0], 5);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: 'OpenStreetMap'
-    }).addTo(map);
-
-    map.on('click', (e) => {
-      const location = {
-        lat: Number(e.latlng.lat.toFixed(5)),
-        lng: Number(e.latlng.lng.toFixed(5))
-      };
-      setLocationError('');
-      setLocationSuccess('');
-      setPickedLocation(location);
-      lookupCountry(location.lat, location.lng);
-    });
-
-    mapRef.current = map;
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      markerRef.current = null;
-    };
-  }, [isMapVisible]);
-
-  // Center the map and place a marker whenever saved coordinates exist or update
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!isMapVisible || !map) return;
-
-    if (hasSavedCoords) {
-      if (markerRef.current) {
-        markerRef.current.setLatLng([savedLat, savedLng]);
-      } else {
-        markerRef.current = L.circleMarker([savedLat, savedLng], {
-          radius: 8,
-          color: '#0f172a',
-          fillColor: '#ef4444',
-          fillOpacity: 0.9
-        }).addTo(map);
-      }
-      map.setView([savedLat, savedLng], Math.max(map.getZoom(), 13));
-    } else if (markerRef.current) {
-      markerRef.current.remove();
-      markerRef.current = null;
-    }
-  }, [isMapVisible, hasSavedCoords, savedLat, savedLng]);
-
-  // _________
-  // LOCATION HANDLERS (Used in: Profile.jsx -> Account Overview button)
-  // _________
-  // Reads the real device location on click, or opens OpenStreetMap picker if OS blocks GPS
-  const handleShowLocation = () => {
-    setLocationError('');
-    setLocationSuccess('');
-    if (!navigator.geolocation) {
-      setMapOpen(true);
-      setLocationError('This browser cannot share GPS location. Click anywhere on the map below to choose a location.');
-      return;
-    }
-
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const location = {
-          lat: Number(position.coords.latitude.toFixed(5)),
-          lng: Number(position.coords.longitude.toFixed(5))
-        };
-        setLocating(false);
-        setMapOpen(true);
-        setPickedLocation(location);
-        lookupCountry(location.lat, location.lng);
-      },
-      () => {
-        // Permission denied or OS location turned off: open map picker without fake coordinates
-        setLocating(false);
-        setMapOpen(true);
-        setLocationError('GPS location is off or blocked. Click anywhere on the map below to choose your location.');
-      }
-    );
-  };
-
-  // Saves the detected country and selected location to the user's profile
-  const handleSaveCountry = async () => {
-    setLocationError('');
-    setLocationSuccess('');
-    if (!pickedCountry) {
-      setLocationError('Please click a country on the map first.');
-      return;
-    }
-    const result = await dispatch(
-      updateProfile({
-        _id: user._id,
-        showLocation: true,
-        location: pickedLocation,
-        country: pickedCountry
-      })
-    );
-    if (updateProfile.fulfilled.match(result)) {
-      setLocationSuccess(`Country saved: ${pickedCountry}`);
-    }
-  };
-
-  // Hides the map and clears the saved location and country
-  const handleHideLocation = async () => {
-    setLocationError('');
-    setLocationSuccess('');
-    setMapOpen(false);
-    setPickedLocation(null);
-    setPickedCountry('');
-    await dispatch(updateProfile({ _id: user._id, showLocation: false, location: null, country: '' }));
-  };
 
   // _________
   // PROFILE SAVE HANDLER (Used in: Profile.jsx -> Edit Profile form)
@@ -273,19 +122,19 @@ const Profile = () => {
   };
 
   // _________
-  // RENDER (Account overview with Map + Edit Profile + Renew Password + My Bills)
+  // RENDER (Account overview + Edit Profile + Renew Password + My Bills)
   // _________
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h2 className="text-xl font-bold text-slate-900">My Profile</h2>
         <p className="text-xs text-slate-500">
-          Update your profile details, renew your password, or show your location on a map.
+          Update your profile details or renew your password.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* [SECTION: Account Overview & Location Map] */}
+        {/* [SECTION: Account Overview] */}
         <div className="flat-box overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <span className="font-bold text-xs text-slate-800">Account Overview</span>
@@ -322,79 +171,6 @@ const Profile = () => {
               <span className="text-slate-500">Phone</span>
               <span className="font-semibold text-slate-900">{user.phone || '-'}</span>
             </p>
-            <p className="flex justify-between">
-              <span className="text-slate-500">Country</span>
-              <span className="font-semibold text-slate-900">{user.country || '-'}</span>
-            </p>
-            {/* [BUTTONS: GPS location / Pick on OpenStreetMap / Hide] */}
-            <div className="pt-3 border-t border-slate-100 space-y-3">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  id="show-location-profile"
-                  type="button"
-                  onClick={handleShowLocation}
-                  disabled={locating}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
-                >
-                  {locating ? 'Detecting...' : 'Use My GPS Location'}
-                </button>
-                {!isMapVisible && (
-                  <button
-                    id="pick-map-profile"
-                    type="button"
-                    onClick={() => {
-                      setLocationError('');
-                      setMapOpen(true);
-                    }}
-                    className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn cursor-pointer"
-                  >
-                    Pick on Map
-                  </button>
-                )}
-                {isMapVisible && (
-                  <button
-                    id="hide-location-profile"
-                    type="button"
-                    onClick={handleHideLocation}
-                    className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn cursor-pointer"
-                  >
-                    Hide
-                  </button>
-                )}
-              </div>
-
-              {locationError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{locationError}</div>
-              )}
-              {locationSuccess && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{locationSuccess}</div>
-              )}
-
-              {/* Interactive OpenStreetMap: click to detect country and save it */}
-              {isMapVisible && (
-                <div className="space-y-2">
-                  <div
-                    ref={mapContainerRef}
-                    style={{ height: '220px' }}
-                    className="relative z-0 w-full border border-slate-200 rounded cursor-crosshair"
-                  />
-                  <div className="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded">
-                    <span className="text-xs text-slate-700">
-                      Country: <b>{detectingCountry ? 'Detecting...' : pickedCountry || 'Click on map'}</b>
-                    </span>
-                    <button
-                      id="save-country-profile"
-                      type="button"
-                      onClick={handleSaveCountry}
-                      disabled={isSaving || detectingCountry || !pickedCountry}
-                      className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer disabled:bg-slate-400"
-                    >
-                      Save Country
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
         <div className="space-y-4">
