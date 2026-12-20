@@ -121,12 +121,12 @@ const StoreSlice = createSlice({
   // _________
   reducers: {
     // Used in: Store.jsx -> Add to Cart button
-    // Add item: increments cart qty
+    // Add item: increments cart qty with no upper limit
     addToCart: (state, action) => {
       const shirt = action.payload;
       const existing = state.cart.find((item) => item._id === shirt._id);
       if (existing) {
-        if (existing.qty < 10) existing.qty += 1;
+        existing.qty += 1;
       } else {
         state.cart.push({
           _id: shirt._id,
@@ -137,15 +137,13 @@ const StoreSlice = createSlice({
       }
     },
     // Used in: Cart.jsx -> +/- quantity buttons
-    // Increases or decreases a cart item's quantity, removing it at 0
+    // Increases or decreases a cart item's quantity (minimum 1, no upper limit)
     updateCartQty: (state, action) => {
       const { _id, delta } = action.payload;
       const item = state.cart.find((i) => i._id === _id);
       if (!item) return;
       const nextQty = item.qty + delta;
-      if (nextQty <= 0) {
-        state.cart = state.cart.filter((i) => i._id !== _id);
-      } else if (nextQty <= 10) {
+      if (nextQty >= 1) {
         item.qty = nextQty;
       }
     },

@@ -8,7 +8,7 @@ const Store = () => {
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').trim().toLowerCase();
-  const { tshirts, cart, isLoading, isError, message } = useSelector((state) => state.store);
+  const { tshirts, isLoading, isError, message } = useSelector((state) => state.store);
   const [addedMessage, setAddedMessage] = useState('');
   const [priceSort, setPriceSort] = useState('high');
 
@@ -26,8 +26,6 @@ const Store = () => {
       return shirt.title.toLowerCase().includes(query);
     })
     .sort((a, b) => (priceSort === 'high' ? Number(b.price) - Number(a.price) : Number(a.price) - Number(b.price)));
-
-  const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
 
   const handleAddToCart = (shirt) => {
     dispatch(addToCart(shirt));
@@ -84,7 +82,6 @@ const Store = () => {
                 id={`add-cart-store-${shirt._id}`}
                 data-testid="add-cart-store"
                 onClick={() => handleAddToCart(shirt)}
-                disabled={inCart(shirt) >= 10}
                 style={btnStyle}
               >
                 Add to Cart

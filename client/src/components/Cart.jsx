@@ -58,7 +58,7 @@ const Cart = () => {
               <div style={{ fontSize: '12px', color: '#555' }}>${(item.price * item.qty).toFixed(2)}</div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button id={`qty-minus-cart-${item._id}`} data-testid="qty-minus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} style={btnStyle}>-</button>
+              <button id={`qty-minus-cart-${item._id}`} data-testid="qty-minus-cart" disabled={item.qty <= 1} onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} style={btnStyle}>-</button>
               <span>{item.qty}</span>
               <button id={`qty-plus-cart-${item._id}`} data-testid="qty-plus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} style={btnStyle}>+</button>
               <button id={`remove-cart-${item._id}`} data-testid="remove-cart" onClick={() => dispatch(removeFromCart(item._id))} style={btnStyle}>Remove</button>
