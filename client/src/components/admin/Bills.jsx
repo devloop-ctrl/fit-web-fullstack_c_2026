@@ -77,7 +77,7 @@ const AdminBills = () => {
               const billStatus = bill.status || (bill.isPaid ? 'paid' : 'not checked');
               return (
                 <tr key={bill._id}>
-                  <td style={cellStyle}><b>{bill.billId || bill._id}</b></td>
+                  <td style={cellStyle}><b>{bill._id}</b></td>
                   <td style={cellStyle}>{bill.email}</td>
                   <td style={cellStyle}>
                     {bill.items.map((item, i) => (

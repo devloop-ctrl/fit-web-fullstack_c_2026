@@ -10,7 +10,6 @@ const BillItemSchema = mongoose.Schema({
 
 // Invoice created at checkout and linked to the user's email
 const BillSchema = mongoose.Schema({
-  billId: { type: String, unique: true, sparse: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' },
   email: { type: String, required: true },
   items: { type: [BillItemSchema], required: true },

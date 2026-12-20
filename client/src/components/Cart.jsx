@@ -26,8 +26,7 @@ const Cart = () => {
       })
     );
     if (createBill.fulfilled.match(result)) {
-      const billCode = result.payload.bill.billId || result.payload.bill._id;
-      setOrderMessage(`Order completed! Bill ID: ${billCode} — Total: $${Number(result.payload.bill.total).toFixed(2)}`);
+      setOrderMessage(`Order completed! Bill ID: ${result.payload.bill._id} — Total: $${Number(result.payload.bill.total).toFixed(2)}`);
     }
   };
 
