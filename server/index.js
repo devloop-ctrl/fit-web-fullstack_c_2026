@@ -604,8 +604,11 @@ app.get('/api/workouts', async (req, res) => {
 app.post('/api/workouts', async (req, res) => {
   try {
     const { title } = req.body;
-    if (!title) {
+    if (!title || !String(title).trim()) {
       return res.status(400).send({ message: 'Workout title is required.' });
+    }
+    if (!/^[A-Za-z\s]+$/.test(String(title).trim())) {
+      return res.status(400).send({ message: 'Workout name must contain letters only.' });
     }
 
     const workout = await WorkoutModel.create({ title: String(title).trim() });

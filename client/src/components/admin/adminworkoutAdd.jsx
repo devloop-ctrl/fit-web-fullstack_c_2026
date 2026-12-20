@@ -27,6 +27,10 @@ const AdminWorkoutAdd = () => {
       setLocalError('Please enter a workout name.');
       return;
     }
+    if (!/^[A-Za-z\s]+$/.test(title.trim())) {
+      setLocalError('Workout name must contain letters only.');
+      return;
+    }
 
     const res = await dispatch(addWorkout(title.trim()));
     if (addWorkout.fulfilled.match(res)) {
