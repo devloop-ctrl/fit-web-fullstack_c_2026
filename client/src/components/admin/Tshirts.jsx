@@ -13,6 +13,7 @@ const AdminTshirts = () => {
   const [price, setPrice] = useState('');
   const [image, setImage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [formError, setFormError] = useState('');
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
   const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
@@ -26,6 +27,7 @@ const AdminTshirts = () => {
   const handleAdd = () => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
+    setFormError('');
     setEditId(null);
     setTitle('');
     setPrice('');
@@ -36,6 +38,7 @@ const AdminTshirts = () => {
   const handleEdit = (tshirt) => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
+    setFormError('');
     setEditId(tshirt._id);
     setTitle(tshirt.title);
     setPrice(tshirt.price);
@@ -45,7 +48,26 @@ const AdminTshirts = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const data = { title, price: Number(price), image };
+    setFormError('');
+
+    if (!title.trim()) {
+      setFormError('Title is required.');
+      return;
+    }
+    if (/\d/.test(title)) {
+      setFormError('Title cannot contain numbers.');
+      return;
+    }
+    if (!price || Number(price) <= 0) {
+      setFormError('Price must be greater than 0.');
+      return;
+    }
+    if (!image.trim()) {
+      setFormError('Photo URL is required.');
+      return;
+    }
+
+    const data = { title: title.trim(), price: Number(price), image: image.trim() };
     const result = await dispatch(editId ? updateTshirt({ ...data, _id: editId }) : addTshirt(data));
 
     if (addTshirt.fulfilled.match(result) || updateTshirt.fulfilled.match(result)) {
@@ -68,14 +90,15 @@ const AdminTshirts = () => {
       {statusMessage && <p style={{ color: 'green', marginBottom: '10px' }}>{statusMessage}</p>}
 
       {showForm && (
-        <form onSubmit={handleSave} style={boxStyle}>
+        <form onSubmit={handleSave} noValidate style={boxStyle}>
           <h3 style={{ fontWeight: 'bold', marginBottom: '10px' }}>{editId ? 'Edit T-Shirt' : 'Add T-Shirt'}</h3>
+          {formError && <p style={{ color: 'red', marginBottom: '10px' }}>{formError}</p>}
 
           <div style={{ marginBottom: '10px' }}>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" required style={inputStyle} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (letters only)" required style={inputStyle} />
           </div>
           <div style={{ marginBottom: '10px' }}>
-            <input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price ($)" required style={inputStyle} />
+            <input type="number" step="0.01" min="0.01" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price ($) - must be > 0" required style={inputStyle} />
           </div>
           <div style={{ marginBottom: '12px' }}>
             <input type="url" value={image} onChange={(e) => setImage(e.target.value)} placeholder="Photo URL" required style={inputStyle} />

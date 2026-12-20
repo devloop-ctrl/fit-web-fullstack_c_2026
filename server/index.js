@@ -390,8 +390,11 @@ app.post('/api/tshirts', async (req, res) => {
     if (!title || !image) {
       return res.status(400).send({ message: 'Title and photo URL are required.' });
     }
-    if (isNaN(price) || Number(price) < 0) {
-      return res.status(400).send({ message: 'Price must be 0 or more.' });
+    if (/\d/.test(title)) {
+      return res.status(400).send({ message: 'Title cannot contain numbers.' });
+    }
+    if (isNaN(price) || Number(price) <= 0) {
+      return res.status(400).send({ message: 'Price must be greater than 0.' });
     }
 
     const tshirt = await TshirtModel.create({ title, price: Number(price), image });
@@ -408,8 +411,11 @@ app.put('/api/tshirts/:id', async (req, res) => {
     if (!title || !image) {
       return res.status(400).send({ message: 'Title and photo URL are required.' });
     }
-    if (isNaN(price) || Number(price) < 0) {
-      return res.status(400).send({ message: 'Price must be 0 or more.' });
+    if (/\d/.test(title)) {
+      return res.status(400).send({ message: 'Title cannot contain numbers.' });
+    }
+    if (isNaN(price) || Number(price) <= 0) {
+      return res.status(400).send({ message: 'Price must be greater than 0.' });
     }
 
     const tshirt = await TshirtModel.findByIdAndUpdate(
