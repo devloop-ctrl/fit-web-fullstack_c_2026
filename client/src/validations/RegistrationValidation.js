@@ -1,7 +1,12 @@
 import * as yup from 'yup';
 
 export const RegistrationValidation = yup.object().shape({
-  username: yup.string().trim().required('Username is required').min(3, 'Username must be at least 3 characters'),
+  username: yup
+    .string()
+    .trim()
+    .required('Username is required')
+    .min(3, 'Username must be at least 3 characters')
+    .matches(/^[A-Za-z\s]+$/, 'Username must contain letters only'),
   email: yup.string().trim().required('Email is required').email('Enter a valid email'),
   phone: yup
     .string()

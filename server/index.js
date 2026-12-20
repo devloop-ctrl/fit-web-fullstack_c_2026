@@ -100,6 +100,9 @@ app.post('/api/auth/register', async (req, res) => {
     if (!username || !email || !phone || !password) {
       return res.status(400).send({ message: 'All fields are required.' });
     }
+    if (!/^[A-Za-z\s]+$/.test(String(username).trim())) {
+      return res.status(400).send({ message: 'Username must contain letters only.' });
+    }
     if (isNaN(phone)) {
       return res.status(400).send({ message: 'Phone must contain numbers only.' });
     }
