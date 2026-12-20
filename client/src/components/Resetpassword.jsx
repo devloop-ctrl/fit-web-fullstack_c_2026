@@ -15,12 +15,14 @@ const Resetpassword = () => {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
-  // Clear old status messages on mount
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', maxWidth: '460px', margin: '16px auto', borderRadius: '4px' };
+  const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 14px', cursor: 'pointer', borderRadius: '3px', textDecoration: 'none' };
+
   useEffect(() => {
     dispatch(resetStatus());
   }, [dispatch]);
 
-  // Verify old password using bcrypt on the server
   const handleCheckOldPassword = async (oldPassword) => {
     setPasswordError('');
     setPasswordSuccess('');
@@ -43,7 +45,6 @@ const Resetpassword = () => {
     }
   };
 
-  // Update password with bcrypt hashing on the server
   const handlePasswordSubmit = async (values, { resetForm }) => {
     setPasswordError('');
     setPasswordSuccess('');
@@ -70,109 +71,74 @@ const Resetpassword = () => {
   };
 
   return (
-    <section className="max-w-md mx-auto space-y-6">
-      <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Reset Password</h2>
-          <p className="text-xs text-slate-500">Verify your old password to set a new password.</p>
-        </div>
-        <Link to="/profile" className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium flat-btn">
-          Back to Profile
-        </Link>
+    <section style={boxStyle}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <h2 style={{ fontSize: '20px', fontWeight: 'bold' }}>Reset Password</h2>
+        <Link to="/profile" style={btnStyle}>Back to Profile</Link>
       </div>
 
-      <div className="flat-box overflow-hidden">
-        <div className="p-3 border-b border-slate-200 bg-slate-50">
-          <span className="font-bold text-xs text-slate-800">Renew Password ({user?.email})</span>
-        </div>
+      <Formik
+        initialValues={{ currentPassword: '', newPassword: '', confirmPassword: '' }}
+        validationSchema={ChangePasswordValidation}
+        onSubmit={handlePasswordSubmit}
+      >
+        {({ values, handleChange }) => (
+          <Form noValidate>
+            {passwordError && <p style={{ color: 'red', fontSize: '12px', marginBottom: '8px' }}>{passwordError}</p>}
+            {passwordSuccess && <p style={{ color: 'green', fontSize: '12px', marginBottom: '8px' }}>{passwordSuccess}</p>}
 
-        <Formik
-          initialValues={{ currentPassword: '', newPassword: '', confirmPassword: '' }}
-          validationSchema={ChangePasswordValidation}
-          onSubmit={handlePasswordSubmit}
-        >
-          {({ values, handleChange }) => (
-            <Form noValidate className="p-4 space-y-3">
-              {passwordError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{passwordError}</div>
-              )}
-              {passwordSuccess && (
-                <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">
-                  {passwordSuccess}
-                </p>
-              )}
-
-              <div>
-                <label htmlFor="currentPassword" className="block text-xs font-medium text-slate-700 mb-1">
-                  Old Password
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="currentPassword"
-                    name="currentPassword"
-                    type="password"
-                    value={values.currentPassword}
-                    onChange={(e) => {
-                      handleChange(e);
-                      setPasswordVerified(false);
-                    }}
-                    className="w-full px-3 py-2 text-xs flat-input"
-                  />
-                  <button
-                    id="check-password-profile"
-                    data-testid="check-password-profile"
-                    type="button"
-                    onClick={() => handleCheckOldPassword(values.currentPassword)}
-                    disabled={checkingPassword}
-                    className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer shrink-0"
-                  >
-                    {checkingPassword ? 'Checking...' : 'Check'}
-                  </button>
-                </div>
-                <ErrorMessage name="currentPassword" component="p" className="text-[11px] text-red-600 mt-1" />
-              </div>
-
-              <div>
-                <label htmlFor="newPassword" className="block text-xs font-medium text-slate-700 mb-1">
-                  New Password
-                </label>
-                <Field
-                  id="newPassword"
-                  name="newPassword"
+            <div style={{ marginBottom: '10px' }}>
+              <label htmlFor="currentPassword">Old Password</label>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                <input
+                  id="currentPassword"
+                  name="currentPassword"
                   type="password"
-                  disabled={!passwordVerified}
-                  className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-400"
+                  value={values.currentPassword}
+                  onChange={(e) => {
+                    handleChange(e);
+                    setPasswordVerified(false);
+                  }}
+                  style={{ ...inputStyle, marginTop: 0 }}
                 />
-                <ErrorMessage name="newPassword" component="p" className="text-[11px] text-red-600 mt-1" />
+                <button
+                  id="check-password-profile"
+                  data-testid="check-password-profile"
+                  type="button"
+                  onClick={() => handleCheckOldPassword(values.currentPassword)}
+                  disabled={checkingPassword}
+                  style={btnStyle}
+                >
+                  {checkingPassword ? 'Checking...' : 'Check'}
+                </button>
               </div>
+              <ErrorMessage name="currentPassword" component="p" style={{ color: 'red', fontSize: '12px', marginTop: '2px' }} />
+            </div>
 
-              <div>
-                <label htmlFor="confirmPassword" className="block text-xs font-medium text-slate-700 mb-1">
-                  Confirm New Password
-                </label>
-                <Field
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  disabled={!passwordVerified}
-                  className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-400"
-                />
-                <ErrorMessage name="confirmPassword" component="p" className="text-[11px] text-red-600 mt-1" />
-              </div>
+            <div style={{ marginBottom: '10px' }}>
+              <label htmlFor="newPassword">New Password</label>
+              <Field id="newPassword" name="newPassword" type="password" disabled={!passwordVerified} style={{ ...inputStyle, background: passwordVerified ? '#fff' : '#f2f2f2' }} />
+              <ErrorMessage name="newPassword" component="p" style={{ color: 'red', fontSize: '12px', marginTop: '2px' }} />
+            </div>
 
-              <button
-                id="update-password-profile"
-                data-testid="update-password-profile"
-                type="submit"
-                disabled={!passwordVerified || isSaving}
-                className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer disabled:bg-slate-400 disabled:cursor-not-allowed"
-              >
-                {isSaving ? 'Updating...' : 'Update Password'}
-              </button>
-            </Form>
-          )}
-        </Formik>
-      </div>
+            <div style={{ marginBottom: '12px' }}>
+              <label htmlFor="confirmPassword">Confirm New Password</label>
+              <Field id="confirmPassword" name="confirmPassword" type="password" disabled={!passwordVerified} style={{ ...inputStyle, background: passwordVerified ? '#fff' : '#f2f2f2' }} />
+              <ErrorMessage name="confirmPassword" component="p" style={{ color: 'red', fontSize: '12px', marginTop: '2px' }} />
+            </div>
+
+            <button
+              id="update-password-profile"
+              data-testid="update-password-profile"
+              type="submit"
+              disabled={!passwordVerified || isSaving}
+              style={{ ...btnStyle, width: '100%' }}
+            >
+              {isSaving ? 'Updating...' : 'Update Password'}
+            </button>
+          </Form>
+        )}
+      </Formik>
     </section>
   );
 };

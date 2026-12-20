@@ -7,7 +7,9 @@ const Map = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Retrieve real user coordinates using browser Geolocation inside a click handler
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '7px 14px', cursor: 'pointer', borderRadius: '3px' };
+
   const handleMyLocation = () => {
     setError('');
     setGyms([]);
@@ -31,7 +33,6 @@ const Map = () => {
     );
   };
 
-  // Search for 2 nearby real gyms around the user's real location
   const handleShowGyms = async () => {
     setError('');
     setGyms([]);
@@ -64,60 +65,39 @@ const Map = () => {
   };
 
   return (
-    <section className="space-y-4">
-      <div className="border-b border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">Nearby Gyms</h2>
-        <p className="text-xs text-slate-500">Click My Location to load your real position on the map.</p>
-      </div>
+    <section>
+      <div style={boxStyle}>
+        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>Nearby Gyms</h2>
+        <p style={{ fontSize: '12px', color: '#555', marginBottom: '12px' }}>Click My Location to load your real position on the map.</p>
 
-      {/* Buttons */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          id="my-location-btn"
-          type="button"
-          onClick={handleMyLocation}
-          className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flat-btn cursor-pointer"
-        >
-          My Location
-        </button>
-
-        <button
-          id="show-gyms-btn"
-          type="button"
-          onClick={handleShowGyms}
-          disabled={loading}
-          className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flat-btn cursor-pointer disabled:text-slate-400"
-        >
-          {loading ? 'Searching...' : 'Show Gyms'}
-        </button>
-      </div>
-
-      {/* Error alert */}
-      {error && (
-        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-          {error}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          <button id="my-location-btn" type="button" onClick={handleMyLocation} style={btnStyle}>
+            My Location
+          </button>
+          <button id="show-gyms-btn" type="button" onClick={handleShowGyms} disabled={loading} style={btnStyle}>
+            {loading ? 'Searching...' : 'Show Gyms'}
+          </button>
         </div>
-      )}
 
-      {/* Embedded Google Map using real coordinates only */}
-      {location && (
-        <iframe
-          title="Location Map"
-          width="100%"
-          height="350"
-          className="block rounded border border-slate-200"
-          src={`https://maps.google.com/maps?q=${location.lat},${location.lng}&output=embed`}
-        />
-      )}
+        {error && <p style={{ color: 'red', fontSize: '13px', marginBottom: '10px' }}>{error}</p>}
 
-      {/* Gym Results */}
+        {location && (
+          <iframe
+            title="Location Map"
+            width="100%"
+            height="350"
+            style={{ border: '1px solid #ccc', display: 'block' }}
+            src={`https://maps.google.com/maps?q=${location.lat},${location.lng}&output=embed`}
+          />
+        )}
+      </div>
+
       {gyms.length > 0 && (
-        <div className="space-y-2">
+        <div style={boxStyle}>
+          <h3 style={{ fontWeight: 'bold', marginBottom: '8px' }}>Nearest Gyms</h3>
           {gyms.map((gym) => (
-            <div key={gym.place_id} className="flat-box p-3 text-xs">
-              <p className="font-bold text-slate-900">
-                {gym.name || gym.display_name.split(',')[0]}
-              </p>
+            <div key={gym.place_id} style={{ border: '1px solid #ddd', padding: '10px', marginBottom: '6px' }}>
+              <b>{gym.name || gym.display_name.split(',')[0]}</b>
             </div>
           ))}
         </div>

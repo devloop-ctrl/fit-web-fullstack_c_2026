@@ -3,11 +3,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { getTshirts, addToCart } from '../features/StoreSlice';
 
-// Renders the t-shirt catalog with keyword search and add-to-cart actions
+// Renders the t-shirt catalog with keyword search, price sort, and add-to-cart actions
 const Store = () => {
-  // _________
-  // STATE & REDUX (T-shirts list, cart state, and URL ?q= search query)
-  // _________
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').trim().toLowerCase();
@@ -15,17 +12,14 @@ const Store = () => {
   const [addedMessage, setAddedMessage] = useState('');
   const [priceSort, setPriceSort] = useState('high');
 
-  // _________
-  // EFFECTS (Fetch available t-shirts on mount)
-  // _________
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '12px', borderRadius: '4px' };
+  const inputStyle = { border: '1px solid #999', padding: '6px 8px', background: '#fff' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 12px', cursor: 'pointer', borderRadius: '3px' };
+
   useEffect(() => {
     dispatch(getTshirts());
   }, [dispatch]);
 
-  // _________
-  // SEARCH & CART HELPERS (Used in: Store.jsx -> Product Grid & Add to Cart button)
-  // _________
-  // Search by title and sort by price on the client
   const shirts = tshirts
     .filter((shirt) => {
       if (!query) return true;
@@ -33,89 +27,65 @@ const Store = () => {
     })
     .sort((a, b) => (priceSort === 'high' ? Number(b.price) - Number(a.price) : Number(a.price) - Number(b.price)));
 
-  // Returns how many units of a given shirt are currently in the cart
   const inCart = (shirt) => cart.find((item) => item._id === shirt._id)?.qty || 0;
 
-  // _________
-  // CART HANDLER (Used in: Store.jsx -> Add to Cart button)
-  // _________
-  // Adds one unit of the shirt to Redux cart and shows an inline confirmation
   const handleAddToCart = (shirt) => {
     dispatch(addToCart(shirt));
     setAddedMessage(`Added ${shirt.title} to your cart.`);
   };
 
-  // _________
-  // RENDER (Store header + Active search bar + T-shirts grid)
-  // _________
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+    <section>
+      <div style={{ ...boxStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
         <div>
-          <h2 className="text-xl font-bold text-slate-900">T-Shirt Store</h2>
-          <p className="text-xs text-slate-500">Training t-shirts designed for workouts.</p>
+          <h2 style={{ fontSize: '20px', fontWeight: 'bold' }}>T-Shirt Store</h2>
+          <p style={{ fontSize: '12px', color: '#555' }}>Training t-shirts designed for workouts.</p>
         </div>
-        {/* Client-side price sort dropdown */}
+
         <select
           id="store-price-sort"
           aria-label="Sort by price"
           value={priceSort}
           onChange={(e) => setPriceSort(e.target.value)}
-          className="px-2.5 py-1.5 text-xs flat-input"
+          style={inputStyle}
         >
           <option value="high">Highest Price</option>
           <option value="low">Lowest Price</option>
         </select>
       </div>
 
-      {/* [SEARCH: Active Filter Banner] */}
       {query && (
-        <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700">
+        <div style={{ ...boxStyle, display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '13px' }}>
           <span>Showing results for: <b>{searchParams.get('q')}</b></span>
-          {/* [BUTTON: clear-search-store] */}
-          <button id="clear-search-store" onClick={() => setSearchParams({})} className="underline text-slate-900 cursor-pointer">
-            Clear search
-          </button>
+          <button id="clear-search-store" onClick={() => setSearchParams({})} style={btnStyle}>Clear search</button>
         </div>
       )}
 
-      {isError && message && (
-        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
-      )}
-      {addedMessage && (
-        <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{addedMessage}</p>
-      )}
+      {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
+      {addedMessage && <p style={{ color: 'green', marginBottom: '10px' }}>{addedMessage}</p>}
+      {isLoading && tshirts.length === 0 && <p>Loading t-shirts...</p>}
+      {!isLoading && shirts.length === 0 && <p>No t-shirts available.</p>}
 
-      {isLoading && tshirts.length === 0 && (
-        <p className="text-center text-xs text-slate-400 py-10">Loading t-shirts...</p>
-      )}
-      {!isLoading && shirts.length === 0 && (
-        <p className="text-center text-xs text-slate-400 py-10">No t-shirts available.</p>
-      )}
-
-      {/* [SECTION: T-Shirt Product Cards] */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px' }}>
         {shirts.map((shirt) => (
-          <div key={shirt._id} className="flat-box overflow-hidden flex flex-col justify-between">
-            <div className="relative bg-slate-100 h-52 overflow-hidden border-b border-slate-200">
-              <img src={shirt.image} alt={shirt.title} className="w-full h-full object-cover" />
+          <div key={shirt._id} style={{ ...boxStyle, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div>
+              <img
+                src={shirt.image}
+                alt={shirt.title}
+                style={{ width: '100%', height: '190px', objectFit: 'cover', border: '1px solid #ddd', marginBottom: '8px' }}
+              />
+              <div style={{ fontWeight: 'bold', fontSize: '14px', marginBottom: '8px' }}>{shirt.title}</div>
             </div>
 
-            <div className="p-3">
-              <div className="font-bold text-xs text-slate-900">{shirt.title}</div>
-            </div>
-
-            <div className="p-3 border-t border-slate-100 flex items-center justify-between">
-              <span className="font-bold text-sm text-slate-900">${Number(shirt.price).toFixed(2)}</span>
-              {/* [BUTTON: add-cart-store] */}
-              {/* Change color: edit Tailwind class */}
-              {/* Disable button: edit disabled={} */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #eee', paddingTop: '8px' }}>
+              <b>${Number(shirt.price).toFixed(2)}</b>
               <button
                 id={`add-cart-store-${shirt._id}`}
                 data-testid="add-cart-store"
                 onClick={() => handleAddToCart(shirt)}
                 disabled={inCart(shirt) >= 10}
-                className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer disabled:bg-slate-400 disabled:cursor-not-allowed"
+                style={btnStyle}
               >
                 Add to Cart
               </button>
@@ -128,16 +98,3 @@ const Store = () => {
 };
 
 export default Store;
-
-/*
-  =============================================================================
-  CONNECTED PAGES & FILES FOR Store.jsx (/store)
-  =============================================================================
-  - client/src/App.jsx                       : Defines the /store route (Member only).
-  - client/src/components/Header.jsx         : Navigation link & navbar ?q= search bar.
-  - client/src/components/Cart.jsx           : Linked via "View Cart" (/cart) and shares cart state.
-  - client/src/features/StoreSlice.js        : Dispatches getTshirts() & addToCart(), reads state.store.
-  - client/src/components/admin/Tshirts.jsx  : Admin page that manages the same tshirts collection.
-  - server/index.js                          : API route GET /api/tshirts.
-  - server/models/Tshirts.js                 : MongoDB schema for tshirts.
-*/

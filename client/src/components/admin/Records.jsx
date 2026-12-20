@@ -8,68 +8,51 @@ const AdminRecords = () => {
   const user = useSelector((state) => state.user.user);
   const { records, isLoading, isError, message } = useSelector((state) => state.fitness);
 
-  // Load all member measurement records on mount
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+  const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
+
   useEffect(() => {
     dispatch(getRecords(user?.email));
   }, [dispatch, user?.email]);
 
   return (
-    <section className="space-y-4">
-      {isError && message && (
-        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
-      )}
+    <section>
+      {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
 
-      {/* Read-only Measurement Records table */}
-      <div className="flat-box overflow-hidden">
-        <div className="p-3 border-b border-slate-200 bg-slate-50">
-          <span className="font-bold text-xs text-slate-800">Measurement Records ({records.length})</span>
-          <p className="text-[11px] text-slate-500">Read-only view of member measurement logs.</p>
-        </div>
+      <div style={boxStyle}>
+        <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '4px' }}>Measurement Records ({records.length})</h2>
+        <p style={{ fontSize: '12px', color: '#555', marginBottom: '12px' }}>Read-only view of member measurement logs.</p>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500">
-              <tr>
-                <th className="px-4 py-2">Email</th>
-                <th className="px-4 py-2">Date</th>
-                <th className="px-4 py-2">Height / Weight</th>
-                <th className="px-4 py-2">BMI</th>
-                <th className="px-4 py-2">Calories</th>
-                <th className="px-4 py-2">Steps</th>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr style={{ background: '#f2f2f2' }}>
+              <th style={cellStyle}>Email</th>
+              <th style={cellStyle}>Date</th>
+              <th style={cellStyle}>Height / Weight</th>
+              <th style={cellStyle}>BMI</th>
+              <th style={cellStyle}>Calories</th>
+              <th style={cellStyle}>Steps</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading && records.length === 0 && (
+              <tr><td colSpan="6" style={{ ...cellStyle, textAlign: 'center' }}>Loading records...</td></tr>
+            )}
+            {!isLoading && records.length === 0 && (
+              <tr><td colSpan="6" style={{ ...cellStyle, textAlign: 'center' }}>No records found.</td></tr>
+            )}
+            {records.map((record) => (
+              <tr key={record._id}>
+                <td style={cellStyle}>{record.email || record.userId?.email || '-'}</td>
+                <td style={cellStyle}>{record.date ? new Date(record.date).toLocaleDateString() : '-'}</td>
+                <td style={cellStyle}>{record.height} cm / {record.weight} kg</td>
+                <td style={cellStyle}><b>{record.bmi}</b></td>
+                <td style={cellStyle}>{record.calories} kcal</td>
+                <td style={cellStyle}>{record.steps}</td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {isLoading && records.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">Loading records...</td>
-                </tr>
-              )}
-              {!isLoading && records.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">No records found.</td>
-                </tr>
-              )}
-              {records.map((record) => (
-                <tr key={record._id}>
-                  <td className="px-4 py-2 font-mono text-slate-700">
-                    {record.email || record.userId?.email || '-'}
-                  </td>
-                  <td className="px-4 py-2 text-slate-500">
-                    {record.date ? new Date(record.date).toLocaleDateString() : '-'}
-                  </td>
-                  <td className="px-4 py-2">{record.height} cm / {record.weight} kg</td>
-                  <td className="px-4 py-2 font-bold">{record.bmi}</td>
-                  <td className="px-4 py-2">{record.calories} kcal</td>
-                  <td className="px-4 py-2">{record.steps}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="flat-box p-3 bg-slate-50 text-xs text-slate-600">
-        These records and selections help the admin understand users' health status, enabling better health improvements and more tailored services in the future.
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );

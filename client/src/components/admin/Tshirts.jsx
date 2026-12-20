@@ -14,12 +14,15 @@ const AdminTshirts = () => {
   const [image, setImage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
-  // Load t-shirts inventory on mount
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+  const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '5px 12px', cursor: 'pointer', borderRadius: '3px', fontSize: '12px' };
+  const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
+
   useEffect(() => {
     dispatch(getTshirts());
   }, [dispatch]);
 
-  // Open the form to add a new t-shirt
   const handleAdd = () => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
@@ -30,7 +33,6 @@ const AdminTshirts = () => {
     setShowForm(true);
   };
 
-  // Load an existing t-shirt into the form for editing
   const handleEdit = (tshirt) => {
     dispatch(resetStoreStatus());
     setStatusMessage('');
@@ -41,14 +43,9 @@ const AdminTshirts = () => {
     setShowForm(true);
   };
 
-  // Create or update a t-shirt on the server
   const handleSave = async (e) => {
     e.preventDefault();
-    const data = {
-      title,
-      price: Number(price),
-      image
-    };
+    const data = { title, price: Number(price), image };
     const result = await dispatch(editId ? updateTshirt({ ...data, _id: editId }) : addTshirt(data));
 
     if (addTshirt.fulfilled.match(result) || updateTshirt.fulfilled.match(result)) {
@@ -57,7 +54,6 @@ const AdminTshirts = () => {
     }
   };
 
-  // Delete a t-shirt after confirmation
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this t-shirt?')) return;
     const result = await dispatch(deleteTshirt(id));
@@ -67,100 +63,70 @@ const AdminTshirts = () => {
   };
 
   return (
-    <section className="space-y-4">
-      {isError && message && (
-        <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
-      )}
-      {statusMessage && (
-        <p className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-800">{statusMessage}</p>
-      )}
+    <section>
+      {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
+      {statusMessage && <p style={{ color: 'green', marginBottom: '10px' }}>{statusMessage}</p>}
 
-      {/* Add / Edit T-Shirt form */}
       {showForm && (
-        <form onSubmit={handleSave} className="flat-box p-4 space-y-3">
-          <h3 className="font-bold text-sm text-slate-900">{editId ? 'Edit T-Shirt' : 'Add T-Shirt'}</h3>
+        <form onSubmit={handleSave} style={boxStyle}>
+          <h3 style={{ fontWeight: 'bold', marginBottom: '10px' }}>{editId ? 'Edit T-Shirt' : 'Add T-Shirt'}</h3>
 
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
-            required
-            className="w-full px-3 py-1.5 text-xs flat-input"
-          />
+          <div style={{ marginBottom: '10px' }}>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" required style={inputStyle} />
+          </div>
+          <div style={{ marginBottom: '10px' }}>
+            <input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price ($)" required style={inputStyle} />
+          </div>
+          <div style={{ marginBottom: '12px' }}>
+            <input type="url" value={image} onChange={(e) => setImage(e.target.value)} placeholder="Photo URL" required style={inputStyle} />
+          </div>
 
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="Price ($)"
-            required
-            className="w-full px-3 py-1.5 text-xs flat-input"
-          />
-
-          <input
-            type="url"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
-            placeholder="Photo URL"
-            required
-            className="w-full px-3 py-1.5 text-xs flat-input"
-          />
-
-          <div className="flex justify-end gap-2">
-            <button id="cancel-tshirts-admin" type="button" onClick={() => setShowForm(false)} className="px-3 py-1.5 border border-slate-200 text-xs flat-btn cursor-pointer">
-              Cancel
-            </button>
-            <button id="save-tshirts-admin" data-testid="save-tshirts-admin" type="submit" disabled={isSaving} className="px-4 py-1.5 bg-slate-900 text-white text-xs flat-btn cursor-pointer">
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button id="save-tshirts-admin" data-testid="save-tshirts-admin" type="submit" disabled={isSaving} style={btnStyle}>
               {isSaving ? 'Saving...' : 'Save'}
+            </button>
+            <button id="cancel-tshirts-admin" type="button" onClick={() => setShowForm(false)} style={btnStyle}>
+              Cancel
             </button>
           </div>
         </form>
       )}
 
-      {/* T-Shirts CRUD table */}
-      <div className="flat-box overflow-hidden">
-        <div className="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-          <span className="font-bold text-xs text-slate-800">T-Shirts ({tshirts.length})</span>
-          <button id="add-tshirts-admin" data-testid="add-tshirts-admin" onClick={handleAdd} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs flat-btn cursor-pointer">
+      <div style={boxStyle}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 'bold' }}>T-Shirts ({tshirts.length})</h2>
+          <button id="add-tshirts-admin" data-testid="add-tshirts-admin" onClick={handleAdd} style={btnStyle}>
             + Add T-Shirt
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500">
-              <tr>
-                <th className="px-4 py-2">Shirt</th>
-                <th className="px-4 py-2">Price</th>
-                <th className="px-4 py-2 text-right">Actions</th>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr style={{ background: '#f2f2f2' }}>
+              <th style={cellStyle}>Shirt</th>
+              <th style={cellStyle}>Price</th>
+              <th style={cellStyle}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading && tshirts.length === 0 && (
+              <tr><td colSpan="3" style={{ ...cellStyle, textAlign: 'center' }}>Loading t-shirts...</td></tr>
+            )}
+            {!isLoading && tshirts.length === 0 && (
+              <tr><td colSpan="3" style={{ ...cellStyle, textAlign: 'center' }}>No t-shirts found.</td></tr>
+            )}
+            {tshirts.map((tshirt) => (
+              <tr key={tshirt._id}>
+                <td style={cellStyle}>{tshirt.title}</td>
+                <td style={cellStyle}>${tshirt.price}</td>
+                <td style={cellStyle}>
+                  <button id={`edit-tshirts-admin-${tshirt._id}`} onClick={() => handleEdit(tshirt)} style={{ ...btnStyle, marginRight: '6px' }}>Edit</button>
+                  <button id={`delete-tshirts-admin-${tshirt._id}`} onClick={() => handleDelete(tshirt._id)} style={btnStyle}>Delete</button>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {isLoading && tshirts.length === 0 && (
-                <tr>
-                  <td colSpan="3" className="px-4 py-6 text-center text-slate-400">Loading t-shirts...</td>
-                </tr>
-              )}
-              {!isLoading && tshirts.length === 0 && (
-                <tr>
-                  <td colSpan="3" className="px-4 py-6 text-center text-slate-400">No t-shirts found.</td>
-                </tr>
-              )}
-              {tshirts.map((tshirt) => (
-                <tr key={tshirt._id}>
-                  <td className="px-4 py-2 font-medium">{tshirt.title}</td>
-                  <td className="px-4 py-2">${tshirt.price}</td>
-                  <td className="px-4 py-2 text-right space-x-2">
-                    <button id={`edit-tshirts-admin-${tshirt._id}`} onClick={() => handleEdit(tshirt)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
-                    <button id={`delete-tshirts-admin-${tshirt._id}`} onClick={() => handleDelete(tshirt._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );

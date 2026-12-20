@@ -1,15 +1,8 @@
-// Renders the bottom footer bar shown on every page
+// Simple footer
 const Footer = () => (
-  <footer className="bg-white border-t border-slate-200 mt-auto py-4 text-xs text-slate-500 text-center">
+  <footer style={{ background: '#fff', borderTop: '1px solid #ccc', padding: '12px', textAlign: 'center', fontSize: '12px', color: '#666' }}>
     FitPulse 2026. Simple, flat & direct fitness platform.
   </footer>
 );
 
 export default Footer;
-
-/*
-  =============================================================================
-  CONNECTED PAGES & FILES FOR Footer.jsx
-  =============================================================================
-  - client/src/App.jsx : Rendered globally at the bottom of all routes.
-*/

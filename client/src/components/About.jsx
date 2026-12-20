@@ -1,91 +1,56 @@
-import { FaBolt, FaUsers, FaBook } from 'react-icons/fa';
+// Public About the Developers page
+const About = () => {
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
 
-// _________
-// ABOUT PAGE (Public pre-login overview, developers, and references)
-// _________
-const About = () => (
-  <section className="space-y-6 max-w-4xl mx-auto py-4">
-    {/* [SECTION: Project Overview] */}
-    <div className="flat-box p-6 space-y-3">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-slate-900 text-white rounded-lg flex items-center justify-center text-lg">
-          <FaBolt />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">About fit-web (FitPulse)</h1>
-          <p className="text-xs text-slate-500">Full-Stack MERN Health & Fitness Platform</p>
-        </div>
-      </div>
-
-      <p className="text-sm text-slate-700 leading-relaxed">
-        fit-web is a full-stack MERN (MongoDB, Express, React, Node.js) fitness management web application.
-        It allows members to calculate BMI, daily calorie targets, and step goals, save body measurement records,
-        shop for training apparel with cart and invoice checkout, and
-        optionally share their location on their profile. Administrators can manage t-shirt inventory,
-        measurement records, and customer invoices while viewing user accounts.
-      </p>
-    </div>
-
-    {/* [SECTION: About the Developers] */}
-    {/* Edit names: update developer cards */}
-    <div className="flat-box p-6 space-y-4">
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <FaUsers className="text-slate-700" />
-        <h2 className="text-base font-bold text-slate-900">About the Developers</h2>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-4 bg-slate-50 border border-slate-200 rounded">
-          <h3 className="text-sm font-bold text-slate-900">Alwarith</h3>
-          <p className="text-xs font-semibold text-slate-600 mt-0.5">Primary Developer</p>
-          <p className="text-xs text-slate-500 mt-2">
-            Responsible for core full-stack architecture, backend APIs, database modeling, and primary frontend features.
-          </p>
-        </div>
-
-        <div className="p-4 bg-slate-50 border border-slate-200 rounded">
-          <h3 className="text-sm font-bold text-slate-900">Ali Issa</h3>
-          <p className="text-xs font-semibold text-slate-600 mt-0.5">Secondary Developer</p>
-          <p className="text-xs text-slate-500 mt-2">
-            Responsible for UI components, testing, documentation, and supporting feature implementation.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    {/* [SECTION: External References, Libraries & AI Tools] */}
-    <div className="flat-box p-6 space-y-3">
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <FaBook className="text-slate-700" />
-        <h2 className="text-base font-bold text-slate-900">External References, Libraries & AI Tools</h2>
-      </div>
-
-      <div className="space-y-2 text-xs text-slate-700">
-        <p>
-          <b>Core Libraries & Frameworks:</b> React, Redux Toolkit, React Router, Axios, Formik, Yup,
-          Tailwind CSS, React Icons, Express, Mongoose, bcrypt, and Vitest.
+  return (
+    <section style={{ maxWidth: '800px', margin: '0 auto' }}>
+      <div style={boxStyle}>
+        <h1 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '6px' }}>About fit-web (FitPulse)</h1>
+        <p style={{ fontSize: '13px', color: '#444' }}>
+          fit-web is a full-stack MERN (MongoDB, Express, React, Node.js) fitness management web application.
+          It allows members to calculate BMI, daily calorie targets, and step goals, save body measurement records,
+          shop for training apparel with cart and invoice checkout, and find nearby gyms on a map.
         </p>
-        <p>
+      </div>
+
+      <div style={boxStyle}>
+        <h2 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '10px' }}>About the Developers</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+          <div style={{ border: '1px solid #ddd', padding: '12px', background: '#fafafa' }}>
+            <h3 style={{ fontWeight: 'bold' }}>Alwarith</h3>
+            <p style={{ fontSize: '12px', color: '#555' }}>Primary Developer</p>
+            <p style={{ fontSize: '12px', marginTop: '6px' }}>
+              Responsible for core full-stack architecture, backend APIs, database modeling, and primary frontend features.
+            </p>
+          </div>
+          <div style={{ border: '1px solid #ddd', padding: '12px', background: '#fafafa' }}>
+            <h3 style={{ fontWeight: 'bold' }}>Ali Issa</h3>
+            <p style={{ fontSize: '12px', color: '#555' }}>Secondary Developer</p>
+            <p style={{ fontSize: '12px', marginTop: '6px' }}>
+              Responsible for UI components, testing, documentation, and supporting feature implementation.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div style={boxStyle}>
+        <h2 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '8px' }}>External References, Libraries & AI Tools</h2>
+        <p style={{ fontSize: '13px', marginBottom: '6px' }}>
+          <b>Core Libraries & Frameworks:</b> React, Redux Toolkit, React Router, Axios, Formik, Yup,
+          React Icons, Express, Mongoose, bcrypt, and Vitest.
+        </p>
+        <p style={{ fontSize: '13px', marginBottom: '6px' }}>
           <b>External Services:</b> MongoDB Atlas (database hosting) and Google Maps Embed (nearby gyms map).
         </p>
-        <p>
-          <b>AI Tools Used:</b> Claude (code review for bugs and security issues, and suggested fixes), Gemini (WSL 2/Docker debugging, test script orchestration, report structuring), and Cursor (API route and schema scaffolding, component inspection, code layout).
+        <p style={{ fontSize: '13px', marginBottom: '6px' }}>
+          <b>AI Tools Used:</b> Gemini, Claude, and Cursor — used for code refactoring, debugging, and unit test scaffolding.
         </p>
-        <p>
-          <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Tailwind CSS, Vite, and Vitest.
+        <p style={{ fontSize: '13px' }}>
+          <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Vite, and Vitest.
         </p>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 export default About;
-
-/*
-  =============================================================================
-  CONNECTED PAGES & FILES FOR About.jsx (/about)
-  =============================================================================
-  - client/src/App.jsx               : Defines the public /about route.
-  - client/src/components/Header.jsx : Navigation link to /about.
-  - client/src/components/Home.jsx   : Links to /about from the landing page.
-*/
