@@ -1,3 +1,9 @@
+// Simple classic HTML-like styles
+const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
+const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 14px', cursor: 'pointer', borderRadius: '3px' };
+const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
+//-----------------------------------------
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getRecords, addRecord, updateRecord, deleteRecord } from '../features/FitnessSlice';
@@ -24,11 +30,6 @@ const Calculators = () => {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
 
-  // Simple classic HTML-like styles
-  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
-  const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
-  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 14px', cursor: 'pointer', borderRadius: '3px' };
-  const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
 
   // Get user records by email
   useEffect(() => {
@@ -42,7 +43,7 @@ const Calculators = () => {
     e.preventDefault();
     setError('');
     setStatus('');
-
+    // h = hight and w = wight 
     const h = Number(height);
     const w = Number(weight);
     if (h <= 0 || w <= 0) {
@@ -50,16 +51,17 @@ const Calculators = () => {
       return;
     }
 
-    // Pack all calculation inputs in one array for the server to unpack
-    const inputs = [h, w, goal, healthProblem];
-
     const payload = {
       email: user.email,
       userId: user._id,
       date,
-      inputs
+      height: h,
+      weight: w,
+      goal,
+      healthProblem
     };
 
+    // If editingId is set, update the existing record and reset edit mode (null); otherwise, save a new record
     if (editingId) {
       const res = await dispatch(updateRecord({ _id: editingId, ...payload }));
       if (updateRecord.fulfilled.match(res)) {

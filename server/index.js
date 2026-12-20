@@ -254,16 +254,15 @@ app.get('/api/records', async (req, res) => {
 // Create a measurement record linked to the user's email
 app.post('/api/records', async (req, res) => {
   try {
-    const { email, date, inputs } = req.body;
-    if (!email || !inputs) {
-      return res.status(400).send({ message: 'Email and inputs are required.' });
+    const { email, date, height, weight, goal, healthProblem } = req.body;
+    if (!email) {
+      return res.status(400).send({ message: 'Email is required.' });
     }
 
-    const [rawHeight, rawWeight, goal, healthProblem] = inputs;
-    const height = Number(rawHeight);
-    const weight = Number(rawWeight);
+    const h = Number(height);
+    const w = Number(weight);
 
-    if (height <= 0 || weight <= 0) {
+    if (h <= 0 || w <= 0) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
@@ -272,14 +271,14 @@ app.post('/api/records', async (req, res) => {
       return res.status(404).send({ message: 'User not found' });
     }
 
-    const { bmi, advice, calories, steps } = calculateHealth(height, weight, goal, healthProblem);
+    const { bmi, advice, calories, steps } = calculateHealth(h, w, goal, healthProblem);
 
     const record = await RecordModel.create({
       userId: user._id,
       email: user.email,
       date: date,
-      height,
-      weight,
+      height: h,
+      weight: w,
       goal,
       fatLossFocus: Boolean(healthProblem),
       bmi,
@@ -296,16 +295,12 @@ app.post('/api/records', async (req, res) => {
 // Update a user's own record by MongoDB _id
 app.put('/api/records/:id', async (req, res) => {
   try {
-    const { email, date, inputs } = req.body;
-    if (!inputs) {
-      return res.status(400).send({ message: 'Inputs are required.' });
-    }
+    const { email, date, height, weight, goal, healthProblem } = req.body;
 
-    const [rawHeight, rawWeight, goal, healthProblem] = inputs;
-    const height = Number(rawHeight);
-    const weight = Number(rawWeight);
+    const h = Number(height);
+    const w = Number(weight);
 
-    if (height <= 0 || weight <= 0) {
+    if (h <= 0 || w <= 0) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
@@ -326,11 +321,11 @@ app.put('/api/records/:id', async (req, res) => {
       }
     }
 
-    const { bmi, advice, calories, steps } = calculateHealth(height, weight, goal, healthProblem);
+    const { bmi, advice, calories, steps } = calculateHealth(h, w, goal, healthProblem);
 
     const record = await RecordModel.findByIdAndUpdate(
       req.params.id,
-      { date, height, weight, goal, fatLossFocus: Boolean(healthProblem), bmi, calories, steps },
+      { date, height: h, weight: w, goal, fatLossFocus: Boolean(healthProblem), bmi, calories, steps },
       { returnDocument: 'after' }
     );
     res.send({ record, advice, message: 'Record updated' });
