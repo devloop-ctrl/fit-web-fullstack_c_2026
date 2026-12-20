@@ -24,6 +24,12 @@ const Calculators = () => {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
 
+  // Simple classic HTML-like styles
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+  const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 14px', cursor: 'pointer', borderRadius: '3px' };
+  const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
+
   // Get user records by email
   useEffect(() => {
     if (user?.email) {
@@ -118,103 +124,103 @@ const Calculators = () => {
 
   return (
     <section>
-      <h2>BMI Calculator + Calorie Calculator + Daily Step Target</h2>
+      <div style={boxStyle}>
+        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '12px' }}>
+          BMI Calculator + Calorie Calculator + Daily Step Target
+        </h2>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="calc-height">Input the Height (cm): </label>
-          <input
-            id="calc-height"
-            type="number"
-            value={height}
-            onChange={(e) => setHeight(e.target.value)}
-            placeholder="e.g. 175"
-          />
-        </div>
-        <br />
-
-        <div>
-          <label htmlFor="calc-weight">Input the Weight (kg): </label>
-          <input
-            id="calc-weight"
-            type="number"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            placeholder="e.g. 70"
-          />
-        </div>
-        <br />
-
-        <div>
-          <label htmlFor="calc-date">Measurement Date: </label>
-          <input
-            id="calc-date"
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </div>
-        <br />
-
-        <div>
-          <p>Select your goal:</p>
-          <label>
+        <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '10px' }}>
+            <label htmlFor="calc-height">Height (cm):</label>
             <input
-              type="radio"
-              name="goal"
-              value="lose"
-              checked={goal === 'lose'}
-              onChange={(e) => setGoal(e.target.value)}
+              id="calc-height"
+              type="number"
+              value={height}
+              onChange={(e) => setHeight(e.target.value)}
+              placeholder="e.g. 175"
+              style={inputStyle}
             />
-            {' '}Lose Weight
-          </label>
-          {' '}
-          <label>
-            <input
-              type="radio"
-              name="goal"
-              value="gain"
-              checked={goal === 'gain'}
-              onChange={(e) => setGoal(e.target.value)}
-            />
-            {' '}Gain Weight
-          </label>
-        </div>
-        <br />
+          </div>
 
-        <div>
-          <label>
+          <div style={{ marginBottom: '10px' }}>
+            <label htmlFor="calc-weight">Weight (kg):</label>
             <input
-              type="checkbox"
-              checked={healthProblem}
-              onChange={(e) => setHealthProblem(e.target.checked)}
+              id="calc-weight"
+              type="number"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="e.g. 70"
+              style={inputStyle}
             />
-            {' '}Do you have a health problem? (Reduce 200 steps)
-          </label>
-        </div>
-        <br />
+          </div>
 
-        <div>
-          <button type="submit" disabled={isSaving}>
-            {isSaving ? 'Saving...' : editingId ? 'Update Record' : 'Calculate My BMI'}
-          </button>
-          {' '}
-          {editingId && (
-            <button type="button" onClick={handleCancelEdit}>
-              Cancel
+          <div style={{ marginBottom: '10px' }}>
+            <label htmlFor="calc-date">Measurement Date:</label>
+            <input
+              id="calc-date"
+              type="date"
+              value={date}
+              max={today}
+              onChange={(e) => setDate(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+
+          <div style={{ marginBottom: '10px' }}>
+            <p style={{ marginBottom: '4px' }}>Select your goal:</p>
+            <label style={{ marginRight: '16px' }}>
+              <input
+                type="radio"
+                name="goal"
+                value="lose"
+                checked={goal === 'lose'}
+                onChange={(e) => setGoal(e.target.value)}
+              />
+              {' '}Lose Weight
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="goal"
+                value="gain"
+                checked={goal === 'gain'}
+                onChange={(e) => setGoal(e.target.value)}
+              />
+              {' '}Gain Weight
+            </label>
+          </div>
+
+          <div style={{ marginBottom: '12px' }}>
+            <label>
+              <input
+                type="checkbox"
+                checked={healthProblem}
+                onChange={(e) => setHealthProblem(e.target.checked)}
+              />
+              {' '}Do you have a health problem? (Reduce 200 steps)
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="submit" disabled={isSaving} style={btnStyle}>
+              {isSaving ? 'Saving...' : editingId ? 'Update Record' : 'Calculate My BMI'}
             </button>
-          )}
-        </div>
-      </form>
+            {editingId && (
+              <button type="button" onClick={handleCancelEdit} style={btnStyle}>
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
 
-      {error && <p>{error}</p>}
-      {isError && <p>{message}</p>}
-      {status && <p>{status}</p>}
+        {error && <p style={{ color: 'red', marginTop: '10px' }}>{error}</p>}
+        {isError && <p style={{ color: 'red', marginTop: '10px' }}>{message}</p>}
+        {status && <p style={{ color: 'green', marginTop: '10px' }}>{status}</p>}
+      </div>
 
       {result && (
-        <div>
-          <h3>Your Results</h3>
+        <div style={boxStyle}>
+          <h3 style={{ fontWeight: 'bold', marginBottom: '8px' }}>Your Results</h3>
           <p>BMI: {result.bmi}</p>
           <p>Advice: {result.advice}</p>
           <p>Calories: {result.calories} kcal</p>
@@ -222,57 +228,56 @@ const Calculators = () => {
         </div>
       )}
 
-      <hr />
+      <div style={boxStyle}>
+        <h3 style={{ fontWeight: 'bold', marginBottom: '10px' }}>My Measurement History</h3>
 
-      <h3>My Measurement History</h3>
-
-      <table border="1" cellPadding="8">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Height</th>
-            <th>Weight</th>
-            <th>BMI</th>
-            <th>Calories</th>
-            <th>Steps</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {isLoading && records.length === 0 && (
-            <tr>
-              <td colSpan="7">Loading records...</td>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr style={{ background: '#f2f2f2' }}>
+              <th style={cellStyle}>Date</th>
+              <th style={cellStyle}>Height</th>
+              <th style={cellStyle}>Weight</th>
+              <th style={cellStyle}>BMI</th>
+              <th style={cellStyle}>Calories</th>
+              <th style={cellStyle}>Steps</th>
+              <th style={cellStyle}>Actions</th>
             </tr>
-          )}
+          </thead>
 
-          {records.map((record) => (
-            <tr key={record._id}>
-              <td>{new Date(record.date).toLocaleDateString()}</td>
-              <td>{record.height}</td>
-              <td>{record.weight}</td>
-              <td>{record.bmi}</td>
-              <td>{record.calories}</td>
-              <td>{record.steps}</td>
-              <td>
-                <button type="button" onClick={() => handleEdit(record)}>
-                  Edit
-                </button>
-                {' '}
-                <button type="button" onClick={() => handleDelete(record._id)}>
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
+          <tbody>
+            {isLoading && records.length === 0 && (
+              <tr>
+                <td colSpan="7" style={{ ...cellStyle, textAlign: 'center' }}>Loading records...</td>
+              </tr>
+            )}
 
-          {!isLoading && records.length === 0 && (
-            <tr>
-              <td colSpan="7">No saved records yet.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            {records.map((record) => (
+              <tr key={record._id}>
+                <td style={cellStyle}>{new Date(record.date).toLocaleDateString()}</td>
+                <td style={cellStyle}>{record.height}</td>
+                <td style={cellStyle}>{record.weight}</td>
+                <td style={cellStyle}>{record.bmi}</td>
+                <td style={cellStyle}>{record.calories}</td>
+                <td style={cellStyle}>{record.steps}</td>
+                <td style={cellStyle}>
+                  <button type="button" onClick={() => handleEdit(record)} style={{ ...btnStyle, marginRight: '6px' }}>
+                    Edit
+                  </button>
+                  <button type="button" onClick={() => handleDelete(record._id)} style={btnStyle}>
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+
+            {!isLoading && records.length === 0 && (
+              <tr>
+                <td colSpan="7" style={{ ...cellStyle, textAlign: 'center' }}>No saved records yet.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 };
