@@ -17,14 +17,14 @@ const About = () => {
         <h2 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '10px' }}>About the Developers</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
           <div style={{ border: '1px solid #ddd', padding: '12px', background: '#fafafa' }}>
-            <h3 style={{ fontWeight: 'bold' }}>Alwarith</h3>
+            <h3 style={{ fontWeight: 'bold' }}>Alwarith Al-Hadidi</h3>
             <p style={{ fontSize: '12px', color: '#555' }}>Primary Developer</p>
             <p style={{ fontSize: '12px', marginTop: '6px' }}>
               Responsible for core full-stack architecture, backend APIs, database modeling, and primary frontend features.
             </p>
           </div>
           <div style={{ border: '1px solid #ddd', padding: '12px', background: '#fafafa' }}>
-            <h3 style={{ fontWeight: 'bold' }}>Ali Issa</h3>
+            <h3 style={{ fontWeight: 'bold' }}>Ali Al-Issa</h3>
             <p style={{ fontSize: '12px', color: '#555' }}>Secondary Developer</p>
             <p style={{ fontSize: '12px', marginTop: '6px' }}>
               Responsible for UI components, testing, documentation, and supporting feature implementation.
