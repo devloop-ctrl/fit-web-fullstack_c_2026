@@ -26,10 +26,19 @@ const Map = () => {
           lng: position.coords.longitude
         });
       },
-      () => {
+      (err) => {
         setLocation(null);
-        setError('Location permission was denied or unavailable. Please allow location access.');
-      }
+        if (err.code === 1) {
+          setError('Location permission denied. Click the icon next to the URL bar, set Location to Allow, and refresh.');
+        } else if (err.code === 2) {
+          setError('Location unavailable. Make sure Windows Location Services and "Let desktop apps access your location" are turned ON.');
+        } else if (err.code === 3) {
+          setError('Location request timed out. Please try clicking My Location again.');
+        } else {
+          setError('Could not retrieve your location.');
+        }
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
     );
   };
 
