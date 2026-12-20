@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
 
-// Workout schema storing workout name and emails of users who selected it
+// Workout schema with auto-incrementing numeric id, name, and selected user emails
 const WorkoutSchema = mongoose.Schema({
+  id: { type: Number, required: true, unique: true },
   name: { type: String, required: true, trim: true },
-  selectedBy: { type: [String], default: [] },
-  createdAt: { type: Date, default: Date.now }
+  selectedBy: { type: [String], default: [] }
 });
 
 const WorkoutModel = mongoose.model('Workouts', WorkoutSchema, 'Workouts');

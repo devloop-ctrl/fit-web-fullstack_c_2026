@@ -559,20 +559,23 @@ app.delete('/api/bills/:id', async (req, res) => {
 // Get all workouts
 app.get('/api/workouts', async (req, res) => {
   try {
-    const workouts = await WorkoutModel.find().sort({ createdAt: -1 });
+    const workouts = await WorkoutModel.find().sort({ id: 1 });
     res.send(workouts);
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Create a new workout
+// Create a new workout with id incremented by 1
 app.post('/api/workouts', async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).send({ message: 'Workout name is required.' });
 
-    const workout = await WorkoutModel.create({ name });
+    const lastWorkout = await WorkoutModel.findOne().sort({ id: -1 });
+    const nextId = lastWorkout && typeof lastWorkout.id === 'number' ? lastWorkout.id + 1 : 1;
+
+    const workout = await WorkoutModel.create({ id: nextId, name });
     res.send({ workout, message: 'Workout added' });
   } catch (error) {
     res.status(500).send({ message: error.message });
@@ -614,7 +617,7 @@ app.get('/api/user-workouts', async (req, res) => {
     const email = cleanEmail(req.query.email);
     if (!email) return res.status(400).send({ message: 'User email is required.' });
 
-    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ createdAt: -1 });
+    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ id: 1 });
     res.send(selected);
   } catch (error) {
     res.status(500).send({ message: error.message });
@@ -640,7 +643,7 @@ app.post('/api/user-workouts/toggle', async (req, res) => {
       await WorkoutModel.findByIdAndUpdate(workoutId, { $addToSet: { selectedBy: email } });
     }
 
-    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ createdAt: -1 });
+    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ id: 1 });
     res.send({ selected, message: alreadySelected ? 'Workout unselected' : 'Workout selected' });
   } catch (error) {
     res.status(500).send({ message: error.message });
