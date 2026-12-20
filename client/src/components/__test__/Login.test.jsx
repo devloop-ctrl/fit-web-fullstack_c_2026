@@ -28,7 +28,7 @@ const renderLogin = () => {
 };
 
 describe('Login', () => {
-  // Test 1: Checks that submitting an empty login form shows required errors; fails if required rules are removed
+  // TEST 1 (PASS): Submit empty login fields and verify required errors appear
   it('shows required errors when login fields are empty', async () => {
     renderLogin();
     fireEvent.click(screen.getByRole('button', { name: /log in/i }));
@@ -39,16 +39,31 @@ describe('Login', () => {
     });
   });
 
-  // Test 2: Checks that typing a phone number in the email field and a short password shows validation errors; fails if email/min rules are missing
-  it('shows validation errors when a phone number is typed in email and password is too short', async () => {
+  // TEST 2 (PASS): Enter invalid email and short password and verify validation errors appear
+  it('shows validation errors when email is invalid and password is too short', async () => {
     renderLogin();
-    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: '91234567' } });
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '123' } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: '123456' } });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: /log in/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/enter a valid email/i)).toBeInTheDocument();
-      expect(screen.getByText(/at least 6 characters/i)).toBeInTheDocument();
+      expect(screen.getByText(/password must be at least 6 characters/i)).toBeInTheDocument();
     });
   });
+
+  // TEST 3 (FAIL): Fails in terminal because it expects the wrong password error message
+  /*
+  it('fails because it expects the wrong password error message', async () => {
+    renderLogin();
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: /log in/i }));
+
+    await waitFor(() => {
+      // Actual message: "Password must be at least 6 characters"
+      // Expected here: a wrong message intentionally so the test fails
+      expect(screen.getByText(/password is too weak/i)).toBeInTheDocument();
+    });
+  });
+  */
 });
