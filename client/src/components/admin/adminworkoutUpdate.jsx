@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getWorkouts, updateWorkout, resetWorkoutStatus } from '../../features/WorkoutSlice';
 
-// Admin page for viewing and editing workout names directly inline
+// Admin page for viewing and editing workout titles directly inline
 const AdminWorkoutUpdate = () => {
   const dispatch = useDispatch();
   const { workouts, isLoading, isSuccess, isError, message } = useSelector((state) => state.workout);
 
-  const [names, setNames] = useState({});
+  const [titles, setTitles] = useState({});
   const [localError, setLocalError] = useState('');
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
@@ -22,15 +22,15 @@ const AdminWorkoutUpdate = () => {
 
   const handleSave = (workout) => {
     setLocalError('');
-    const currentValue = names[workout._id] !== undefined ? names[workout._id] : workout.name;
-    const updatedName = String(currentValue).trim();
+    const currentValue = titles[workout._id] !== undefined ? titles[workout._id] : workout.title;
+    const updatedTitle = String(currentValue).trim();
 
-    if (!updatedName) {
+    if (!updatedTitle) {
       setLocalError('Workout name cannot be empty.');
       return;
     }
 
-    dispatch(updateWorkout({ id: workout._id, name: updatedName }));
+    dispatch(updateWorkout({ id: workout._id, title: updatedTitle }));
   };
 
   return (
@@ -60,8 +60,8 @@ const AdminWorkoutUpdate = () => {
               <td style={cellStyle}>
                 <input
                   type="text"
-                  value={names[workout._id] !== undefined ? names[workout._id] : workout.name}
-                  onChange={(e) => setNames({ ...names, [workout._id]: e.target.value })}
+                  value={titles[workout._id] !== undefined ? titles[workout._id] : workout.title}
+                  onChange={(e) => setTitles({ ...titles, [workout._id]: e.target.value })}
                   style={inputStyle}
                 />
               </td>

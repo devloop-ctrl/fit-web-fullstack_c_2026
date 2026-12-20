@@ -59,7 +59,7 @@ const Workouts = () => {
                   checked={checked}
                   onChange={() => handleToggle(workout._id)}
                 />
-                <span>{workout.name}</span>
+                <span>{workout.title}</span>
               </label>
               {checked && <span style={{ color: 'green', fontSize: '12px', fontWeight: 'bold' }}>Selected</span>}
             </div>
@@ -86,7 +86,7 @@ const Workouts = () => {
             {selectedWorkouts.map((workout, index) => (
               <tr key={workout._id}>
                 <td style={cellStyle}>{index + 1}</td>
-                <td style={cellStyle}>{workout.name}</td>
+                <td style={cellStyle}>{workout.title}</td>
               </tr>
             ))}
           </tbody>

@@ -24,19 +24,19 @@ export const getWorkouts = createAsyncThunk('workout/getWorkouts', async (_, { r
 });
 
 // Add a new workout (admin)
-export const addWorkout = createAsyncThunk('workout/addWorkout', async (name, { rejectWithValue }) => {
+export const addWorkout = createAsyncThunk('workout/addWorkout', async (title, { rejectWithValue }) => {
   try {
-    const res = await axios.post(`${API}/api/workouts`, { name });
+    const res = await axios.post(`${API}/api/workouts`, { title });
     return res.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || error.message);
   }
 });
 
-// Update a workout name by MongoDB _id (admin)
-export const updateWorkout = createAsyncThunk('workout/updateWorkout', async ({ id, name }, { rejectWithValue }) => {
+// Update a workout title by MongoDB _id (admin)
+export const updateWorkout = createAsyncThunk('workout/updateWorkout', async ({ id, title }, { rejectWithValue }) => {
   try {
-    const res = await axios.put(`${API}/api/workouts/${id}`, { name });
+    const res = await axios.put(`${API}/api/workouts/${id}`, { title });
     return res.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || error.message);

@@ -44,7 +44,7 @@ const AdminWorkoutDelete = () => {
           )}
           {workouts.map((workout) => (
             <tr key={workout._id}>
-              <td style={cellStyle}>{workout.name}</td>
+              <td style={cellStyle}>{workout.title}</td>
               <td style={cellStyle}>
                 <button type="button" onClick={() => handleDelete(workout._id)} style={btnStyle}>
                   Delete

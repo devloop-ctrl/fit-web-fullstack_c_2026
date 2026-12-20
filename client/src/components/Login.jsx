@@ -29,7 +29,7 @@ const Login = () => {
 
     if (login.fulfilled.match(result)) {
       const user = result.payload.user;
-      navigate(user.role?.toLowerCase() === 'admin' ? '/admin/bills' : '/calculators', { replace: true });
+      navigate(user.role === 'admin' ? '/admin/bills' : '/calculators', { replace: true });
     }
   };
 

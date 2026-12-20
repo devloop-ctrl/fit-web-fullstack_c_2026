@@ -42,7 +42,7 @@ const Header = () => {
   };
 
   // Admin navbar
-  if (isLoggedIn && user.role?.toLowerCase() === 'admin') {
+  if (isLoggedIn && user.role === 'admin') {
     return (
       <header style={barStyle}>
         <div style={innerStyle}>

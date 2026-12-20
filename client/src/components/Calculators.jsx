@@ -95,7 +95,7 @@ const Calculators = () => {
     setHeight(String(record.height));
     setWeight(String(record.weight));
     setGoal(record.goal === 'gain' ? 'gain' : 'lose');
-    setHealthProblem(Boolean(record.fatLossFocus));
+    setHealthProblem(Boolean(record.healthProblem));
     setDate(record.date ? new Date(record.date).toISOString().split('T')[0] : today);
     setResult(null);
     setEditingId(record._id);

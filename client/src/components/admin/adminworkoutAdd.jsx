@@ -7,7 +7,7 @@ const AdminWorkoutAdd = () => {
   const dispatch = useDispatch();
   const { isLoading, isSuccess, isError, message } = useSelector((state) => state.workout);
 
-  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
   const [localError, setLocalError] = useState('');
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', maxWidth: '460px', margin: '16px auto', borderRadius: '4px' };
@@ -23,14 +23,14 @@ const AdminWorkoutAdd = () => {
     setLocalError('');
     dispatch(resetWorkoutStatus());
 
-    if (!name.trim()) {
+    if (!title.trim()) {
       setLocalError('Please enter a workout name.');
       return;
     }
 
-    const res = await dispatch(addWorkout(name.trim()));
+    const res = await dispatch(addWorkout(title.trim()));
     if (addWorkout.fulfilled.match(res)) {
-      setName('');
+      setTitle('');
     }
   };
 
@@ -48,8 +48,8 @@ const AdminWorkoutAdd = () => {
           <input
             id="workout-name"
             type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
             placeholder="Enter workout name"
             style={inputStyle}
           />

@@ -26,14 +26,12 @@ const AdminBills = () => {
   });
 
   const handleMarkPaid = (bill) => {
-    const billStatus = bill.status || (bill.isPaid ? 'paid' : 'not checked');
-    if (billStatus !== 'not checked') return;
+    if (bill.status !== 'not checked') return;
     dispatch(markBillPaid({ id: bill._id, email: user.email }));
   };
 
   const handleDelete = (bill) => {
-    const billStatus = bill.status || (bill.isPaid ? 'paid' : 'not checked');
-    if (billStatus !== 'not checked') return;
+    if (bill.status !== 'not checked') return;
     if (window.confirm('Delete this bill?')) {
       dispatch(deleteBill({ id: bill._id, email: user.email }));
     }
@@ -73,37 +71,34 @@ const AdminBills = () => {
             {!isLoading && visibleBills.length === 0 && (
               <tr><td colSpan="7" style={{ ...cellStyle, textAlign: 'center' }}>No invoices found.</td></tr>
             )}
-            {visibleBills.map((bill) => {
-              const billStatus = bill.status || (bill.isPaid ? 'paid' : 'not checked');
-              return (
-                <tr key={bill._id}>
-                  <td style={cellStyle}><b>{bill._id}</b></td>
-                  <td style={cellStyle}>{bill.email}</td>
-                  <td style={cellStyle}>
-                    {bill.items.map((item, i) => (
-                      <div key={i}>{item.title} x{item.qty}</div>
-                    ))}
-                  </td>
-                  <td style={cellStyle}>${bill.total}</td>
-                  <td style={cellStyle}>{new Date(bill.date).toLocaleDateString()}</td>
-                  <td style={cellStyle}>{billStatus}</td>
-                  <td style={cellStyle}>
-                    {billStatus === 'not checked' ? (
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <button id={`mark-paid-bill-${bill._id}`} type="button" onClick={() => handleMarkPaid(bill)} style={btnStyle}>
-                          Mark Paid
-                        </button>
-                        <button id={`delete-bill-${bill._id}`} type="button" onClick={() => handleDelete(bill)} style={btnStyle}>
-                          Delete
-                        </button>
-                      </div>
-                    ) : (
-                      <span style={{ color: '#777' }}>Locked</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {visibleBills.map((bill) => (
+              <tr key={bill._id}>
+                <td style={cellStyle}><b>{bill._id}</b></td>
+                <td style={cellStyle}>{bill.email}</td>
+                <td style={cellStyle}>
+                  {bill.items.map((item, i) => (
+                    <div key={i}>{item.title} x{item.qty}</div>
+                  ))}
+                </td>
+                <td style={cellStyle}>${bill.total}</td>
+                <td style={cellStyle}>{new Date(bill.date).toLocaleDateString()}</td>
+                <td style={cellStyle}>{bill.status}</td>
+                <td style={cellStyle}>
+                  {bill.status === 'not checked' ? (
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button id={`mark-paid-bill-${bill._id}`} type="button" onClick={() => handleMarkPaid(bill)} style={btnStyle}>
+                        Mark Paid
+                      </button>
+                      <button id={`delete-bill-${bill._id}`} type="button" onClick={() => handleDelete(bill)} style={btnStyle}>
+                        Delete
+                      </button>
+                    </div>
+                  ) : (
+                    <span style={{ color: '#777' }}>Locked</span>
+                  )}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

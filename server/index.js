@@ -69,7 +69,8 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(400).send({ message: 'Email and password are required.' });
     }
 
-    const user = await UserModel.findOne({ email: email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(401).send({ message: 'Incorrect email or password.' });
     }
@@ -86,7 +87,7 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// Register a new user with unique email and bcrypt hashed password
+// Register a new member account using MongoDB _id and unique email
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { username, email, phone, password } = req.body;
@@ -101,22 +102,19 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).send({ message: 'Password must be at least 6 characters.' });
     }
 
-    const existing = await UserModel.findOne({ email: email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existing = await UserModel.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(400).send({ message: 'This email is already registered.' });
     }
 
     const hpass = await bcrypt.hash(password, 10);
-    const userId = 'U-' + Date.now();
 
     const newuser = await UserModel.create({
-      id: userId,
-      userId,
-      username,
-      name: username,
-      email,
-      phone,
-      role: 'Member',
+      username: String(username).trim(),
+      email: normalizedEmail,
+      phone: String(phone).trim(),
+      role: 'member',
       password: hpass
     });
 
@@ -135,7 +133,8 @@ app.post('/api/auth/verify-password', async (req, res) => {
       return res.send({ valid: false, message: 'Email and old password are required' });
     }
 
-    const user = await UserModel.findOne({ email: email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email: normalizedEmail });
     if (!user) {
       return res.send({ valid: false, message: 'User not found' });
     }
@@ -159,7 +158,8 @@ app.post('/api/auth/change-password', async (req, res) => {
       return res.status(400).send({ message: 'All password fields are required.' });
     }
 
-    const user = await UserModel.findOne({ email: email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(404).send({ message: 'User not found' });
     }
@@ -182,7 +182,7 @@ app.post('/api/auth/change-password', async (req, res) => {
 
 // ---------- 2. PROFILE & USERS ----------
 
-// Update editable profile fields (email stays read-only)
+// Update editable profile fields by MongoDB _id (email stays read-only)
 app.put('/api/profile/:id', async (req, res) => {
   try {
     const { username, phone } = req.body;
@@ -196,9 +196,9 @@ app.put('/api/profile/:id', async (req, res) => {
 
     const updated = await UserModel.findByIdAndUpdate(
       req.params.id,
-      { username, phone },
+      { username: String(username).trim(), phone: String(phone).trim() },
       { returnDocument: 'after' }
-    ).select('userId username name email phone role');
+    ).select('username email phone role');
 
     if (!updated) {
       return res.status(404).send({ message: 'User not found' });
@@ -213,27 +213,28 @@ app.put('/api/profile/:id', async (req, res) => {
 app.get('/api/users', async (req, res) => {
   try {
     const users = await UserModel.find()
-      .select('userId username name email phone role')
-      .sort({ createdAt: -1 });
+      .select('username email phone role')
+      .sort({ _id: -1 });
     res.send(users);
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// ---------- 3. RECORDS (Collection 1) ----------
+// ---------- 3. RECORDS ----------
 
 // Get records: filtered by user email for members, or all records for admin
 app.get('/api/records', async (req, res) => {
   try {
     const email = req.query.email;
     if (email) {
-      const user = await UserModel.findOne({ email: email }).select('_id email role');
+      const normalizedEmail = String(email).trim().toLowerCase();
+      const user = await UserModel.findOne({ email: normalizedEmail }).select('_id email role');
       if (!user) {
         return res.send([]);
       }
 
-      if (user.role === 'admin' || user.role === 'Admin') {
+      if (user.role === 'admin') {
         const allRecords = await RecordModel.find().populate('userId', 'email').sort({ date: -1 });
         return res.send(allRecords);
       }
@@ -251,7 +252,7 @@ app.get('/api/records', async (req, res) => {
   }
 });
 
-// Create a measurement record linked to the user's email
+// Create a measurement record linked to the user's _id and email
 app.post('/api/records', async (req, res) => {
   try {
     const { email, date, height, weight, goal, healthProblem } = req.body;
@@ -266,7 +267,8 @@ app.post('/api/records', async (req, res) => {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
-    const user = await UserModel.findOne({ email: email }).select('_id email');
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email: normalizedEmail }).select('_id email');
     if (!user) {
       return res.status(404).send({ message: 'User not found' });
     }
@@ -276,14 +278,14 @@ app.post('/api/records', async (req, res) => {
     const record = await RecordModel.create({
       userId: user._id,
       email: user.email,
-      date: date,
       height: h,
       weight: w,
-      goal,
-      fatLossFocus: Boolean(healthProblem),
+      goal: goal,
+      healthProblem: Boolean(healthProblem),
       bmi,
       calories,
-      steps
+      steps,
+      date: date
     });
 
     res.send({ record, advice, message: 'Record saved' });
@@ -310,11 +312,12 @@ app.put('/api/records/:id', async (req, res) => {
     }
 
     if (email) {
-      const user = await UserModel.findOne({ email: email }).select('_id email role');
+      const normalizedEmail = String(email).trim().toLowerCase();
+      const user = await UserModel.findOne({ email: normalizedEmail }).select('_id email role');
       if (!user) {
         return res.status(404).send({ message: 'User not found' });
       }
-      const isAdmin = user.role === 'admin' || user.role === 'Admin';
+      const isAdmin = user.role === 'admin';
       const isOwner = existing.email === user.email;
       if (!isOwner && !isAdmin) {
         return res.status(403).send({ message: 'You can only update your own records.' });
@@ -325,7 +328,7 @@ app.put('/api/records/:id', async (req, res) => {
 
     const record = await RecordModel.findByIdAndUpdate(
       req.params.id,
-      { date, height: h, weight: w, goal, fatLossFocus: Boolean(healthProblem), bmi, calories, steps },
+      { date, height: h, weight: w, goal, healthProblem: Boolean(healthProblem), bmi, calories, steps },
       { returnDocument: 'after' }
     );
     res.send({ record, advice, message: 'Record updated' });
@@ -344,11 +347,12 @@ app.delete('/api/records/:id', async (req, res) => {
     }
 
     if (email) {
-      const user = await UserModel.findOne({ email: email }).select('_id email role');
+      const normalizedEmail = String(email).trim().toLowerCase();
+      const user = await UserModel.findOne({ email: normalizedEmail }).select('_id email role');
       if (!user) {
         return res.status(404).send({ message: 'User not found' });
       }
-      const isAdmin = user.role === 'admin' || user.role === 'Admin';
+      const isAdmin = user.role === 'admin';
       const isOwner = existing.email === user.email;
       if (!isOwner && !isAdmin) {
         return res.status(403).send({ message: 'You can only delete your own records.' });
@@ -362,12 +366,12 @@ app.delete('/api/records/:id', async (req, res) => {
   }
 });
 
-// ---------- 4. TSHIRTS (Collection 2) ----------
+// ---------- 4. TSHIRTS ----------
 
 // Get all t-shirts
 app.get('/api/tshirts', async (req, res) => {
   try {
-    const tshirts = await TshirtModel.find().sort({ createdAt: -1 });
+    const tshirts = await TshirtModel.find().sort({ _id: -1 });
     res.send(tshirts);
   } catch (error) {
     res.status(500).send({ message: error.message });
@@ -392,7 +396,7 @@ app.post('/api/tshirts', async (req, res) => {
   }
 });
 
-// Update a t-shirt
+// Update a t-shirt by MongoDB _id
 app.put('/api/tshirts/:id', async (req, res) => {
   try {
     const { title, price, image } = req.body;
@@ -417,7 +421,7 @@ app.put('/api/tshirts/:id', async (req, res) => {
   }
 });
 
-// Delete a t-shirt
+// Delete a t-shirt by MongoDB _id
 app.delete('/api/tshirts/:id', async (req, res) => {
   try {
     const delTshirt = await TshirtModel.findByIdAndDelete(req.params.id);
@@ -430,19 +434,20 @@ app.delete('/api/tshirts/:id', async (req, res) => {
   }
 });
 
-// ---------- 5. BILLS (Collection 3) ----------
+// ---------- 5. BILLS ----------
 
-// Get bills: normal users see only their own bills by email; admin sees all bills
+// Get bills: members see only their own bills by email; admin sees all bills
 app.get('/api/bills', async (req, res) => {
   try {
     const email = req.query.email;
     if (email) {
-      const user = await UserModel.findOne({ email: email }).select('_id email role');
+      const normalizedEmail = String(email).trim().toLowerCase();
+      const user = await UserModel.findOne({ email: normalizedEmail }).select('_id email role');
       if (!user) {
         return res.send([]);
       }
 
-      if (user.role === 'admin' || user.role === 'Admin') {
+      if (user.role === 'admin') {
         const allBills = await BillModel.find().sort({ date: -1 });
         return res.send(allBills);
       }
@@ -466,7 +471,8 @@ app.post('/api/bills', async (req, res) => {
       return res.status(400).send({ message: 'Order must include email and at least one item.' });
     }
 
-    const user = await UserModel.findOne({ email: email }).select('_id email');
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email: normalizedEmail }).select('_id email');
     if (!user) {
       return res.status(404).send({ message: 'User not found' });
     }
@@ -492,8 +498,7 @@ app.post('/api/bills', async (req, res) => {
       email: user.email,
       items: billItems,
       total: Number(total.toFixed(2)),
-      status: 'not checked',
-      isPaid: false
+      status: 'not checked'
     });
 
     res.send({ bill, message: 'Order completed' });
@@ -506,11 +511,13 @@ app.post('/api/bills', async (req, res) => {
 app.put('/api/bills/:id', async (req, res) => {
   try {
     const email = req.query.email;
-    const adminUser = await UserModel.findOne({ email: email }).select('role');
-    if (!adminUser) {
+    if (!email) {
       return res.status(403).send({ message: 'Only admin can update bill status.' });
     }
-    if (adminUser.role !== 'admin' && adminUser.role !== 'Admin') {
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const adminUser = await UserModel.findOne({ email: normalizedEmail }).select('role');
+    if (!adminUser || adminUser.role !== 'admin') {
       return res.status(403).send({ message: 'Only admin can update bill status.' });
     }
 
@@ -528,7 +535,7 @@ app.put('/api/bills/:id', async (req, res) => {
 
     const bill = await BillModel.findByIdAndUpdate(
       req.params.id,
-      { status: 'paid', isPaid: true },
+      { status: 'paid' },
       { returnDocument: 'after' }
     );
     res.send({ bill, message: 'Bill updated to paid' });
@@ -541,11 +548,13 @@ app.put('/api/bills/:id', async (req, res) => {
 app.delete('/api/bills/:id', async (req, res) => {
   try {
     const email = req.query.email;
-    const adminUser = await UserModel.findOne({ email: email }).select('role');
-    if (!adminUser) {
+    if (!email) {
       return res.status(403).send({ message: 'Only admin can delete bills.' });
     }
-    if (adminUser.role !== 'admin' && adminUser.role !== 'Admin') {
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const adminUser = await UserModel.findOne({ email: normalizedEmail }).select('role');
+    if (!adminUser || adminUser.role !== 'admin') {
       return res.status(403).send({ message: 'Only admin can delete bills.' });
     }
 
@@ -570,48 +579,42 @@ app.delete('/api/bills/:id', async (req, res) => {
 
 // ---------- 6. WORKOUTS ----------
 
-// Get all workouts
+// Get all workouts sorted by MongoDB _id
 app.get('/api/workouts', async (req, res) => {
   try {
-    const workouts = await WorkoutModel.find().sort({ id: 1 });
+    const workouts = await WorkoutModel.find().sort({ _id: 1 });
     res.send(workouts);
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Create a new workout with id incremented by 1
+// Create a new workout using MongoDB _id
 app.post('/api/workouts', async (req, res) => {
   try {
-    const { name } = req.body;
-    if (!name) {
-      return res.status(400).send({ message: 'Workout name is required.' });
+    const { title } = req.body;
+    if (!title) {
+      return res.status(400).send({ message: 'Workout title is required.' });
     }
 
-    const lastWorkout = await WorkoutModel.findOne().sort({ id: -1 });
-    let nextId = 1;
-    if (lastWorkout && lastWorkout.id) {
-      nextId = lastWorkout.id + 1;
-    }
-
-    const workout = await WorkoutModel.create({ id: nextId, name });
+    const workout = await WorkoutModel.create({ title: String(title).trim() });
     res.send({ workout, message: 'Workout added' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Update a workout name
+// Update a workout title by MongoDB _id
 app.put('/api/workouts/:id', async (req, res) => {
   try {
-    const { name } = req.body;
-    if (!name) {
-      return res.status(400).send({ message: 'Workout name is required.' });
+    const { title } = req.body;
+    if (!title) {
+      return res.status(400).send({ message: 'Workout title is required.' });
     }
 
     const workout = await WorkoutModel.findByIdAndUpdate(
       req.params.id,
-      { name },
+      { title: String(title).trim() },
       { returnDocument: 'after' }
     );
     if (!workout) {
@@ -623,7 +626,7 @@ app.put('/api/workouts/:id', async (req, res) => {
   }
 });
 
-// Delete a workout
+// Delete a workout by MongoDB _id
 app.delete('/api/workouts/:id', async (req, res) => {
   try {
     const workout = await WorkoutModel.findByIdAndDelete(req.params.id);
@@ -636,7 +639,7 @@ app.delete('/api/workouts/:id', async (req, res) => {
   }
 });
 
-// Get workouts selected by a specific user (by email)
+// Get workouts selected by a specific user email
 app.get('/api/user-workouts', async (req, res) => {
   try {
     const email = req.query.email;
@@ -644,14 +647,15 @@ app.get('/api/user-workouts', async (req, res) => {
       return res.status(400).send({ message: 'User email is required.' });
     }
 
-    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ id: 1 });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const selected = await WorkoutModel.find({ selectedBy: normalizedEmail }).sort({ _id: 1 });
     res.send(selected);
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
 });
 
-// Toggle a workout selection for a specific user and save immediately
+// Toggle a workout selection for a specific user email and save immediately
 app.post('/api/user-workouts/toggle', async (req, res) => {
   try {
     const { email, workoutId } = req.body;
@@ -659,18 +663,19 @@ app.post('/api/user-workouts/toggle', async (req, res) => {
       return res.status(400).send({ message: 'Email and workoutId are required.' });
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
     const workout = await WorkoutModel.findById(workoutId);
     if (!workout) {
       return res.status(404).send({ message: 'Workout not found' });
     }
 
-    if (workout.selectedBy.includes(email)) {
-      await WorkoutModel.findByIdAndUpdate(workoutId, { $pull: { selectedBy: email } });
+    if (workout.selectedBy.includes(normalizedEmail)) {
+      await WorkoutModel.findByIdAndUpdate(workoutId, { $pull: { selectedBy: normalizedEmail } });
     } else {
-      await WorkoutModel.findByIdAndUpdate(workoutId, { $addToSet: { selectedBy: email } });
+      await WorkoutModel.findByIdAndUpdate(workoutId, { $addToSet: { selectedBy: normalizedEmail } });
     }
 
-    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ id: 1 });
+    const selected = await WorkoutModel.find({ selectedBy: normalizedEmail }).sort({ _id: 1 });
     res.send({ selected, message: 'Updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });

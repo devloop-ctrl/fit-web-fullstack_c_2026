@@ -7,7 +7,7 @@ const Bill = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const { bills, isLoading, isError, message } = useSelector((state) => state.store);
-  const isAdmin = user?.role?.toLowerCase() === 'admin';
+  const isAdmin = user?.role === 'admin';
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
   const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
@@ -54,23 +54,20 @@ const Bill = () => {
                 <td colSpan={isAdmin ? 6 : 5} style={{ ...cellStyle, textAlign: 'center' }}>No bills found.</td>
               </tr>
             )}
-            {bills.map((bill) => {
-              const billStatus = bill.status || (bill.isPaid ? 'paid' : 'not checked');
-              return (
-                <tr key={bill._id}>
-                  <td style={cellStyle}><b>{bill._id}</b></td>
-                  {isAdmin && <td style={cellStyle}>{bill.email}</td>}
-                  <td style={cellStyle}>
-                    {bill.items.map((item, i) => (
-                      <div key={i}>{item.title} x{item.qty}</div>
-                    ))}
-                  </td>
-                  <td style={cellStyle}>${bill.total}</td>
-                  <td style={cellStyle}>{new Date(bill.date).toLocaleDateString()}</td>
-                  <td style={cellStyle}>{billStatus}</td>
-                </tr>
-              );
-            })}
+            {bills.map((bill) => (
+              <tr key={bill._id}>
+                <td style={cellStyle}><b>{bill._id}</b></td>
+                {isAdmin && <td style={cellStyle}>{bill.email}</td>}
+                <td style={cellStyle}>
+                  {bill.items.map((item, i) => (
+                    <div key={i}>{item.title} x{item.qty}</div>
+                  ))}
+                </td>
+                <td style={cellStyle}>${bill.total}</td>
+                <td style={cellStyle}>{new Date(bill.date).toLocaleDateString()}</td>
+                <td style={cellStyle}>{bill.status}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
