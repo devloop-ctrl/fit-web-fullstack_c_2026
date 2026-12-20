@@ -43,29 +43,33 @@ const generateBillId = () => {
   return `BILL-${datePart}-${seqPart}${timePart}`;
 };
 
-// Server-side health calculation for records
-const calculateHealth = (height, weight, goal, fatLossFocus) => {
+// Server-side health calculation for records (BMI, advice, calories, and steps)
+const calculateHealth = (height, weight, goal, healthProblem) => {
   const heightMeters = height / 100;
   const bmi = Number((weight / (heightMeters * heightMeters)).toFixed(1));
-  let baseCalories = 2100;
+  let advice = 'You are average.';
+  let calories = 2100;
   let steps = 600;
 
   if (bmi > 20) {
-    baseCalories = 1900;
+    advice = 'You need to lose weight.';
+    calories = 1900;
     steps = 1000;
   } else if (bmi < 20) {
-    baseCalories = 2500;
+    advice = 'You are healthy and lean.';
+    calories = 2500;
     steps = 500;
   }
 
-  let calories = baseCalories;
   if (goal === 'lose') {
-    calories = baseCalories - 200;
-  } else if (goal === 'gain' && fatLossFocus) {
-    calories = baseCalories + 300;
+    calories = calories - 200;
   }
 
-  return { bmi, calories, steps };
+  if (healthProblem) {
+    steps = steps - 200;
+  }
+
+  return { bmi, advice, calories, steps };
 };
 
 // ---------- 1. LOGIN & REGISTER ----------
@@ -257,8 +261,12 @@ app.get('/api/records', async (req, res) => {
 app.post('/api/records', async (req, res) => {
   try {
     const email = cleanEmail(req.body.email);
-    const height = Number(req.body.height);
-    const weight = Number(req.body.weight);
+    const [rawHeight, rawWeight, rawGoal, rawHealthProblem] = Array.isArray(req.body.inputs)
+      ? req.body.inputs
+      : [req.body.height, req.body.weight, req.body.goal, req.body.fatLossFocus];
+
+    const height = Number(rawHeight);
+    const weight = Number(rawWeight);
     if (!(height > 0) || !(weight > 0)) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
@@ -268,9 +276,9 @@ app.post('/api/records', async (req, res) => {
       : await UserModel.findOne({ _id: req.body.userId }).select('_id email');
     if (!user) return res.status(404).send({ message: 'User not found' });
 
-    const goal = req.body.goal || 'lose';
-    const fatLossFocus = Boolean(req.body.fatLossFocus);
-    const { bmi, calories, steps } = calculateHealth(height, weight, goal, fatLossFocus);
+    const goal = rawGoal || 'lose';
+    const healthProblem = Boolean(rawHealthProblem);
+    const { bmi, advice, calories, steps } = calculateHealth(height, weight, goal, healthProblem);
 
     const record = await RecordModel.create({
       userId: user._id,
@@ -279,13 +287,13 @@ app.post('/api/records', async (req, res) => {
       height,
       weight,
       goal,
-      fatLossFocus,
+      fatLossFocus: healthProblem,
       bmi,
       calories,
       steps
     });
 
-    res.send({ record, message: 'Record saved' });
+    res.send({ record, advice, message: 'Record saved' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -295,8 +303,12 @@ app.post('/api/records', async (req, res) => {
 app.put('/api/records/:id', async (req, res) => {
   try {
     const email = cleanEmail(req.body.email);
-    const height = Number(req.body.height);
-    const weight = Number(req.body.weight);
+    const [rawHeight, rawWeight, rawGoal, rawHealthProblem] = Array.isArray(req.body.inputs)
+      ? req.body.inputs
+      : [req.body.height, req.body.weight, req.body.goal, req.body.fatLossFocus];
+
+    const height = Number(rawHeight);
+    const weight = Number(rawWeight);
     if (!(height > 0) || !(weight > 0)) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
@@ -315,16 +327,16 @@ app.put('/api/records/:id', async (req, res) => {
       }
     }
 
-    const goal = req.body.goal || 'lose';
-    const fatLossFocus = Boolean(req.body.fatLossFocus);
-    const { bmi, calories, steps } = calculateHealth(height, weight, goal, fatLossFocus);
+    const goal = rawGoal || 'lose';
+    const healthProblem = Boolean(rawHealthProblem);
+    const { bmi, advice, calories, steps } = calculateHealth(height, weight, goal, healthProblem);
 
     const record = await RecordModel.findByIdAndUpdate(
       req.params.id,
-      { date: req.body.date || existing.date, height, weight, goal, fatLossFocus, bmi, calories, steps },
+      { date: req.body.date || existing.date, height, weight, goal, fatLossFocus: healthProblem, bmi, calories, steps },
       { returnDocument: 'after' }
     );
-    res.send({ record, message: 'Record updated' });
+    res.send({ record, advice, message: 'Record updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
