@@ -238,12 +238,14 @@ app.get('/api/records', async (req, res) => {
         return res.send(allRecords);
       }
 
+      // Normal user: return only records matching this user's email (or legacy userId), newest first
       const myRecords = await RecordModel.find({
         $or: [{ email: user.email }, { userId: user._id }]
       }).sort({ date: -1 });
       return res.send(myRecords);
     }
-
+    
+    // No email filter provided: return all records with each user's email, newest first
     const records = await RecordModel.find().populate('userId', 'email').sort({ date: -1 });
     res.send(records);
   } catch (error) {
@@ -284,6 +286,45 @@ app.post('/api/records', async (req, res) => {
     });
 
     res.send({ record, message: 'Record saved' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Update a user's own record by MongoDB _id
+app.put('/api/records/:id', async (req, res) => {
+  try {
+    const email = cleanEmail(req.body.email);
+    const height = Number(req.body.height);
+    const weight = Number(req.body.weight);
+    if (!(height > 0) || !(weight > 0)) {
+      return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
+    }
+
+    const existing = await RecordModel.findOne({ _id: req.params.id });
+    if (!existing) {
+      return res.status(404).send({ message: 'Record not found' });
+    }
+
+    if (email) {
+      const user = await UserModel.findOne({ email }).select('_id email role');
+      const isOwner = user && (existing.email === user.email || String(existing.userId) === String(user._id));
+      const isAdmin = user?.role?.toLowerCase() === 'admin';
+      if (!isOwner && !isAdmin) {
+        return res.status(403).send({ message: 'You can only update your own records.' });
+      }
+    }
+
+    const goal = req.body.goal || 'lose';
+    const fatLossFocus = Boolean(req.body.fatLossFocus);
+    const { bmi, calories, steps } = calculateHealth(height, weight, goal, fatLossFocus);
+
+    const record = await RecordModel.findByIdAndUpdate(
+      req.params.id,
+      { date: req.body.date || existing.date, height, weight, goal, fatLossFocus, bmi, calories, steps },
+      { returnDocument: 'after' }
+    );
+    res.send({ record, message: 'Record updated' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
@@ -428,10 +469,73 @@ app.post('/api/bills', async (req, res) => {
       email: user.email,
       items: billItems,
       total: Number(total.toFixed(2)),
-      isPaid: true
+      status: 'not checked',
+      isPaid: false
     });
 
     res.send({ bill, message: 'Order completed' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Admin only: update a bill state from "not checked" to "paid" only
+app.put('/api/bills/:id', async (req, res) => {
+  try {
+    const email = cleanEmail(req.query.email || req.body.email);
+    const adminUser = await UserModel.findOne({ email }).select('role');
+    if (!adminUser || adminUser.role?.toLowerCase() !== 'admin') {
+      return res.status(403).send({ message: 'Only admin can update bill status.' });
+    }
+
+    const existing = await BillModel.findOne({ _id: req.params.id });
+    if (!existing) {
+      return res.status(404).send({ message: 'Bill not found' });
+    }
+
+    const currentStatus = existing.status || (existing.isPaid ? 'paid' : 'not checked');
+    if (currentStatus === 'paid') {
+      return res.status(400).send({ message: 'Paid bills cannot be updated.' });
+    }
+    if (currentStatus !== 'not checked') {
+      return res.status(400).send({ message: 'Only not checked bills can be updated to paid.' });
+    }
+
+    const bill = await BillModel.findByIdAndUpdate(
+      req.params.id,
+      { status: 'paid', isPaid: true },
+      { returnDocument: 'after' }
+    );
+    res.send({ bill, message: 'Bill updated to paid' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Admin only: delete a bill only if its state is "not checked"
+app.delete('/api/bills/:id', async (req, res) => {
+  try {
+    const email = cleanEmail(req.query.email);
+    const adminUser = await UserModel.findOne({ email }).select('role');
+    if (!adminUser || adminUser.role?.toLowerCase() !== 'admin') {
+      return res.status(403).send({ message: 'Only admin can delete bills.' });
+    }
+
+    const existing = await BillModel.findOne({ _id: req.params.id });
+    if (!existing) {
+      return res.status(404).send({ message: 'Bill not found' });
+    }
+
+    const currentStatus = existing.status || (existing.isPaid ? 'paid' : 'not checked');
+    if (currentStatus === 'paid') {
+      return res.status(400).send({ message: 'Paid bills cannot be deleted.' });
+    }
+    if (currentStatus !== 'not checked') {
+      return res.status(400).send({ message: 'Only not checked bills can be deleted.' });
+    }
+
+    const delBill = await BillModel.findByIdAndDelete(req.params.id);
+    res.send({ bill: delBill, message: 'Bill deleted' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }

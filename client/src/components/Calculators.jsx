@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { getRecords, addRecord, deleteRecord } from '../features/FitnessSlice';
+import { getRecords, addRecord, updateRecord, deleteRecord } from '../features/FitnessSlice';
 
 // BMI, calorie, and step calculator with insert, show, and delete operations
 const Calculators = () => {
@@ -16,6 +16,7 @@ const Calculators = () => {
   const [extraCalories, setExtraCalories] = useState(false);
 
   // Calculated results stay hidden until "Calculate BMI" is clicked
+  const [editingId, setEditingId] = useState(null);
   const [result, setResult] = useState(null);
   const [calcError, setCalcError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
@@ -73,7 +74,42 @@ const Calculators = () => {
     }
   }
 
-  // Insert the calculated record into MongoDB for the logged-in user's email
+  // Load a saved record into the inputs so the user can update it
+  const handleEdit = (record) => {
+    setCalcError('');
+    setStatusMessage('');
+    setEditingId(record._id);
+    setDate(record.date ? new Date(record.date).toISOString().split('T')[0] : today);
+    setHeight(String(record.height));
+    setWeight(String(record.weight));
+    setCalorieGoal(record.goal === 'gain' ? 'gain' : 'lose');
+    setExtraCalories(Boolean(record.fatLossFocus));
+
+    const heightMeters = Number(record.height) / 100;
+    const bmi = Number((Number(record.weight) / (heightMeters * heightMeters)).toFixed(1));
+    let advice = 'You are average.';
+    let baseCalories = 2100;
+    let steps = 600;
+    if (bmi > 20) {
+      advice = 'You need to lose weight.';
+      baseCalories = 1900;
+      steps = 1000;
+    } else if (bmi < 20) {
+      advice = 'You are healthy and lean.';
+      baseCalories = 2500;
+      steps = 500;
+    }
+    setResult({ bmi, advice, baseCalories, steps });
+  };
+
+  // Cancel editing and clear the edit state
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setCalcError('');
+    setStatusMessage('');
+  };
+
+  // Insert a new record or update the selected record in MongoDB
   const handleSave = async () => {
     setStatusMessage('');
     setCalcError('');
@@ -83,20 +119,29 @@ const Calculators = () => {
       return;
     }
 
-    const res = await dispatch(
-      addRecord({
-        email: user.email,
-        userId: user._id,
-        date,
-        height: Number(height),
-        weight: Number(weight),
-        goal: calorieGoal,
-        fatLossFocus: calorieGoal === 'gain' ? extraCalories : false,
-        bmi: result.bmi,
-        calories: finalCalories,
-        steps: result.steps
-      })
-    );
+    const payload = {
+      email: user.email,
+      userId: user._id,
+      date,
+      height: Number(height),
+      weight: Number(weight),
+      goal: calorieGoal,
+      fatLossFocus: calorieGoal === 'gain' ? extraCalories : false,
+      bmi: result.bmi,
+      calories: finalCalories,
+      steps: result.steps
+    };
+
+    if (editingId) {
+      const res = await dispatch(updateRecord({ _id: editingId, ...payload }));
+      if (updateRecord.fulfilled.match(res)) {
+        setEditingId(null);
+        setStatusMessage('Record updated successfully.');
+      }
+      return;
+    }
+
+    const res = await dispatch(addRecord(payload));
     if (addRecord.fulfilled.match(res)) {
       setStatusMessage('Record saved successfully.');
     }
@@ -256,6 +301,16 @@ const Calculators = () => {
               className="px-2 py-1 text-xs flat-input"
             />
           </label>
+          {editingId && (
+            <button
+              id="cancel-edit-calculators"
+              type="button"
+              onClick={handleCancelEdit}
+              className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium flat-btn cursor-pointer"
+            >
+              Cancel
+            </button>
+          )}
           <button
             id="save-calculators"
             data-testid="save-calculators"
@@ -263,7 +318,7 @@ const Calculators = () => {
             disabled={isSaving}
             className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer"
           >
-            {isSaving ? 'Saving...' : 'Save Record'}
+            {isSaving ? 'Saving...' : editingId ? 'Update Record' : 'Save Record'}
           </button>
         </div>
       </div>
@@ -284,7 +339,7 @@ const Calculators = () => {
                 <th className="px-4 py-2">BMI</th>
                 <th className="px-4 py-2">Calories</th>
                 <th className="px-4 py-2">Steps</th>
-                <th className="px-4 py-2 text-right">Delete</th>
+                <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -308,7 +363,15 @@ const Calculators = () => {
                   <td className="px-4 py-2 font-bold">{record.bmi}</td>
                   <td className="px-4 py-2">{record.calories} kcal</td>
                   <td className="px-4 py-2">{record.steps}</td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="px-4 py-2 text-right space-x-3">
+                    <button
+                      id={`edit-calculators-${record._id}`}
+                      type="button"
+                      onClick={() => handleEdit(record)}
+                      className="text-slate-700 hover:text-black cursor-pointer"
+                    >
+                      Edit
+                    </button>
                     <button
                       id={`delete-calculators-${record._id}`}
                       data-testid="delete-calculators"

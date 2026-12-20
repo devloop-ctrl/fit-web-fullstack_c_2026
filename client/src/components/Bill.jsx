@@ -57,28 +57,37 @@ const Bill = () => {
                   <td colSpan={isAdmin ? 6 : 5} className="px-4 py-6 text-center text-slate-400">No bills found.</td>
                 </tr>
               )}
-              {bills.map((bill) => (
-                <tr key={bill._id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">
-                    {bill.billId || bill._id}
-                  </td>
-                  {isAdmin && <td className="px-4 py-2 text-slate-700">{bill.email}</td>}
-                  <td className="px-4 py-2 text-slate-600">
-                    {bill.items.map((item, i) => (
-                      <div key={i}>{item.title} x{item.qty}</div>
-                    ))}
-                  </td>
-                  <td className="px-4 py-2 font-mono font-semibold">${bill.total}</td>
-                  <td className="px-4 py-2 text-slate-500">
-                    {new Date(bill.date).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-2">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                      Paid
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {bills.map((bill) => {
+                const billStatus = bill.status || (bill.isPaid ? 'paid' : 'not checked');
+                return (
+                  <tr key={bill._id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">
+                      {bill.billId || bill._id}
+                    </td>
+                    {isAdmin && <td className="px-4 py-2 text-slate-700">{bill.email}</td>}
+                    <td className="px-4 py-2 text-slate-600">
+                      {bill.items.map((item, i) => (
+                        <div key={i}>{item.title} x{item.qty}</div>
+                      ))}
+                    </td>
+                    <td className="px-4 py-2 font-mono font-semibold">${bill.total}</td>
+                    <td className="px-4 py-2 text-slate-500">
+                      {new Date(bill.date).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-2">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          billStatus === 'paid'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {billStatus}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

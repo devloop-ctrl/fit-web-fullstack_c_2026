@@ -15,7 +15,8 @@ const BillSchema = mongoose.Schema({
   email: { type: String, required: true },
   items: { type: [BillItemSchema], required: true },
   total: { type: Number, required: true, min: 0 },
-  isPaid: { type: Boolean, default: true },
+  status: { type: String, default: 'not checked', enum: ['not checked', 'paid'] },
+  isPaid: { type: Boolean, default: false },
   date: { type: Date, default: Date.now }
 }, { timestamps: true });
 

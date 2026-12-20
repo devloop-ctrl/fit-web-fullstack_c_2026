@@ -34,6 +34,16 @@ export const addRecord = createAsyncThunk('fitness/addRecord', async (data, { re
   }
 });
 
+// Update an existing measurement record by MongoDB _id
+export const updateRecord = createAsyncThunk('fitness/updateRecord', async ({ _id, ...data }, { rejectWithValue }) => {
+  try {
+    const res = await axios.put(`${API}/api/records/${_id}`, data);
+    return res.data;
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || error.message);
+  }
+});
+
 // Delete a record by MongoDB _id (verified against user email)
 export const deleteRecord = createAsyncThunk('fitness/deleteRecord', async ({ id, email }, { rejectWithValue }) => {
   try {
@@ -79,6 +89,23 @@ const FitnessSlice = createSlice({
         state.message = action.payload.message;
       })
       .addCase(addRecord.rejected, (state, action) => {
+        state.isSaving = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      .addCase(updateRecord.pending, (state) => {
+        state.isSaving = true;
+        state.isError = false;
+        state.message = '';
+      })
+      .addCase(updateRecord.fulfilled, (state, action) => {
+        state.isSaving = false;
+        state.isSuccess = true;
+        const index = state.records.findIndex((r) => r._id === action.payload.record._id);
+        if (index !== -1) state.records[index] = action.payload.record;
+        state.message = action.payload.message;
+      })
+      .addCase(updateRecord.rejected, (state, action) => {
         state.isSaving = false;
         state.isError = true;
         state.message = action.payload;
