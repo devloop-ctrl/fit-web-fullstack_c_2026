@@ -55,6 +55,9 @@ const Header = () => {
             <NavLink to="/admin/users" style={linkStyle}>Users</NavLink>
             <NavLink to="/admin/tshirts" style={linkStyle}>Inventory</NavLink>
             <NavLink to="/admin/records" style={linkStyle}>Records</NavLink>
+            <NavLink to="/admin/workouts/add" style={linkStyle}>Add Workout</NavLink>
+            <NavLink to="/admin/workouts/update" style={linkStyle}>Edit Workout</NavLink>
+            <NavLink to="/admin/workouts/delete" style={linkStyle}>Delete Workout</NavLink>
           </nav>
 
           <div style={navStyle}>
@@ -93,6 +96,7 @@ const Header = () => {
             <NavLink to="/store" style={linkStyle}>Store</NavLink>
             <NavLink to="/bills" style={linkStyle}>Bills</NavLink>
             <NavLink to="/map" style={linkStyle}>Map</NavLink>
+            <NavLink to="/workouts" style={linkStyle}>Select Workout</NavLink>
             <NavLink to="/profile" style={linkStyle}>Profile</NavLink>
             <NavLink to="/about" style={linkStyle}>About</NavLink>
           </nav>

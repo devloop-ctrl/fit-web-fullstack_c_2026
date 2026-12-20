@@ -9,6 +9,7 @@ import UserModel from './models/Users.js';
 import RecordModel from './models/Records.js';
 import TshirtModel from './models/Tshirts.js';
 import BillModel from './models/Bills.js';
+import WorkoutModel from './models/Workouts.js';
 
 const app = express();
 app.use(cors());
@@ -548,6 +549,99 @@ app.delete('/api/bills/:id', async (req, res) => {
 
     const delBill = await BillModel.findByIdAndDelete(req.params.id);
     res.send({ bill: delBill, message: 'Bill deleted' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// ---------- 6. WORKOUTS ----------
+
+// Get all workouts
+app.get('/api/workouts', async (req, res) => {
+  try {
+    const workouts = await WorkoutModel.find().sort({ createdAt: -1 });
+    res.send(workouts);
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Create a new workout
+app.post('/api/workouts', async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    if (!name) return res.status(400).send({ message: 'Workout name is required.' });
+
+    const workout = await WorkoutModel.create({ name });
+    res.send({ workout, message: 'Workout added' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Update a workout name
+app.put('/api/workouts/:id', async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    if (!name) return res.status(400).send({ message: 'Workout name is required.' });
+
+    const workout = await WorkoutModel.findByIdAndUpdate(
+      req.params.id,
+      { name },
+      { returnDocument: 'after' }
+    );
+    if (!workout) return res.status(404).send({ message: 'Workout not found' });
+    res.send({ workout, message: 'Workout updated' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Delete a workout
+app.delete('/api/workouts/:id', async (req, res) => {
+  try {
+    const workout = await WorkoutModel.findByIdAndDelete(req.params.id);
+    if (!workout) return res.status(404).send({ message: 'Workout not found' });
+    res.send({ workout, message: 'Workout deleted' });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Get workouts selected by a specific user (by email)
+app.get('/api/user-workouts', async (req, res) => {
+  try {
+    const email = cleanEmail(req.query.email);
+    if (!email) return res.status(400).send({ message: 'User email is required.' });
+
+    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ createdAt: -1 });
+    res.send(selected);
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
+});
+
+// Toggle a workout selection for a specific user and save immediately
+app.post('/api/user-workouts/toggle', async (req, res) => {
+  try {
+    const email = cleanEmail(req.body.email);
+    const { workoutId } = req.body;
+    if (!email || !workoutId) {
+      return res.status(400).send({ message: 'Email and workoutId are required.' });
+    }
+
+    const workout = await WorkoutModel.findById(workoutId);
+    if (!workout) return res.status(404).send({ message: 'Workout not found' });
+
+    const alreadySelected = workout.selectedBy.includes(email);
+    if (alreadySelected) {
+      await WorkoutModel.findByIdAndUpdate(workoutId, { $pull: { selectedBy: email } });
+    } else {
+      await WorkoutModel.findByIdAndUpdate(workoutId, { $addToSet: { selectedBy: email } });
+    }
+
+    const selected = await WorkoutModel.find({ selectedBy: email }).sort({ createdAt: -1 });
+    res.send({ selected, message: alreadySelected ? 'Workout unselected' : 'Workout selected' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }
