@@ -54,7 +54,7 @@ const Map = () => {
     setLoading(true);
     try {
       const searchUrl =
-        `https://nominatim.openstreetmap.org/search?format=json&q=gym&limit=10&viewbox=${location.lng - 0.06},${location.lat + 0.06},${location.lng + 0.06},${location.lat - 0.06}&bounded=1`;
+        `https://nominatim.openstreetmap.org/search?format=json&q=gym&limit=10&viewbox=${location.lng - 0.25},${location.lat + 0.25},${location.lng + 0.25},${location.lat - 0.25}&bounded=1`;
       const response = await fetch(searchUrl);
 
       if (!response.ok) {
