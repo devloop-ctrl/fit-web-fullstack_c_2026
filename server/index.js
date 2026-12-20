@@ -188,16 +188,18 @@ app.post('/api/auth/change-password', async (req, res) => {
 app.put('/api/profile/:id', async (req, res) => {
   try {
     const username = (req.body.username || '').trim();
-    const name = (req.body.name || '').trim();
     const phone = (req.body.phone || '').trim();
 
-    if (!username || !name || !phone) {
-      return res.status(400).send({ message: 'Username, full name, and phone are required.' });
+    if (username.length < 3) {
+      return res.status(400).send({ message: 'Username must be at least 3 characters.' });
+    }
+    if (!/^[79]\d{7}$/.test(phone)) {
+      return res.status(400).send({ message: 'Phone must be an 8-digit Omani number starting with 7 or 9.' });
     }
 
     const updated = await UserModel.findByIdAndUpdate(
       req.params.id,
-      { username, name, phone },
+      { username, phone },
       { returnDocument: 'after' }
     ).select('userId username name email phone role');
 

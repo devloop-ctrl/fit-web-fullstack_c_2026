@@ -24,18 +24,16 @@ const Profile = () => {
     dispatch(resetStatus());
   }, [dispatch]);
 
-  // Save updated username, full name, and phone (email stays read-only)
+  // Save updated username and phone (email stays read-only)
   const handleProfileSubmit = async (values) => {
     setStatusMessage('');
     setNoChangeMessage('');
 
     const nextUsername = values.username.trim();
-    const nextName = values.name.trim();
     const nextPhone = values.phone.trim();
 
     const hasChanges =
       nextUsername !== (user.username || '') ||
-      nextName !== (user.name || '') ||
       nextPhone !== (user.phone || '');
 
     if (!hasChanges) {
@@ -47,7 +45,6 @@ const Profile = () => {
       updateProfile({
         _id: user._id,
         username: nextUsername,
-        name: nextName,
         phone: nextPhone
       })
     );
@@ -140,14 +137,13 @@ const Profile = () => {
               enableReinitialize
               initialValues={{
                 username: user.username || '',
-                name: user.name || '',
                 email: user.email || '',
                 phone: user.phone || ''
               }}
               validationSchema={ProfileValidation}
               onSubmit={handleProfileSubmit}
             >
-              {({ resetForm }) => (
+              {({ values, setFieldValue, resetForm }) => (
                 <Form noValidate className="p-4 space-y-3">
                   {isError && message && (
                     <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">{message}</div>
@@ -193,30 +189,20 @@ const Profile = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="profile-name" className="block text-xs font-medium text-slate-700 mb-1">
-                      Full Name
-                    </label>
-                    <Field
-                      id="profile-name"
-                      name="name"
-                      type="text"
-                      readOnly={!isEditing}
-                      disabled={!isEditing}
-                      className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-600"
-                    />
-                    <ErrorMessage name="name" component="p" className="text-[11px] text-red-600 mt-1" />
-                  </div>
-
-                  <div>
                     <label htmlFor="profile-phone" className="block text-xs font-medium text-slate-700 mb-1">
                       Phone
                     </label>
-                    <Field
+                    <input
                       id="profile-phone"
                       name="phone"
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={values.phone}
+                      onChange={(e) => setFieldValue('phone', e.target.value.replace(/\D/g, ''))}
                       readOnly={!isEditing}
                       disabled={!isEditing}
+                      placeholder="e.g. 91234567"
                       className="w-full px-3 py-2 text-xs flat-input disabled:bg-slate-100 disabled:text-slate-600"
                     />
                     <ErrorMessage name="phone" component="p" className="text-[11px] text-red-600 mt-1" />
