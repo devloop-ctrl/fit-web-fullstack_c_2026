@@ -10,6 +10,9 @@ const Cart = () => {
   const { cart, isSaving, isError, message } = useSelector((state) => state.store);
   const [orderMessage, setOrderMessage] = useState('');
 
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 12px', cursor: 'pointer', borderRadius: '3px', textDecoration: 'none' };
+
   const total = Number(cart.reduce((sum, item) => sum + item.price * item.qty, 0).toFixed(2));
 
   const handleCheckout = async () => {
@@ -29,54 +32,54 @@ const Cart = () => {
   };
 
   return (
-    <section className="page-medium">
-      <div className="section row-between">
+    <section style={{ maxWidth: '720px', margin: '0 auto' }}>
+      <div style={{ ...boxStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h2 className="page-title">Shopping Cart</h2>
-          <p className="muted-text">Review your items and complete your order.</p>
+          <h2 style={{ fontSize: '20px', fontWeight: 'bold' }}>Shopping Cart</h2>
+          <p style={{ fontSize: '12px', color: '#555' }}>Review your items and complete your order.</p>
         </div>
-        <Link to="/store" className="btn">Back to Store</Link>
+        <Link to="/store" style={btnStyle}>Back to Store</Link>
       </div>
 
-      {isError && message && <p className="error-msg">{message}</p>}
+      {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
       {orderMessage && (
-        <div className="success-msg row-between">
+        <div style={{ ...boxStyle, color: 'green', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>{orderMessage}</span>
-          <Link to="/bills" className="btn btn-sm">View Bills</Link>
+          <Link to="/bills" style={btnStyle}>View Bills</Link>
         </div>
       )}
 
-      <div className="section">
-        {cart.length === 0 && <p className="muted-text text-center">Your cart is empty.</p>}
+      <div style={boxStyle}>
+        {cart.length === 0 && <p style={{ color: '#666', textAlign: 'center' }}>Your cart is empty.</p>}
 
         {cart.map((item) => (
-          <div key={item._id} className="cart-item">
+          <div key={item._id} style={{ borderBottom: '1px solid #eee', padding: '10px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <b>{item.title}</b>
-              <div className="muted-text">${(item.price * item.qty).toFixed(2)}</div>
+              <div style={{ fontSize: '12px', color: '#555' }}>${(item.price * item.qty).toFixed(2)}</div>
             </div>
-            <div className="row">
-              <button id={`qty-minus-cart-${item._id}`} data-testid="qty-minus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} className="btn btn-sm">-</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button id={`qty-minus-cart-${item._id}`} data-testid="qty-minus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: -1 }))} style={btnStyle}>-</button>
               <span>{item.qty}</span>
-              <button id={`qty-plus-cart-${item._id}`} data-testid="qty-plus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} className="btn btn-sm">+</button>
-              <button id={`remove-cart-${item._id}`} data-testid="remove-cart" onClick={() => dispatch(removeFromCart(item._id))} className="btn btn-sm btn-delete">Remove</button>
+              <button id={`qty-plus-cart-${item._id}`} data-testid="qty-plus-cart" onClick={() => dispatch(updateCartQty({ _id: item._id, delta: 1 }))} style={btnStyle}>+</button>
+              <button id={`remove-cart-${item._id}`} data-testid="remove-cart" onClick={() => dispatch(removeFromCart(item._id))} style={btnStyle}>Remove</button>
             </div>
           </div>
         ))}
       </div>
 
       {cart.length > 0 && (
-        <div className="section">
-          <div className="row-between mb-md">
-            <b>Total</b>
-            <b>${total.toFixed(2)}</b>
+        <div style={boxStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginBottom: '12px' }}>
+            <span>Total</span>
+            <span>${total.toFixed(2)}</span>
           </div>
           <button
             id="checkout-cart"
             data-testid="checkout-cart"
             onClick={handleCheckout}
             disabled={isSaving}
-            className="btn btn-primary btn-full"
+            style={{ ...btnStyle, width: '100%' }}
           >
             {isSaving ? 'Processing...' : 'Complete Order & Generate Bill'}
           </button>

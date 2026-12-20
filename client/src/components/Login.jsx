@@ -13,6 +13,10 @@ const Login = () => {
   const successMessage = location.state?.successMessage || '';
   const { isLoading, isError, message } = useSelector((state) => state.user);
 
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', maxWidth: '380px', margin: '32px auto', borderRadius: '4px' };
+  const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '7px 14px', width: '100%', cursor: 'pointer', borderRadius: '3px' };
+
   useEffect(() => {
     dispatch(resetStatus());
   }, [dispatch]);
@@ -30,42 +34,44 @@ const Login = () => {
   };
 
   return (
-    <div className="page-narrow">
-      <div className="section">
-        <h1 className="page-title">Account Login</h1>
-        <p className="muted-text mb-md">Sign in with your email and password</p>
+    <div style={boxStyle}>
+      <h1 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '4px' }}>Account Login</h1>
+      <p style={{ fontSize: '12px', color: '#555', marginBottom: '12px' }}>Sign in with your email and password</p>
 
-        <Formik
-          initialValues={{ email: '', password: '' }}
-          validationSchema={LoginValidation}
-          onSubmit={handleLogin}
-        >
-          <Form noValidate>
-            {successMessage && <p className="success-msg">{successMessage}</p>}
-            {isError && message && <div className="error-msg">{message}</div>}
+      <Formik
+        initialValues={{ email: '', password: '' }}
+        validationSchema={LoginValidation}
+        onSubmit={handleLogin}
+      >
+        <Form noValidate>
+          {successMessage && (
+            <p style={{ color: 'green', fontSize: '12px', marginBottom: '8px' }}>{successMessage}</p>
+          )}
+          {isError && message && (
+            <div style={{ color: 'red', fontSize: '12px', marginBottom: '8px' }}>{message}</div>
+          )}
 
-            <div className="form-group">
-              <label htmlFor="email" className="label">Email Address</label>
-              <Field id="email" name="email" type="email" className="input" />
-              <ErrorMessage name="email" component="p" className="field-error" />
-            </div>
+          <div style={{ marginBottom: '10px' }}>
+            <label htmlFor="email">Email Address</label>
+            <Field id="email" name="email" type="email" style={inputStyle} />
+            <ErrorMessage name="email" component="p" style={{ color: 'red', fontSize: '12px', marginTop: '2px' }} />
+          </div>
 
-            <div className="form-group">
-              <label htmlFor="password" className="label">Password</label>
-              <Field id="password" name="password" type="password" className="input" />
-              <ErrorMessage name="password" component="p" className="field-error" />
-            </div>
+          <div style={{ marginBottom: '12px' }}>
+            <label htmlFor="password">Password</label>
+            <Field id="password" name="password" type="password" style={inputStyle} />
+            <ErrorMessage name="password" component="p" style={{ color: 'red', fontSize: '12px', marginTop: '2px' }} />
+          </div>
 
-            <button id="login-submit" data-testid="login-submit" type="submit" disabled={isLoading} className="btn btn-primary">
-              {isLoading ? 'Signing in...' : 'Log In'}
-            </button>
+          <button id="login-submit" data-testid="login-submit" type="submit" disabled={isLoading} style={btnStyle}>
+            {isLoading ? 'Signing in...' : 'Log In'}
+          </button>
 
-            <p className="mt-md muted-text">
-              Don't have an account? <Link to="/register">Register</Link>
-            </p>
-          </Form>
-        </Formik>
-      </div>
+          <p style={{ textAlign: 'center', fontSize: '12px', marginTop: '12px' }}>
+            Don't have an account? <Link to="/register" style={{ textDecoration: 'underline' }}>Register</Link>
+          </p>
+        </Form>
+      </Formik>
     </div>
   );
 };

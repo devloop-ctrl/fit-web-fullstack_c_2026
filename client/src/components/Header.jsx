@@ -14,7 +14,21 @@ const Header = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const showSearch = pathname === '/store' || pathname === '/admin/bills';
 
-  const navLinkClass = ({ isActive }) => (isActive ? 'btn btn-sm btn-primary' : 'btn btn-sm');
+  const barStyle = { background: '#fff', borderBottom: '1px solid #ccc', padding: '10px 16px' };
+  const innerStyle = { maxWidth: '1100px', margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' };
+  const navStyle = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' };
+  const linkStyle = ({ isActive }) => ({
+    padding: '5px 10px',
+    border: '1px solid #ccc',
+    background: isActive ? '#ddd' : '#f8f8f8',
+    color: '#111',
+    textDecoration: 'none',
+    fontSize: '13px',
+    borderRadius: '3px',
+    fontWeight: isActive ? 'bold' : 'normal'
+  });
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '5px 10px', cursor: 'pointer', fontSize: '13px', borderRadius: '3px', textDecoration: 'none' };
+  const inputStyle = { border: '1px solid #999', padding: '5px 8px', fontSize: '13px', background: '#fff' };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -30,33 +44,35 @@ const Header = () => {
   // Admin navbar
   if (isLoggedIn && user.role?.toLowerCase() === 'admin') {
     return (
-      <header className="site-header">
-        <div className="nav-inner">
-          <Link to="/admin/bills" className="nav-brand">FitPulse Admin</Link>
+      <header style={barStyle}>
+        <div style={innerStyle}>
+          <Link to="/admin/bills" style={{ fontWeight: 'bold', fontSize: '16px', color: '#111', textDecoration: 'none' }}>
+            FitPulse Admin
+          </Link>
 
-          <nav className="nav-links">
-            <NavLink to="/admin/bills" className={navLinkClass}>Invoices</NavLink>
-            <NavLink to="/admin/users" className={navLinkClass}>Users</NavLink>
-            <NavLink to="/admin/tshirts" className={navLinkClass}>Inventory</NavLink>
-            <NavLink to="/admin/records" className={navLinkClass}>Records</NavLink>
+          <nav style={navStyle}>
+            <NavLink to="/admin/bills" style={linkStyle}>Invoices</NavLink>
+            <NavLink to="/admin/users" style={linkStyle}>Users</NavLink>
+            <NavLink to="/admin/tshirts" style={linkStyle}>Inventory</NavLink>
+            <NavLink to="/admin/records" style={linkStyle}>Records</NavLink>
           </nav>
 
-          <div className="nav-user">
+          <div style={navStyle}>
             {showSearch && (
-              <form onSubmit={handleSearch} className="nav-search">
+              <form onSubmit={handleSearch} style={{ display: 'flex', gap: '4px' }}>
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search bills..."
                   aria-label="Search bills"
-                  className="input input-sm"
+                  style={inputStyle}
                 />
-                <button id="search-header" type="submit" className="btn btn-sm">Search</button>
+                <button id="search-header" type="submit" style={btnStyle}>Search</button>
               </form>
             )}
-            <Link to="/profile" className="btn btn-sm">{user.username}</Link>
-            <button id="logout-header" onClick={handleLogout} className="btn btn-sm btn-cancel">Logout</button>
+            <Link to="/profile" style={btnStyle}>{user.username}</Link>
+            <button id="logout-header" onClick={handleLogout} style={btnStyle}>Logout</button>
           </div>
         </div>
       </header>
@@ -66,36 +82,38 @@ const Header = () => {
   // Member navbar
   if (isLoggedIn) {
     return (
-      <header className="site-header">
-        <div className="nav-inner">
-          <Link to="/calculators" className="nav-brand">FitPulse</Link>
+      <header style={barStyle}>
+        <div style={innerStyle}>
+          <Link to="/calculators" style={{ fontWeight: 'bold', fontSize: '16px', color: '#111', textDecoration: 'none' }}>
+            FitPulse
+          </Link>
 
-          <nav className="nav-links">
-            <NavLink to="/calculators" className={navLinkClass}>Calculators</NavLink>
-            <NavLink to="/store" className={navLinkClass}>Store</NavLink>
-            <NavLink to="/bills" className={navLinkClass}>Bills</NavLink>
-            <NavLink to="/map" className={navLinkClass}>Map</NavLink>
-            <NavLink to="/profile" className={navLinkClass}>Profile</NavLink>
-            <NavLink to="/about" className={navLinkClass}>About</NavLink>
+          <nav style={navStyle}>
+            <NavLink to="/calculators" style={linkStyle}>Calculators</NavLink>
+            <NavLink to="/store" style={linkStyle}>Store</NavLink>
+            <NavLink to="/bills" style={linkStyle}>Bills</NavLink>
+            <NavLink to="/map" style={linkStyle}>Map</NavLink>
+            <NavLink to="/profile" style={linkStyle}>Profile</NavLink>
+            <NavLink to="/about" style={linkStyle}>About</NavLink>
           </nav>
 
-          <div className="nav-user">
+          <div style={navStyle}>
             {showSearch && (
-              <form onSubmit={handleSearch} className="nav-search">
+              <form onSubmit={handleSearch} style={{ display: 'flex', gap: '4px' }}>
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search store..."
                   aria-label="Search"
-                  className="input input-sm"
+                  style={inputStyle}
                 />
-                <button id="search-header" type="submit" className="btn btn-sm">Search</button>
+                <button id="search-header" type="submit" style={btnStyle}>Search</button>
               </form>
             )}
-            <Link to="/cart" className="btn btn-sm">Cart ({cartCount})</Link>
-            <Link to="/profile" className="btn btn-sm">{user.username}</Link>
-            <button id="logout-header" onClick={handleLogout} className="btn btn-sm btn-cancel">Logout</button>
+            <Link to="/cart" style={btnStyle}>Cart ({cartCount})</Link>
+            <Link to="/profile" style={btnStyle}>{user.username}</Link>
+            <button id="logout-header" onClick={handleLogout} style={btnStyle}>Logout</button>
           </div>
         </div>
       </header>
@@ -104,14 +122,16 @@ const Header = () => {
 
   // Guest navbar
   return (
-    <header className="site-header">
-      <div className="nav-inner">
-        <Link to="/" className="nav-brand">FitPulse</Link>
+    <header style={barStyle}>
+      <div style={innerStyle}>
+        <Link to="/" style={{ fontWeight: 'bold', fontSize: '16px', color: '#111', textDecoration: 'none' }}>
+          FitPulse
+        </Link>
 
-        <div className="nav-user">
-          <Link to="/about" className="btn btn-sm">About</Link>
-          <Link to="/login" className="btn btn-sm btn-primary">Sign In</Link>
-          <Link to="/register" className="btn btn-sm">Register</Link>
+        <div style={navStyle}>
+          <Link to="/about" style={btnStyle}>About</Link>
+          <Link to="/login" style={btnStyle}>Sign In</Link>
+          <Link to="/register" style={btnStyle}>Register</Link>
         </div>
       </div>
     </header>

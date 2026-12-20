@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import './App.css';
 
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -42,7 +43,7 @@ const App = () => {
       <div className="app-container">
         <Header />
 
-        <main className="main-content">
+        <main className="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
           <Routes>
             {/* Public routes */}
             <Route path="/" element={isLoggedIn ? <Navigate to={startPage} replace /> : <Home />} />

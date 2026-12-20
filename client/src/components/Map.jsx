@@ -7,6 +7,9 @@ const Map = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
+  const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '7px 14px', cursor: 'pointer', borderRadius: '3px' };
+
   const handleMyLocation = () => {
     setError('');
     setGyms([]);
@@ -63,35 +66,37 @@ const Map = () => {
 
   return (
     <section>
-      <div className="section">
-        <h2 className="page-title">Nearby Gyms</h2>
-        <p className="muted-text mb-md">Click My Location to load your real position on the map.</p>
+      <div style={boxStyle}>
+        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>Nearby Gyms</h2>
+        <p style={{ fontSize: '12px', color: '#555', marginBottom: '12px' }}>Click My Location to load your real position on the map.</p>
 
-        <div className="row mb-md">
-          <button id="my-location-btn" type="button" onClick={handleMyLocation} className="btn btn-primary">
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          <button id="my-location-btn" type="button" onClick={handleMyLocation} style={btnStyle}>
             My Location
           </button>
-          <button id="show-gyms-btn" type="button" onClick={handleShowGyms} disabled={loading} className="btn">
+          <button id="show-gyms-btn" type="button" onClick={handleShowGyms} disabled={loading} style={btnStyle}>
             {loading ? 'Searching...' : 'Show Gyms'}
           </button>
         </div>
 
-        {error && <p className="error-msg">{error}</p>}
+        {error && <p style={{ color: 'red', fontSize: '13px', marginBottom: '10px' }}>{error}</p>}
 
         {location && (
           <iframe
             title="Location Map"
-            className="map-frame"
+            width="100%"
+            height="350"
+            style={{ border: '1px solid #ccc', display: 'block' }}
             src={`https://maps.google.com/maps?q=${location.lat},${location.lng}&output=embed`}
           />
         )}
       </div>
 
       {gyms.length > 0 && (
-        <div className="section">
-          <h3 className="section-title">Nearest Gyms</h3>
+        <div style={boxStyle}>
+          <h3 style={{ fontWeight: 'bold', marginBottom: '8px' }}>Nearest Gyms</h3>
           {gyms.map((gym) => (
-            <div key={gym.place_id} className="card-soft mb-sm">
+            <div key={gym.place_id} style={{ border: '1px solid #ddd', padding: '10px', marginBottom: '6px' }}>
               <b>{gym.name || gym.display_name.split(',')[0]}</b>
             </div>
           ))}
