@@ -268,8 +268,11 @@ app.post('/api/records', async (req, res) => {
     const h = Number(height);
     const w = Number(weight);
 
-    if (isNaN(h) || isNaN(w) || h <= 0 || w <= 0) {
-      return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
+    if (isNaN(h) || h < 50 || h > 250) {
+      return res.status(400).send({ message: 'Height must be between 50 and 250 cm.' });
+    }
+    if (isNaN(w) || w < 20 || w > 300) {
+      return res.status(400).send({ message: 'Weight must be between 20 and 300 kg.' });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
@@ -307,8 +310,11 @@ app.put('/api/records/:id', async (req, res) => {
     const h = Number(height);
     const w = Number(weight);
 
-    if (isNaN(h) || isNaN(w) || h <= 0 || w <= 0) {
-      return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
+    if (isNaN(h) || h < 50 || h > 250) {
+      return res.status(400).send({ message: 'Height must be between 50 and 250 cm.' });
+    }
+    if (isNaN(w) || w < 20 || w > 300) {
+      return res.status(400).send({ message: 'Weight must be between 20 and 300 kg.' });
     }
 
     const existing = await RecordModel.findOne({ _id: req.params.id });
@@ -334,7 +340,7 @@ app.put('/api/records/:id', async (req, res) => {
     const record = await RecordModel.findByIdAndUpdate(
       req.params.id,
       { date, height: h, weight: w, goal, healthProblem: Boolean(healthProblem), bmi, calories, steps },
-      { returnDocument: 'after' }
+      { returnDocument: 'after', runValidators: true }
     );
     res.send({ record, advice, message: 'Record updated' });
   } catch (error) {

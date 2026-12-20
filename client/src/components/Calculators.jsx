@@ -46,8 +46,12 @@ const Calculators = () => {
     // h = hight and w = wight 
     const h = Number(height);
     const w = Number(weight);
-    if (h <= 0 || w <= 0) {
-      setError('Please enter valid height and weight.');
+    if (isNaN(h) || h < 50 || h > 250) {
+      setError('Height must be between 50 and 250 cm.');
+      return;
+    }
+    if (isNaN(w) || w < 20 || w > 300) {
+      setError('Weight must be between 20 and 300 kg.');
       return;
     }
 
