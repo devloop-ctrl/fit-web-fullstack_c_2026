@@ -289,31 +289,6 @@ app.post('/api/records', async (req, res) => {
   }
 });
 
-// Update a record
-app.put('/api/records/:id', async (req, res) => {
-  try {
-    const height = Number(req.body.height);
-    const weight = Number(req.body.weight);
-    if (!(height > 0) || !(weight > 0)) {
-      return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
-    }
-
-    const goal = req.body.goal || 'lose';
-    const fatLossFocus = Boolean(req.body.fatLossFocus);
-    const { bmi, calories, steps } = calculateHealth(height, weight, goal, fatLossFocus);
-
-    const record = await RecordModel.findByIdAndUpdate(
-      req.params.id,
-      { date: req.body.date, height, weight, goal, fatLossFocus, bmi, calories, steps },
-      { returnDocument: 'after' }
-    );
-    if (!record) return res.status(404).send({ message: 'Record not found' });
-    res.send({ record, message: 'Record updated' });
-  } catch (error) {
-    res.status(500).send({ message: error.message });
-  }
-});
-
 // Delete a record by MongoDB _id (enforces ownership when email is provided)
 app.delete('/api/records/:id', async (req, res) => {
   try {
@@ -352,14 +327,11 @@ app.get('/api/tshirts', async (req, res) => {
 // Create a t-shirt
 app.post('/api/tshirts', async (req, res) => {
   try {
-    const { title, price, stock, image } = req.body;
+    const { title, price, image } = req.body;
     if (!title || !image) return res.status(400).send({ message: 'Title and photo URL are required.' });
     if (!(Number(price) >= 0)) return res.status(400).send({ message: 'Price must be 0 or more.' });
-    if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
-      return res.status(400).send({ message: 'Stock must be a whole number of 0 or more.' });
-    }
 
-    const tshirt = await TshirtModel.create({ title, price, stock, image });
+    const tshirt = await TshirtModel.create({ title, price, image });
     res.send({ tshirt, message: 'T-shirt added' });
   } catch (error) {
     res.status(500).send({ message: error.message });
@@ -369,16 +341,13 @@ app.post('/api/tshirts', async (req, res) => {
 // Update a t-shirt
 app.put('/api/tshirts/:id', async (req, res) => {
   try {
-    const { title, price, stock, image } = req.body;
+    const { title, price, image } = req.body;
     if (!title || !image) return res.status(400).send({ message: 'Title and photo URL are required.' });
     if (!(Number(price) >= 0)) return res.status(400).send({ message: 'Price must be 0 or more.' });
-    if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
-      return res.status(400).send({ message: 'Stock must be a whole number of 0 or more.' });
-    }
 
     const tshirt = await TshirtModel.findByIdAndUpdate(
       req.params.id,
-      { title, price, stock, image },
+      { title, price, image },
       { returnDocument: 'after' }
     );
     if (!tshirt) return res.status(404).send({ message: 'T-shirt not found' });
@@ -449,15 +418,8 @@ app.post('/api/bills', async (req, res) => {
       }
       const shirt = await TshirtModel.findOne({ _id: item.tshirtId });
       if (!shirt) return res.status(400).send({ message: 'T-shirt not found.' });
-      if (shirt.stock < qty) {
-        return res.status(400).send({ message: `Only ${shirt.stock} left of ${shirt.title}` });
-      }
       billItems.push({ tshirtId: shirt._id, title: shirt.title, price: shirt.price, qty });
       total = total + shirt.price * qty;
-    }
-
-    for (const item of billItems) {
-      await TshirtModel.updateOne({ _id: item.tshirtId }, { $inc: { stock: -item.qty } });
     }
 
     const bill = await BillModel.create({
@@ -470,35 +432,6 @@ app.post('/api/bills', async (req, res) => {
     });
 
     res.send({ bill, message: 'Order completed' });
-  } catch (error) {
-    res.status(500).send({ message: error.message });
-  }
-});
-
-// Update a bill
-app.put('/api/bills/:id', async (req, res) => {
-  try {
-    if (typeof req.body.isPaid !== 'boolean') {
-      return res.status(400).send({ message: 'isPaid must be true or false.' });
-    }
-    const bill = await BillModel.findByIdAndUpdate(
-      req.params.id,
-      { isPaid: req.body.isPaid },
-      { returnDocument: 'after' }
-    );
-    if (!bill) return res.status(404).send({ message: 'Bill not found' });
-    res.send({ bill, message: 'Bill updated' });
-  } catch (error) {
-    res.status(500).send({ message: error.message });
-  }
-});
-
-// Delete a bill
-app.delete('/api/bills/:id', async (req, res) => {
-  try {
-    const delBill = await BillModel.findByIdAndDelete(req.params.id);
-    if (!delBill) return res.status(404).send({ message: 'Bill not found' });
-    res.send({ bill: delBill, message: 'Bill deleted' });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }

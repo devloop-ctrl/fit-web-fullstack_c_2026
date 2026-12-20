@@ -114,7 +114,7 @@ const Store = () => {
                 id={`add-cart-store-${shirt._id}`}
                 data-testid="add-cart-store"
                 onClick={() => handleAddToCart(shirt)}
-                disabled={inCart(shirt) >= Math.min(10, shirt.stock || 0)}
+                disabled={inCart(shirt) >= 10}
                 className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flat-btn cursor-pointer disabled:bg-slate-400 disabled:cursor-not-allowed"
               >
                 Add to Cart

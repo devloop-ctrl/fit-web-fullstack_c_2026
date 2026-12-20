@@ -11,7 +11,6 @@ const AdminTshirts = () => {
   const [editId, setEditId] = useState(null);
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
   const [image, setImage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -27,7 +26,6 @@ const AdminTshirts = () => {
     setEditId(null);
     setTitle('');
     setPrice('');
-    setStock('');
     setImage('');
     setShowForm(true);
   };
@@ -39,7 +37,6 @@ const AdminTshirts = () => {
     setEditId(tshirt._id);
     setTitle(tshirt.title);
     setPrice(tshirt.price);
-    setStock(tshirt.stock);
     setImage(tshirt.image || '');
     setShowForm(true);
   };
@@ -50,7 +47,6 @@ const AdminTshirts = () => {
     const data = {
       title,
       price: Number(price),
-      stock: Number(stock),
       image
     };
     const result = await dispatch(editId ? updateTshirt({ ...data, _id: editId }) : addTshirt(data));
@@ -92,28 +88,16 @@ const AdminTshirts = () => {
             className="w-full px-3 py-1.5 text-xs flat-input"
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="Price ($)"
-              required
-              className="w-full px-3 py-1.5 text-xs flat-input"
-            />
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={stock}
-              onChange={(e) => setStock(e.target.value)}
-              placeholder="Stock"
-              required
-              className="w-full px-3 py-1.5 text-xs flat-input"
-            />
-          </div>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="Price ($)"
+            required
+            className="w-full px-3 py-1.5 text-xs flat-input"
+          />
 
           <input
             type="url"
@@ -150,26 +134,24 @@ const AdminTshirts = () => {
               <tr>
                 <th className="px-4 py-2">Shirt</th>
                 <th className="px-4 py-2">Price</th>
-                <th className="px-4 py-2">Stock</th>
                 <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading && tshirts.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="px-4 py-6 text-center text-slate-400">Loading t-shirts...</td>
+                  <td colSpan="3" className="px-4 py-6 text-center text-slate-400">Loading t-shirts...</td>
                 </tr>
               )}
               {!isLoading && tshirts.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="px-4 py-6 text-center text-slate-400">No t-shirts found.</td>
+                  <td colSpan="3" className="px-4 py-6 text-center text-slate-400">No t-shirts found.</td>
                 </tr>
               )}
               {tshirts.map((tshirt) => (
                 <tr key={tshirt._id}>
                   <td className="px-4 py-2 font-medium">{tshirt.title}</td>
                   <td className="px-4 py-2">${tshirt.price}</td>
-                  <td className={`px-4 py-2 ${tshirt.stock === 0 ? 'text-red-600 font-semibold' : ''}`}>{tshirt.stock}</td>
                   <td className="px-4 py-2 text-right space-x-2">
                     <button id={`edit-tshirts-admin-${tshirt._id}`} onClick={() => handleEdit(tshirt)} className="text-slate-600 hover:text-black cursor-pointer">Edit</button>
                     <button id={`delete-tshirts-admin-${tshirt._id}`} onClick={() => handleDelete(tshirt._id)} className="text-red-600 hover:text-red-800 cursor-pointer">Delete</button>

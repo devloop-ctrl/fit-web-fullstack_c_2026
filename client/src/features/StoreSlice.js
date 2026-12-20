@@ -104,16 +104,14 @@ const StoreSlice = createSlice({
     // Add item: increments cart qty
     addToCart: (state, action) => {
       const shirt = action.payload;
-      const limit = Math.min(10, shirt.stock || 0);
       const existing = state.cart.find((item) => item._id === shirt._id);
       if (existing) {
-        if (existing.qty < limit) existing.qty += 1;
-      } else if (limit > 0) {
+        if (existing.qty < 10) existing.qty += 1;
+      } else {
         state.cart.push({
           _id: shirt._id,
           title: shirt.title,
           price: shirt.price,
-          stock: shirt.stock,
           qty: 1
         });
       }
@@ -127,7 +125,7 @@ const StoreSlice = createSlice({
       const nextQty = item.qty + delta;
       if (nextQty <= 0) {
         state.cart = state.cart.filter((i) => i._id !== _id);
-      } else if (nextQty <= Math.min(10, item.stock || 10)) {
+      } else if (nextQty <= 10) {
         item.qty = nextQty;
       }
     },

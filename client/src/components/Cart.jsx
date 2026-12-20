@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
-import { updateCartQty, removeFromCart, createBill, getTshirts } from '../features/StoreSlice';
+import { updateCartQty, removeFromCart, createBill } from '../features/StoreSlice';
 
 // Renders the shopping cart items, total, and checkout button
 const Cart = () => {
@@ -36,7 +36,6 @@ const Cart = () => {
     if (createBill.fulfilled.match(result)) {
       const billCode = result.payload.bill.billId || result.payload.bill._id;
       setOrderMessage(`Order completed! Bill ID: ${billCode} — Total: $${Number(result.payload.bill.total).toFixed(2)}`);
-      dispatch(getTshirts());
     }
   };
 
