@@ -6,11 +6,17 @@ import { configureStore } from '@reduxjs/toolkit';
 import userReducer from '../../features/UserSlice';
 import fitnessReducer from '../../features/FitnessSlice';
 import storeReducer from '../../features/StoreSlice';
+import workoutReducer from '../../features/WorkoutSlice';
 import Login from '../Login';
 
 const renderLogin = () => {
   const testStore = configureStore({
-    reducer: { user: userReducer, fitness: fitnessReducer, store: storeReducer }
+    reducer: {
+      user: userReducer,
+      fitness: fitnessReducer,
+      store: storeReducer,
+      workout: workoutReducer
+    }
   });
   return render(
     <Provider store={testStore}>
@@ -22,8 +28,8 @@ const renderLogin = () => {
 };
 
 describe('Login', () => {
-  // Checks that an empty login form shows required errors; it fails if the Yup required rules are removed
-  it('shows required errors when email and password are empty', async () => {
+  // Test 1: Checks that submitting an empty login form shows required errors; fails if required rules are removed
+  it('shows required errors when login fields are empty', async () => {
     renderLogin();
     fireEvent.click(screen.getByRole('button', { name: /log in/i }));
 
@@ -33,10 +39,10 @@ describe('Login', () => {
     });
   });
 
-  // Checks that an invalid email and a password shorter than 6 characters are rejected; it fails if email or min-length rules are missing
-  it('shows validation errors for an invalid email and short password', async () => {
+  // Test 2: Checks that typing a phone number in the email field and a short password shows validation errors; fails if email/min rules are missing
+  it('shows validation errors when a phone number is typed in email and password is too short', async () => {
     renderLogin();
-    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'not-an-email' } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: '91234567' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '123' } });
     fireEvent.click(screen.getByRole('button', { name: /log in/i }));
 

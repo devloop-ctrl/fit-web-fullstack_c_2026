@@ -1,57 +1,29 @@
-import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+import { useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { getWorkouts, getUserWorkouts, toggleUserWorkout } from '../features/WorkoutSlice';
 
 // User page to view all workouts, select them with checkboxes, and see selected workouts table
 const Workouts = () => {
+  const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
-  const [workouts, setWorkouts] = useState([]);
-  const [selectedWorkouts, setSelectedWorkouts] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { workouts, selectedWorkouts, isLoading, isError, message } = useSelector((state) => state.workout);
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
   const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
 
   // Load all workouts and the logged-in user's selected workouts
   useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const [allRes, selectedRes] = await Promise.all([
-          axios.get(`${API_URL}/api/workouts`),
-          axios.get(`${API_URL}/api/user-workouts`, { params: { email: user?.email } })
-        ]);
-        setWorkouts(allRes.data);
-        setSelectedWorkouts(selectedRes.data);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load workouts.');
-      }
-      setLoading(false);
-    };
-
     if (user?.email) {
-      loadData();
+      dispatch(getWorkouts());
+      dispatch(getUserWorkouts(user.email));
     }
-  }, [user?.email]);
+  }, [dispatch, user?.email]);
 
   const isSelected = (workoutId) => selectedWorkouts.some((item) => item._id === workoutId);
 
   // Immediately save selection change to MongoDB when checkbox is clicked
-  const handleToggle = async (workoutId) => {
-    setError('');
-    try {
-      const res = await axios.post(`${API_URL}/api/user-workouts/toggle`, {
-        email: user.email,
-        workoutId
-      });
-      setSelectedWorkouts(res.data.selected);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Could not update workout selection.');
-    }
+  const handleToggle = (workoutId) => {
+    dispatch(toggleUserWorkout({ email: user.email, workoutId }));
   };
 
   return (
@@ -62,9 +34,9 @@ const Workouts = () => {
           Check any workout to save it to your personal workout list immediately.
         </p>
 
-        {error && <p style={{ color: 'red', marginBottom: '10px' }}>{error}</p>}
-        {loading && <p>Loading workouts...</p>}
-        {!loading && workouts.length === 0 && <p style={{ color: '#666' }}>No workouts available yet.</p>}
+        {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
+        {isLoading && workouts.length === 0 && <p>Loading workouts...</p>}
+        {!isLoading && workouts.length === 0 && <p style={{ color: '#666' }}>No workouts available yet.</p>}
 
         {workouts.map((workout) => {
           const checked = isSelected(workout._id);

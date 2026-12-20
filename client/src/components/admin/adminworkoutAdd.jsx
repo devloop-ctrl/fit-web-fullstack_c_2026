@@ -1,34 +1,36 @@
-import { useState } from 'react';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+import { useEffect, useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { addWorkout, resetWorkoutStatus } from '../../features/WorkoutSlice';
 
 // Admin page for adding a new workout (only Workout Name input + Add button)
 const AdminWorkoutAdd = () => {
+  const dispatch = useDispatch();
+  const { isLoading, isSuccess, isError, message } = useSelector((state) => state.workout);
+
   const [name, setName] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [localError, setLocalError] = useState('');
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', maxWidth: '460px', margin: '16px auto', borderRadius: '4px' };
   const inputStyle = { border: '1px solid #999', padding: '6px 8px', width: '100%', marginTop: '4px', background: '#fff' };
   const btnStyle = { border: '1px solid #333', background: '#eee', color: '#111', padding: '6px 14px', cursor: 'pointer', borderRadius: '3px' };
 
+  useEffect(() => {
+    dispatch(resetWorkoutStatus());
+  }, [dispatch]);
+
   const handleAdd = async (e) => {
     e.preventDefault();
-    setMessage('');
-    setError('');
+    setLocalError('');
+    dispatch(resetWorkoutStatus());
 
     if (!name.trim()) {
-      setError('Please enter a workout name.');
+      setLocalError('Please enter a workout name.');
       return;
     }
 
-    try {
-      await axios.post(`${API_URL}/api/workouts`, { name: name.trim() });
+    const res = await dispatch(addWorkout(name.trim()));
+    if (addWorkout.fulfilled.match(res)) {
       setName('');
-      setMessage('Workout added successfully.');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to add workout.');
     }
   };
 
@@ -36,8 +38,9 @@ const AdminWorkoutAdd = () => {
     <section style={boxStyle}>
       <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '12px' }}>Add Workout</h2>
 
-      {error && <p style={{ color: 'red', marginBottom: '10px' }}>{error}</p>}
-      {message && <p style={{ color: 'green', marginBottom: '10px' }}>{message}</p>}
+      {localError && <p style={{ color: 'red', marginBottom: '10px' }}>{localError}</p>}
+      {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
+      {isSuccess && message && <p style={{ color: 'green', marginBottom: '10px' }}>{message}</p>}
 
       <form onSubmit={handleAdd}>
         <div style={{ marginBottom: '12px' }}>
@@ -52,7 +55,9 @@ const AdminWorkoutAdd = () => {
           />
         </div>
 
-        <button type="submit" style={btnStyle}>Add</button>
+        <button type="submit" disabled={isLoading} style={btnStyle}>
+          {isLoading ? 'Adding...' : 'Add'}
+        </button>
       </form>
     </section>
   );

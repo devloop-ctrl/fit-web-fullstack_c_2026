@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+import { useSelector, useDispatch } from 'react-redux';
+import { getWorkouts, updateWorkout, resetWorkoutStatus } from '../../features/WorkoutSlice';
 
 // Admin page for viewing and editing workout names directly inline
 const AdminWorkoutUpdate = () => {
-  const [workouts, setWorkouts] = useState([]);
+  const dispatch = useDispatch();
+  const { workouts, isLoading, isSuccess, isError, message } = useSelector((state) => state.workout);
+
   const [names, setNames] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [localError, setLocalError] = useState('');
 
   const boxStyle = { background: '#fff', border: '1px solid #ccc', padding: '16px', marginBottom: '16px', borderRadius: '4px' };
   const inputStyle = { border: '1px solid #999', padding: '5px 8px', width: '100%', background: '#fff' };
@@ -17,49 +16,30 @@ const AdminWorkoutUpdate = () => {
   const cellStyle = { border: '1px solid #ccc', padding: '8px', textAlign: 'left' };
 
   useEffect(() => {
-    const loadWorkouts = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const res = await axios.get(`${API_URL}/api/workouts`);
-        setWorkouts(res.data);
-        const initialNames = {};
-        res.data.forEach((w) => {
-          initialNames[w._id] = w.name;
-        });
-        setNames(initialNames);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load workouts.');
-      }
-      setLoading(false);
-    };
-    loadWorkouts();
-  }, []);
+    dispatch(resetWorkoutStatus());
+    dispatch(getWorkouts());
+  }, [dispatch]);
 
-  const handleSave = async (id) => {
-    setMessage('');
-    setError('');
-    const updatedName = String(names[id] || '').trim();
+  const handleSave = (workout) => {
+    setLocalError('');
+    const currentValue = names[workout._id] !== undefined ? names[workout._id] : workout.name;
+    const updatedName = String(currentValue).trim();
+
     if (!updatedName) {
-      setError('Workout name cannot be empty.');
+      setLocalError('Workout name cannot be empty.');
       return;
     }
 
-    try {
-      const res = await axios.put(`${API_URL}/api/workouts/${id}`, { name: updatedName });
-      setWorkouts((prev) => prev.map((item) => (item._id === id ? res.data.workout : item)));
-      setMessage('Workout updated successfully.');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update workout.');
-    }
+    dispatch(updateWorkout({ id: workout._id, name: updatedName }));
   };
 
   return (
     <section style={boxStyle}>
       <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '12px' }}>Update Workouts ({workouts.length})</h2>
 
-      {error && <p style={{ color: 'red', marginBottom: '10px' }}>{error}</p>}
-      {message && <p style={{ color: 'green', marginBottom: '10px' }}>{message}</p>}
+      {localError && <p style={{ color: 'red', marginBottom: '10px' }}>{localError}</p>}
+      {isError && message && <p style={{ color: 'red', marginBottom: '10px' }}>{message}</p>}
+      {isSuccess && message && <p style={{ color: 'green', marginBottom: '10px' }}>{message}</p>}
 
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
         <thead>
@@ -69,10 +49,10 @@ const AdminWorkoutUpdate = () => {
           </tr>
         </thead>
         <tbody>
-          {loading && workouts.length === 0 && (
+          {isLoading && workouts.length === 0 && (
             <tr><td colSpan="2" style={{ ...cellStyle, textAlign: 'center' }}>Loading workouts...</td></tr>
           )}
-          {!loading && workouts.length === 0 && (
+          {!isLoading && workouts.length === 0 && (
             <tr><td colSpan="2" style={{ ...cellStyle, textAlign: 'center' }}>No workouts found.</td></tr>
           )}
           {workouts.map((workout) => (
@@ -80,13 +60,13 @@ const AdminWorkoutUpdate = () => {
               <td style={cellStyle}>
                 <input
                   type="text"
-                  value={names[workout._id] ?? workout.name}
+                  value={names[workout._id] !== undefined ? names[workout._id] : workout.name}
                   onChange={(e) => setNames({ ...names, [workout._id]: e.target.value })}
                   style={inputStyle}
                 />
               </td>
               <td style={cellStyle}>
-                <button type="button" onClick={() => handleSave(workout._id)} style={btnStyle}>
+                <button type="button" onClick={() => handleSave(workout)} style={btnStyle}>
                   Save
                 </button>
               </td>
