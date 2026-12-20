@@ -74,7 +74,7 @@ const Header = () => {
                 <button id="search-header" type="submit" style={btnStyle}>Search</button>
               </form>
             )}
-            <Link to="/profile" style={btnStyle}>{user.username}</Link>
+            <Link to="/admin/profile" style={btnStyle}>{user.username}</Link>
             <button id="logout-header" onClick={handleLogout} style={btnStyle}>Logout</button>
           </div>
         </div>

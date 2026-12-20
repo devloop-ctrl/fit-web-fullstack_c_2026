@@ -74,7 +74,7 @@ const Resetpassword = () => {
     <section style={boxStyle}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
         <h2 style={{ fontSize: '20px', fontWeight: 'bold' }}>Reset Password</h2>
-        <Link to="/profile" style={btnStyle}>Back to Profile</Link>
+        <Link to={user?.role?.toLowerCase() === 'admin' ? '/admin/profile' : '/profile'} style={btnStyle}>Back to Profile</Link>
       </div>
 
       <Formik

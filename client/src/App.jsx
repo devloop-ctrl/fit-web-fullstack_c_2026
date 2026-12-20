@@ -14,6 +14,7 @@ import Cart from './components/Cart';
 import Bill from './components/Bill';
 import Map from './components/Map';
 import Profile from './components/Profile';
+import EditProfile from './components/EditProfile';
 import Resetpassword from './components/Resetpassword';
 import Workouts from './components/Workouts';
 
@@ -21,6 +22,8 @@ import AdminBills from './components/admin/Bills';
 import AdminUsers from './components/admin/Users';
 import AdminTshirts from './components/admin/Tshirts';
 import AdminRecords from './components/admin/Records';
+import AdminProfile from './components/admin/AdminProfile';
+import AdminEditProfile from './components/admin/AdminEditProfile';
 import AdminWorkoutAdd from './components/admin/adminworkoutAdd';
 import AdminWorkoutDelete from './components/admin/adminworkoutDelete';
 import AdminWorkoutUpdate from './components/admin/adminworkoutUpdate';
@@ -62,7 +65,8 @@ const App = () => {
             <Route path="/bills" element={isLoggedIn ? <Bill /> : <Navigate to="/login" replace />} />
             <Route path="/map" element={isMember ? <Map /> : <Navigate to="/login" replace />} />
             <Route path="/workouts" element={isMember ? <Workouts /> : <Navigate to="/login" replace />} />
-            <Route path="/profile" element={isLoggedIn ? <Profile /> : <Navigate to="/login" replace />} />
+            <Route path="/profile" element={isMember ? <Profile /> : <Navigate to="/login" replace />} />
+            <Route path="/edit-profile" element={isMember ? <EditProfile /> : <Navigate to="/login" replace />} />
             <Route path="/reset-password" element={isLoggedIn ? <Resetpassword /> : <Navigate to="/login" replace />} />
 
             {/* Admin routes */}
@@ -74,6 +78,8 @@ const App = () => {
             <Route path="/admin/workouts/add" element={isAdmin ? <AdminWorkoutAdd /> : <Navigate to="/login" replace />} />
             <Route path="/admin/workouts/delete" element={isAdmin ? <AdminWorkoutDelete /> : <Navigate to="/login" replace />} />
             <Route path="/admin/workouts/update" element={isAdmin ? <AdminWorkoutUpdate /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/profile" element={isAdmin ? <AdminProfile /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/edit-profile" element={isAdmin ? <AdminEditProfile /> : <Navigate to="/login" replace />} />
 
             {/* Fallback redirect */}
             <Route path="*" element={<Navigate to="/login" replace />} />
