@@ -15,6 +15,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Root health check route
+app.get('/', (req, res) => {
+  res.send('Backend API is running!');
+});
+
 const PORT = process.env.PORT || 3002;
 
 if (process.env.DNS_SERVERS) {
