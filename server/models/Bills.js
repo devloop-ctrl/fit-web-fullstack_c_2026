@@ -6,7 +6,7 @@ const BillItemSchema = mongoose.Schema(
     tshirtId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tshirts', required: true },
     title: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
-    qty: { type: Number, required: true, min: 1, max: 10 }
+    qty: { type: Number, required: true, min: 1 }
   },
   { _id: false }
 );
