@@ -20,14 +20,16 @@ const About = () => {
             <h3 style={{ fontWeight: 'bold' }}>Alwarith Al-Hadidi</h3>
             <p style={{ fontSize: '12px', color: '#555' }}>Primary Developer</p>
             <p style={{ fontSize: '12px', marginTop: '6px' }}>
-              Responsible for core full-stack architecture, backend APIs, database modeling, and primary frontend features.
+              Registration & login, navigation bar, search & routing, Redux Toolkit state, fitness calculator & records,
+              t-shirt store & checkout, database design, automated testing, containerization & deployment,
+              this About page, and the report documentation.
             </p>
           </div>
           <div style={{ border: '1px solid #ddd', padding: '12px', background: '#fafafa' }}>
             <h3 style={{ fontWeight: 'bold' }}>Ali Al-Issa</h3>
             <p style={{ fontSize: '12px', color: '#555' }}>Secondary Developer</p>
             <p style={{ fontSize: '12px', marginTop: '6px' }}>
-              Responsible for UI components, testing, documentation, and supporting feature implementation.
+              Profile & password renewal, location-based service (Nearby Gyms), and the admin panel.
             </p>
           </div>
         </div>
@@ -43,8 +45,13 @@ const About = () => {
           <b>External Services:</b> MongoDB Atlas (database hosting) and Google Maps Embed (nearby gyms map).
         </p>
         <p style={{ fontSize: '13px', marginBottom: '6px' }}>
-          <b>AI Tools Used:</b> Gemini, Claude, and Cursor — used for code refactoring, debugging, and unit test scaffolding.
+          <b>AI Tools Used:</b>
         </p>
+        <ul style={{ fontSize: '13px', marginBottom: '6px', paddingLeft: '20px', listStyle: 'disc' }}>
+          <li><b>Claude</b> (Ali) — code review to find bugs, flaws and security vulnerabilities (e.g. input validation, admin permission checks, API route exposure) and to suggest fixes.</li>
+          <li><b>Gemini</b> (Al Warith) — environment debugging (WSL 2/Docker networking), test script orchestration, and report structuring.</li>
+          <li><b>Cursor</b> (Al Warith) — API route and schema scaffolding, component inspection, and code layout.</li>
+        </ul>
         <p style={{ fontSize: '13px' }}>
           <b>Additional References:</b> Official documentation for React, Redux Toolkit, React Router, Express, Mongoose, Vite, and Vitest.
         </p>
