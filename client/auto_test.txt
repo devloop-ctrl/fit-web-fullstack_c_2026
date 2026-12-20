@@ -3,7 +3,7 @@ Works on ANY laptop/PC (Windows PowerShell, CMD, macOS, or Linux).
 Open your terminal inside the project root folder (fit-web-fullstack_c_2026) — no hardcoded paths needed.
 
 ====================================================================
-1. QUICK START: RUN ALL AUTOMATED UNIT TESTS (ONE-SHOT)
+1. QUICK START: RUN ALL AUTOMATED UNIT TESTS (4 TESTS)
 ====================================================================
 cd client
 npm run test:run
@@ -19,8 +19,6 @@ npm test
 ====================================================================
 npx vitest run src/components/__test__/Login.test.jsx
 npx vitest run src/components/__test__/Registration.test.jsx
-npx vitest run src/components/__test__/Profile.test.jsx
-npx vitest run src/components/__test__/Calculators.test.jsx
 
 ====================================================================
 4. FULL AUTOMATED VERIFICATION SUITE (TESTS + LINT + BUILD + SERVER CHECK)
@@ -28,7 +26,7 @@ npx vitest run src/components/__test__/Calculators.test.jsx
 === Step 1: Go to client folder ===
 cd client
 
-=== Step 2: Run all Vitest unit tests (16 tests across 4 files) ===
+=== Step 2: Run all Vitest unit tests (4 tests across 2 files) ===
 npm run test:run
 
 === Step 3: Run ESLint code check ===
@@ -42,7 +40,7 @@ cd ../server
 node --check index.js
 cd ..
 
-======================================================================
+====================================================================
 5. ONE-LINE FULL AUTO-TEST COMMAND (run from project root)
 ====================================================================
 --- Windows PowerShell ---

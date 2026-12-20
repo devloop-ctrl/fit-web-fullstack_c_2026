@@ -12,26 +12,32 @@ cd "D:\disk d download\random_Admin_2026_fo_ai\Documents\GitHub\fullstack_projec
 === 2. Pull latest changes from GitHub (if needed) ===
 git pull
 
-=== 3. Build & start Docker (start of session) ===
+=== 3. Start Local Dev (2 terminals) ===
+Terminal 1: cd server; npm run dev
+Terminal 2: cd client; npm run dev
+
+=== 4. Build & start Docker (make sure Docker Desktop is open) ===
 docker compose up --build -d
 docker ps
+docker logs fit-web-fullstack_c_2026-server-1
 
-=== 4. Run tests (during presentation) ===
+=== 5. Run tests (4 tests: Login + Registration) ===
 cd client
-npm test -- --run
+npm run test:run
+npm run lint
 cd ..
 
-=== 5. Check Git status & recent commits ===
+=== 6. Check Git status & recent commits ===
 git status
 git log -n 5 --oneline
 
-=== 6. After completing the viva task (commit & push) ===
+=== 7. After completing the viva task (commit & push) ===
 git add .
-git commit -m "test1"
+git commit -m "viva update"
 git push
 
-=== 7. Rebuild Docker after your change ===
+=== 8. Rebuild Docker after your change ===
 docker compose up --build -d
 
-=== 8. Stop Docker (when finished) ===
+=== 9. Stop Docker (when finished) ===
 docker compose down
