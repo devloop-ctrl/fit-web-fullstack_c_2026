@@ -262,7 +262,7 @@ app.post('/api/records', async (req, res) => {
     const h = Number(height);
     const w = Number(weight);
 
-    if (h <= 0 || w <= 0) {
+    if (isNaN(h) || isNaN(w) || h <= 0 || w <= 0) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
@@ -300,7 +300,7 @@ app.put('/api/records/:id', async (req, res) => {
     const h = Number(height);
     const w = Number(weight);
 
-    if (h <= 0 || w <= 0) {
+    if (isNaN(h) || isNaN(w) || h <= 0 || w <= 0) {
       return res.status(400).send({ message: 'Height and weight must be positive numbers.' });
     }
 
