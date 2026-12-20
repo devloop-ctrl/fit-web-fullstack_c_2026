@@ -14,6 +14,7 @@ import Cart from './components/Cart';
 import Bill from './components/Bill';
 import Map from './components/Map';
 import Profile from './components/Profile';
+import Resetpassword from './components/Resetpassword';
 
 import AdminBills from './components/admin/Bills';
 import AdminUsers from './components/admin/Users';
@@ -57,6 +58,7 @@ const App = () => {
             <Route path="/bills" element={isLoggedIn ? <Bill /> : <Navigate to="/login" replace />} />
             <Route path="/map" element={isMember ? <Map /> : <Navigate to="/login" replace />} />
             <Route path="/profile" element={isLoggedIn ? <Profile /> : <Navigate to="/login" replace />} />
+            <Route path="/reset-password" element={isLoggedIn ? <Resetpassword /> : <Navigate to="/login" replace />} />
 
             {/* Admin routes */}
             <Route path="/admin" element={isAdmin ? <Navigate to="/admin/bills" replace /> : <Navigate to="/login" replace />} />
